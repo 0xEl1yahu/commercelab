@@ -13,14 +13,13 @@ real data.
 ## Scope: how much rigour
 
 The goal is a shop and an admin dashboard that **work on fake data** and look
-real. It is not a production system: there are no real customers, payments or
-attackers. Scope every task to that.
+real. Scope every task to that.
 
-- **Build what makes the feature work and look right.** Skip production hardening (rate limits, DoS protection, key rotation, audit logs, retries beyond what the domain needs) unless the owner asks for it.
-- **Keep the rules below.** Correct money, stock, orders and the public/admin data boundary are what make the data feel real, so they are not optional.
-- **Verify proportionately.** Unit tests per task. One end-to-end Playwright pass per feature, not per task. Screenshots only where the design is the deliverable. No per-task scratch databases or dev servers.
-- **Review lightly.** One fresh reviewer per task on a mid-tier model, checking "does it work and match the spec". Use the strongest model only for auth or anything that could expose cost or margin data. The controller checks small review fixes itself, with no re-review.
-- **Report at milestones,** or when a decision is needed, not after every step.
+- **Build what makes the feature work and look right,** and add more only when the owner asks.
+- **Keep the rules below.** Correct money, stock, orders and the public/admin data boundary are what make the data feel real.
+- **Verify proportionately.** Unit tests for each task, one end-to-end Playwright pass for each feature, and screenshots where the design is the deliverable.
+- **Review lightly.** One fresh reviewer per task on a mid-tier model, checking that it works and matches the spec. Use the strongest model for auth and anything that touches cost or margin data. The controller checks small review fixes itself.
+- **Report at milestones,** or when a decision is needed.
 - **When in doubt, take the cheaper option** and say so in one line.
 
 ## Where things are
