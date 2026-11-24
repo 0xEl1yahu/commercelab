@@ -3,6 +3,7 @@
 
 import "server-only";
 
+import { APIError } from "better-auth/api";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
@@ -22,13 +23,19 @@ export async function requireSession() {
 
 export type Session = Awaited<ReturnType<typeof requireSession>>;
 
-/** A fresh JWT for the current session (15 minutes), or a redirect to sign-in. */
+/**
+ * A fresh JWT for the current session (15 minutes). Redirects to sign-in only when
+ * there is no session; any other failure is thrown, so a signed-in user is never
+ * bounced between /admin and /admin/sign-in.
+ */
 export async function adminToken(): Promise<string> {
+  const requestHeaders = await headers();
   let token: string | undefined;
   try {
-    ({ token } = await getAuth().api.getToken({ headers: await headers() }));
-  } catch {
-    // No valid session: Better Auth answers 401.
+    ({ token } = await getAuth().api.getToken({ headers: requestHeaders }));
+  } catch (error) {
+    if (error instanceof APIError && Number(error.statusCode) === 401) redirect(SIGN_IN);
+    throw error;
   }
   if (!token) redirect(SIGN_IN);
   return token;
@@ -45,12 +52,13 @@ function withQuery(path: string, query?: Query): string {
   return search ? `${path}?${search}` : path;
 }
 
-/** GET a JSON admin resource with the bearer token. A backend 401 sends the user to sign-in. */
+/** GET a JSON admin resource with the bearer token. No session redirects to sign-in; a backend 401 throws ApiError(401). */
 export async function adminGet<T>(path: string, query?: Query): Promise<T> {
   const res = await apiFetchRaw(withQuery(path, query), {
     headers: { accept: "application/json", authorization: `Bearer ${await adminToken()}` },
   });
-  if (res.status === 401) redirect(SIGN_IN);
+  // A 401 here means the session is fine but the backend refused the token (JWKS URL,
+  // iss/aud, clock). Redirecting to sign-in would loop, so it is an error like any other.
   if (!res.ok) {
     let message = `${res.status} ${res.statusText}`.trim();
     try {

@@ -12,9 +12,13 @@ export function createAuth(env: AuthEnv) {
     secret: env.secret,
     baseURL: env.baseUrl,
     emailAndPassword: { enabled: true, disableSignUp: true },
+    // Browser code must never obtain a token or enumerate usernames. disabledPaths is
+    // checked only by the HTTP router, so server-side auth.api.getToken still works.
+    disabledPaths: ["/token", "/is-username-available", "/sign-in/email"],
     plugins: [
       username(),
       jwt({
+        disableSettingJwtHeader: true, // no `set-auth-jwt` header on /get-session
         // Pin the signing algorithm: FastAPI verifies EdDSA only.
         jwks: { keyPairConfig: { alg: "EdDSA" } },
         jwt: { expirationTime: "15m", issuer: env.baseUrl, audience: env.baseUrl },
