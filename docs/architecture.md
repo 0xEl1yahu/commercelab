@@ -4,11 +4,12 @@ How the system is built today, why it is built that way, and what is still
 planned. The original plan lives in the README and the Notion handover; this
 document records what actually exists, and where the build differs from the plan.
 
-**Status (23 November 2026):** the backend (checkout, reservation expiry,
-reconciliation, the storefront's catalogue, cart quote, images and order routes)
-and the Next.js storefront (`frontend/`: home, listing, product, bag, one-page
-checkout, order page) are built and merged on the `storefront` branch. Refunds,
-fulfilment, accounts and analytics are not built. Section 7 covers the storefront.
+**Status (24 November 2026):** the backend (checkout, reservation expiry,
+reconciliation, the storefront's catalogue, cart quote, images and order routes),
+the Next.js storefront (`frontend/`: home, listing, product, bag, one-page
+checkout, order page) and the admin dashboard (staff sign-in, live metrics,
+section 13) are built. Refunds, fulfilment and customer accounts are not built.
+Section 7 covers the storefront.
 
 ---
 
@@ -112,7 +113,7 @@ All paths are inside `commercelab/` unless they start with `scripts/`.
 | `data/db.sql` | Tables, constraints, indexes, the `product_availability` view. Dev script: drops and recreates. | |
 | `config.py` | Settings (`DATABASE_URL`, `APP_ENV`, pool size, hold length, `SIMULATED_DECLINE_PERCENT`) with validation at import. | pydantic-settings |
 | `scripts/seed.py` | Deterministic demo data (seed 42): same seed, byte-identical rows. Refuses to run unless `APP_ENV=demo`. | `data.db` |
-| `scripts/reset_db.py`, `fetch_images.py`, `export_openapi.py` | See section 8. | |
+| `scripts/reset_db.py`, `export_openapi.py` | See section 8. | |
 | `scripts/reconcile.py` | Resolves orders left pending (see section 5). Safe to run repeatedly; `--dry-run` lists candidates. Demo only until a live provider exists. | `domain.orders`, `domain.payments` |
 
 ---
@@ -236,6 +237,22 @@ erDiagram
         text status
     }
 ```
+
+### Auth schema, roles and triggers (admin dashboard)
+
+- **Schema `auth`** holds Better Auth's five tables (`user`, `session`, `account`,
+  `verification`, `jwks`), defined in `db.sql` from the Better Auth CLI's output.
+  A reset rebuilds them; `scripts.seed` neither writes nor wipes them.
+- **Two roles**, created idempotently by `commercelab/data/roles.sql` (no
+  passwords in SQL) and granted in `db.sql`. `commercelab_api` (FastAPI) has DML on
+  `public`, sequences and `LISTEN`, and no access to `auth`. `commercelab_auth`
+  (Next.js and `create-admin`) has DML on `auth` only, with `search_path = auth`. The
+  owner role runs `db.sql`, the seed and the scripts. So a compromised web
+  process cannot read the shop, and a compromised API cannot read password hashes
+  or signing keys.
+- **Four statement-level triggers** (`orders`, `payments`, `refunds`, `inventory`) call
+  `pg_notify('shop_activity', '')`, so every writer drives the live dashboard without
+  remembering to. `customers` is deliberately not watched.
 
 ### What the storefront added, and why it lives in PostgreSQL
 
@@ -530,7 +547,9 @@ renders them.
 ## 7. Storefront
 
 `frontend/` is a Next.js (App Router) app. It is a thin renderer over the API:
-no business rules, no database access, no second source of truth.
+no business rules, no second source of truth. The only database access is Better
+Auth's own tables in schema `auth`, as the `commercelab_auth` role (section 13);
+all shop data is read through FastAPI.
 
 ```
 browser  --pages, /api/*, /media/*-->  Next.js server  --server-to-server-->  FastAPI  -->  PostgreSQL
@@ -613,8 +632,10 @@ by reloading). Photo credits are stored but not displayed.
 
 | Script | What it does |
 |---|---|
-| `scripts.reset_db` | Checks every manifest image is cached (before touching anything), creates the database if missing, applies `db.sql`, and loads seed 42 with the image bytes in one transaction. **Refuses** unless `APP_ENV=demo` and the database is named `commercelab` or ends in `_e2e`; it never touches `_test` or any other name |
+| `scripts.reset_db` | Checks every manifest image file is present in `assets/product-photos/` (before touching anything), creates the database if missing, applies `roles.sql` then `db.sql`, and loads seed 42 (end date defaults to yesterday, London) with the image bytes in one transaction. **Refuses** unless `APP_ENV=demo` and the database is named `commercelab` or ends in `_e2e`; it never touches `_test` or any other name |
 | `scripts.export_openapi` | Writes `openapi.json` (section 6). Re-run after any change to `api/models.py` or a route |
+| `npm --prefix frontend run create-admin -- --username <name>` | Creates a staff account through Better Auth's server API, as `commercelab_auth`. Password from `ADMIN_PASSWORD` or a hidden prompt, never argv. Usernames cannot contain hyphens |
+| `scripts/reseed_docker.sh --admin <name>` | One-off. Rebuilds the native database, creates the admin, and replaces the Compose database with a dump of it, after setting the role passwords. `--dry-run` prints the steps. It needs the typed word `replace` |
 | `scripts.seed` | The seed itself (library for `reset_db`; also runnable on its own) |
 | `scripts.reconcile` | Resolves pending orders (section 5); `--dry-run` lists them |
 
@@ -715,26 +736,70 @@ order. Declined and pending outcomes are mocked on the first response only.
 - **Scheduling reconciliation.** `scripts/reconcile.py` must be run by hand or
   from cron; nothing runs it automatically.
 - **Customer accounts, order history and search** in the storefront.
-- **Analytics** (Phase 3): metric definitions, pandas reports, Matplotlib
-  charts, DuckDB, incremental sync.
+- **Analytics, later parts**: DuckDB, forecasting, Matplotlib charts, incremental
+  sync. The admin dashboard's first part is built (section 13).
 - **Migrations.** `commercelab/data/db.sql` drops and recreates everything; versioned
   migrations are needed before any data must survive a schema change.
-- **Authentication, a real payment provider, tax and shipping** (Phase 5).
+- **A real payment provider, tax and shipping.** Admin sign-in is built; customer accounts are not.
 
 ## 12. Local Compose runtime
 
 `compose.yaml` packages the native request path as three services. The browser
 uses Next.js on loopback port 3000. The Next.js standalone server calls
 `http://api:8000`; FastAPI also publishes port 8000 on loopback for direct use.
-Only the API connects to `db:5432`. PostgreSQL stores the shop and its photos
+The API (as `commercelab_api`) and the web service (as `commercelab_auth`, for Better Auth's tables only) connect to `db:5432`. PostgreSQL stores the shop and its photos
 on the project's named volume. The retired development sandbox plays no role.
 
 PostgreSQL readiness gates the API's read-only schema preflight. Missing tables
 or the availability view stop startup and produce restore guidance. Once
 Uvicorn serves `/health`, Compose starts the web service. Database preparation
-happens once, through the [verified transfer procedure](../README.md#first-transfer-from-native-postgresql-17).
+happens once, through the [verified transfer procedure](../README.md#first-transfer-from-native-postgresql-17),
+or by `scripts/reseed_docker.sh`, which also creates the roles' passwords and the first admin.
 An ordinary stop or container recreation reuses the restored database.
 
 Each service has a one-CPU runtime limit. PostgreSQL has 1 GiB of memory,
 and FastAPI and Next.js each have 512 MiB. The smoke script samples actual
 usage after checkout and reopens the same purchased order after recreation.
+
+---
+
+## 13. Admin and analytics
+
+The design and the metric definitions are in
+[`docs/superpowers/specs/2026-11-24-admin-dashboard-design.md`](superpowers/specs/2026-11-24-admin-dashboard-design.md)
+("Metric definitions"); this section is how it is wired.
+
+```
+browser --/admin, /api/auth/*, /api/admin/*--> Next.js --Bearer JWT--> FastAPI /admin/* --> PostgreSQL
+                                                 |                          ^ LISTEN shop_activity
+                                                 +-- Better Auth (schema auth, role commercelab_auth)
+```
+
+- **Sign-in.** Better Auth (username and password, no sign-up) runs in Next.js
+  and stores its tables in schema `auth`. `/admin` without a session redirects
+  to `/admin/sign-in`. The browser never holds a token: the Next.js server gets a
+  15-minute JWT for the session (`auth.api.getToken`) and sends it as
+  `Authorization: Bearer` to FastAPI.
+- **The JWT check.** `require_admin` verifies with PyJWT against the JWKS at
+  `AUTH_JWKS_URL` (fetched lazily and cached, refetched on an unknown `kid`): EdDSA
+  pinned, and signature, `exp`, `iss` (`AUTH_ISSUER`) and `aud` (`AUTH_AUDIENCE`)
+  checked. Issuer and audience must equal `BETTER_AUTH_URL` byte for byte. Missing,
+  invalid or expired means 401; no admin route answers without a token.
+- **Routes.** `GET /admin/dashboard?category=&range=` returns every panel in one
+  snapshot; `GET /admin/events` is the SSE stream.
+- **Where figures are computed.** `commercelab/analytics/`: SQL loads rows
+  (`load.py`), pandas and NumPy compute (`metrics.py`, `windows.py`), VAT comes from
+  `domain/pricing.py`, and money stays exact (pence or `Decimal`, strings at the edge).
+- **Cache.** Snapshots are cached in-process under
+  `(category, range, data_version, time bucket)`, the bucket being `now` floored to 5
+  minutes, and each snapshot is built as of that floored time. `data_version` rises on
+  every notification, so ten open tabs cost one computation per change; the bucket keeps
+  "vs previous period" and today's hourly series current in a quiet shop. A cached
+  figure is at most 5 minutes behind the clock, never behind the data.
+- **Live updates.** The triggers (section 2) send `NOTIFY shop_activity`. FastAPI holds
+  one dedicated `LISTEN` connection per process, bumps `data_version` and fans the change
+  out to every SSE stream. Next.js relays `GET /api/admin/events` after checking the
+  session. When the token expires FastAPI closes the stream and the browser's
+  `EventSource` reconnects with a fresh one; the page refetches on each event (at most
+  once a second) and on reconnect. Open streams hold uvicorn open at shutdown, so it runs
+  with `--timeout-graceful-shutdown 3`.

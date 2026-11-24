@@ -17,9 +17,9 @@ The application should support:
 
 ## Status
 
-The backend and the Next.js storefront are built: catalogue,
-bag, one-page guest checkout with retry-safe payment, order page. Analytics
-(DuckDB, pandas) comes later. How it works: [`docs/architecture.md`](docs/architecture.md).
+The backend, the Next.js storefront (catalogue, bag, one-page guest checkout with
+retry-safe payment, order page) and the admin dashboard (sign-in, live metrics) are
+built. DuckDB and forecasting come later. How it works: [`docs/architecture.md`](docs/architecture.md).
 
 ## Running it natively on a Mac
 
@@ -32,7 +32,7 @@ cp .env.example .env                       # optional: the defaults work with a 
 uv run python -m scripts.reset_db          # creates the database, applies the schema, seeds the demo data
 
 # 2. Run the API (http://127.0.0.1:8000, docs at /docs)
-uv run uvicorn commercelab.main:app --reload
+uv run uvicorn commercelab.main:app --reload --timeout-graceful-shutdown 3
 
 # 3. Run the storefront (second terminal, http://localhost:3000)
 cd frontend
@@ -66,15 +66,24 @@ complete. Use PostgreSQL 17 client tools on the Mac. These commands assume the
 native database is `postgresql://localhost/commercelab`; set `SHOP_SOURCE_DSN`
 if yours differs.
 
-Set `COMMERCE_DB_PASSWORD` once in your gitignored root `.env`. To add a random
-value without displaying it, run this from the repository root.
+Set `COMMERCE_DB_PASSWORD`, `COMMERCE_API_DB_PASSWORD`, `COMMERCE_AUTH_DB_PASSWORD`
+and `BETTER_AUTH_SECRET` once in your gitignored root `.env`. To add random values
+without displaying them, run this from the repository root.
 
 ```bash
 (umask 077
- if ! grep -qs '^COMMERCE_DB_PASSWORD=.' .env; then
-   printf '\nCOMMERCE_DB_PASSWORD=%s\n' "$(openssl rand -hex 32)" >> .env
- fi)
+ for v in COMMERCE_DB_PASSWORD COMMERCE_API_DB_PASSWORD COMMERCE_AUTH_DB_PASSWORD; do
+   grep -qs "^$v=." .env || printf '\n%s=%s\n' "$v" "$(openssl rand -hex 32)" >> .env
+ done
+ grep -qs '^BETTER_AUTH_SECRET=.' .env || printf '\nBETTER_AUTH_SECRET=%s\n' "$(openssl rand -base64 32)" >> .env)
 ```
+
+The shop (not the `commercelab` owner) connects as two limited roles,
+`commercelab_api` and `commercelab_auth`. The transfer below creates them and sets
+their passwords before restoring, and it restores the grants with the data. The
+native database must have the current schema (`uv run python -m scripts.reset_db`).
+To replace the Compose database with a freshly generated shop plus your first admin
+instead, see [Admin sign-in and reseeding](#admin-sign-in-and-reseeding).
 
 Keep this value with the volume. PostgreSQL uses it to create the account on
 first initialisation. The transfer below creates a private backup directory
@@ -98,8 +107,12 @@ difference. Leave the native writers stopped until the comparison succeeds.
     echo "Restore stopped: the target already contains relations." >&2
     exit 1
   fi
+  set -a; . ./.env; set +a
+  target_sql < commercelab/data/roles.sql
+  printf "ALTER ROLE commercelab_api PASSWORD '%s';\nALTER ROLE commercelab_auth PASSWORD '%s';\n" \
+    "$COMMERCE_API_DB_PASSWORD" "$COMMERCE_AUTH_DB_PASSWORD" | target_sql >/dev/null
   db_exec pg_restore -U commercelab -d commercelab --single-transaction \
-    --exit-on-error --no-owner --no-acl < "$backup_dir/shop.dump"
+    --exit-on-error --no-owner --role=commercelab < "$backup_dir/shop.dump"
 
   cat > "$backup_dir/verify.sql" <<'SQL'
 SELECT (SELECT count(*) FROM products), (SELECT count(*) FROM orders),
@@ -124,6 +137,34 @@ Run `scripts/compose_smoke.sh` to rehearse a transfer, place an order and test
 restart persistence on a disposable project using synthetic data and separate
 ports. Docker disk I/O errors on the external drive require stopping the run
 and checking the drive before retrying.
+
+## Admin sign-in and reseeding
+
+The admin dashboard is at `/admin` on the storefront. Create the first staff
+account (a username without hyphens; the password is asked for, or taken from
+`ADMIN_PASSWORD`), connecting as the auth role:
+
+```bash
+DATABASE_URL=postgresql://commercelab_auth@localhost/commercelab \
+  npm --prefix frontend run create-admin -- --username <name>
+```
+
+Natively, run the API with `AUTH_JWKS_URL`, `AUTH_ISSUER` and `AUTH_AUDIENCE` set (see
+`.env.example`) and the storefront with `DATABASE_URL`, `BETTER_AUTH_SECRET` and
+`BETTER_AUTH_URL`. Then sign in at `/admin/sign-in`.
+
+**One-off Docker reseed.** To replace the Compose database with a fresh seed-42 shop
+(history ending yesterday) and your admin, set the passwords and secret above in
+`.env`, start the database (`docker compose up -d --wait db`), then:
+
+```bash
+bash scripts/reseed_docker.sh --dry-run --admin <name>   # print the steps
+bash scripts/reseed_docker.sh --admin <name>             # asks you to type 'replace'
+```
+
+It rebuilds the native database, creates the admin there, dumps it, restores it into
+Compose, checks the counts and grants, and restarts `api` and `web`. The dump path is
+printed at the end.
 
 ## Tests and checks
 

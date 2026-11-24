@@ -4,8 +4,8 @@ CommerceLab is a learning project: an e-commerce system for an invented
 computer, IT and office-equipment shop, built so it **feels completely real**.
 
 - **Backend:** Python FastAPI, with PostgreSQL as the single source of truth.
-- **Storefront:** Next.js, in `frontend/`. Built, on the `storefront` branch awaiting the owner's merge into `main`.
-- **Later:** analytics over the same database (DuckDB and pandas).
+- **Storefront and admin dashboard:** Next.js, in `frontend/`. Built and merged. Staff sign in with Better Auth; the dashboard reads FastAPI's `/admin/*`.
+- **Analytics:** `commercelab/analytics/` (pandas) feeds the dashboard. DuckDB is later.
 
 The owner cares most about the design; the backend exists to give the design
 real data.
@@ -26,11 +26,14 @@ real. Scope every task to that.
 
 | Path | What lives there |
 |---|---|
-| `commercelab/data/db.sql` | The whole schema. A dev script that drops and recreates every table |
+| `commercelab/data/db.sql` | The whole schema (shop tables, schema `auth`, triggers, grants). A dev script that drops and recreates every table |
+| `commercelab/data/roles.sql` | The `commercelab_api` and `commercelab_auth` roles, idempotent, run before `db.sql` |
 | `commercelab/data/db.py` | Connections and the pool |
 | `commercelab/domain/` | The rules: `catalogue`, `inventory`, `orders`, `payments`, plus `pricing`, `cart`, `customers`, `images` |
+| `commercelab/analytics/` | Admin dashboard figures: loading, windows, metrics, cache, live activity |
 | `commercelab/api/` | HTTP only: `models.py` (the public contract), `routes/`, `errors.py` (exception → status) |
-| `scripts/` | `seed`, `reconcile`, `reset_db`, `export_openapi` |
+| `scripts/` | `seed`, `reconcile`, `reset_db`, `export_openapi`, `reseed_docker.sh` |
+| `assets/product-photos/` | The committed generated product photos `reset_db` loads |
 | `tests/` | Mirrors the packages. Shared rules in `tests/support/invariants.py`, builders in `tests/support/fakes.py` |
 | `frontend/` | The Next.js storefront: `app/` routes, `lib/` pure logic, `e2e/` Playwright tests |
 | `docs/architecture.md` | How the system works, as built. **Read before changing domain code** |
@@ -44,10 +47,11 @@ uv sync                                   # install
 uv run pytest -q                          # every test; needs local PostgreSQL 17
 uv run ruff check .                       # lint
 uv run python -m scripts.seed             # deterministic demo data (seed 42), APP_ENV=demo only
-uv run uvicorn commercelab.main:app --reload
+uv run uvicorn commercelab.main:app --reload --timeout-graceful-shutdown 3   # open SSE streams otherwise block shutdown
 uv run python -m scripts.reconcile --dry-run
 uv run python -m scripts.reset_db         # dev/e2e database to seed 42; refuses unless demo and `commercelab` or `*_e2e`
 uv run python -m scripts.export_openapi   # after any api/models.py change; a test enforces it
+bash scripts/reseed_docker.sh --admin <name>   # one-off: replace the Compose database (--dry-run first)
 ```
 
 Frontend, from `frontend/` (`npm ci`, with `--cache /tmp/<dir>` if the default cache errors):
@@ -59,6 +63,7 @@ npm run typecheck    # regenerates lib/api-types.ts, fails if it changed, then t
 npm run lint
 npm run e2e          # real backend and its own database; E2E_DATABASE_URL, E2E_API_PORT, E2E_WEB_PORT for parallel runs
 npm run gen:api      # openapi.json -> lib/api-types.ts
+npm run create-admin -- --username <name>   # staff account; DATABASE_URL as commercelab_auth, ADMIN_PASSWORD or a prompt
 ```
 
 Tests use `commercelab_test`, which is created and rebuilt automatically. Its
@@ -81,7 +86,7 @@ name must end in `_test`. Settings come from the environment or `.env` (see
 - **Checkout.** The payment provider is called with **no transaction open**. A timeout is `unknown`, never `failed`. Retries reuse the idempotency key, and reconciliation asks with `lookup()`, never `charge()`. See §5.
 
 **Repeatable results:**
-- **Determinism.** The seed is reproducible from seed 42 with fixed dates. Sorting is locale-proof (`COLLATE "C"`, with an id tie-break).
+- **Determinism.** The same `(seed, end date)` gives identical rows; `reset_db` defaults the end date to yesterday. Sorting is locale-proof (`COLLATE "C"`, with an id tie-break).
 
 ## How work is done (process engineering)
 

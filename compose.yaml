@@ -26,8 +26,11 @@ services:
       db:
         condition: service_healthy
     environment:
-      DATABASE_URL: postgresql://commercelab@db:5432/commercelab
-      PGPASSWORD: ${COMMERCE_DB_PASSWORD:?Set COMMERCE_DB_PASSWORD in .env}
+      DATABASE_URL: postgresql://commercelab_api@db:5432/commercelab
+      PGPASSWORD: ${COMMERCE_API_DB_PASSWORD:?Set COMMERCE_API_DB_PASSWORD in .env}
+      AUTH_JWKS_URL: http://web:3000/api/auth/jwks
+      AUTH_ISSUER: http://127.0.0.1:${WEB_HOST_PORT:-3000}
+      AUTH_AUDIENCE: http://127.0.0.1:${WEB_HOST_PORT:-3000}
       APP_ENV: ${APP_ENV:-demo}
       DB_POOL_MIN: ${DB_POOL_MIN:-1}
       DB_POOL_MAX: ${DB_POOL_MAX:-10}
@@ -36,7 +39,7 @@ services:
     command:
       - sh
       - -c
-      - python -m scripts.check_shop_schema && exec uvicorn commercelab.main:app --host 0.0.0.0 --port 8000
+      - python -m scripts.check_shop_schema && exec uvicorn commercelab.main:app --host 0.0.0.0 --port 8000 --timeout-graceful-shutdown 3
     healthcheck:
       test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health', timeout=2).close()"]
       interval: 2s
@@ -56,6 +59,9 @@ services:
       HOSTNAME: 0.0.0.0
       PORT: "3000"
       API_URL: http://api:8000
+      DATABASE_URL: postgresql://commercelab_auth:${COMMERCE_AUTH_DB_PASSWORD:?Set COMMERCE_AUTH_DB_PASSWORD in .env}@db:5432/commercelab
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Set BETTER_AUTH_SECRET in .env}
+      BETTER_AUTH_URL: http://127.0.0.1:${WEB_HOST_PORT:-3000}
     ports:
       - "127.0.0.1:${WEB_HOST_PORT:-3000}:3000"
     mem_limit: 512m

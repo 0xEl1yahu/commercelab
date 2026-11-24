@@ -13,7 +13,6 @@
 #   worktree                      -> /work
 #       storefront: the main checkout; otherwise
 #       <main>/../commercelab-worktrees/sf/<stream>  (override with WORKTREE=/path)
-#   <main>/.cache/images          -> /work/.cache/images  (the shared image download cache)
 #   the repo's common git dir     -> the same absolute path, read-write, so git works
 #                                    inside the container for linked worktrees too
 #                                    (their .git file points at <main>/.git/worktrees/...)
@@ -86,12 +85,9 @@ if [[ "$image_hash" != "$sandbox_hash" ]]; then
     docker build --label "$hash_label=$sandbox_hash" -t "$image" "$here"
 fi
 
-mkdir -p "$main_checkout/.cache/images"
-
 mounts=(
     -v "$worktree:/work"
     -v "$worktree_git_dir:$worktree_git_dir"
-    -v "$main_checkout/.cache/images:/work/.cache/images"
     -v "${name}-venv:/work/.venv"
 )
 if [[ "$stream" == f-* || "$stream" == "storefront" ]]; then

@@ -9,10 +9,14 @@ scratch_db="smoke_source_${project##*-}"
 work_dir=$(mktemp -d "${TMPDIR:-/tmp}/commercelab-smoke.XXXXXXXX")
 touch "$work_dir/compose.env"
 
-export COMMERCE_DB_PASSWORD API_HOST_PORT=0 WEB_HOST_PORT=0
+export COMMERCE_DB_PASSWORD COMMERCE_API_DB_PASSWORD COMMERCE_AUTH_DB_PASSWORD BETTER_AUTH_SECRET
+export API_HOST_PORT=0 WEB_HOST_PORT=0
 export APP_ENV=demo DB_POOL_MIN=1 DB_POOL_MAX=10
 export RESERVATION_HOLD_MINUTES=15 SIMULATED_DECLINE_PERCENT=0
 COMMERCE_DB_PASSWORD=$(openssl rand -hex 24)
+COMMERCE_API_DB_PASSWORD=$(openssl rand -hex 24)
+COMMERCE_AUTH_DB_PASSWORD=$(openssl rand -hex 24)
+BETTER_AUTH_SECRET=$(openssl rand -base64 32)
 unset COMPOSE_PROFILES COMPOSE_ENV_FILES
 
 fail() {
@@ -117,6 +121,14 @@ start_shop() {
 
 printf 'Checking empty schema startup in %s.\n' "$project"
 compose build api web
+# The API and web connect as their own roles. Create them and set their passwords first
+# (roles are cluster-wide, so the restore below keeps its grants and they apply).
+compose up --no-build --wait --wait-timeout 90 db
+sql commercelab <"$repo_root/commercelab/data/roles.sql"
+sql commercelab >/dev/null <<SQL
+ALTER ROLE commercelab_api PASSWORD '$COMMERCE_API_DB_PASSWORD';
+ALTER ROLE commercelab_auth PASSWORD '$COMMERCE_AUTH_DB_PASSWORD';
+SQL
 if compose up --no-build --wait --wait-timeout 90; then
     fail "empty database allowed the stack to become ready"
 fi
@@ -161,7 +173,7 @@ compose exec -T db pg_dump -U commercelab --format=custom --dbname="$scratch_db"
     >"$work_dir/source.dump"
 require_empty_target
 compose exec -T db pg_restore -U commercelab --dbname=commercelab \
-    --single-transaction --exit-on-error --no-owner --no-acl <"$work_dir/source.dump"
+    --single-transaction --exit-on-error --no-owner <"$work_dir/source.dump"
 
 for database in "$scratch_db" commercelab; do
     sql "$database" -At >"$work_dir/$database.snapshot" <<'SQL'
