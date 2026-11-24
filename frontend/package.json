@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "create-admin": "node scripts/create-admin.ts",
     "test": "vitest run",
     "e2e": "playwright test",
     "gen:api": "openapi-typescript ../openapi.json -o lib/api-types.ts",
