@@ -113,7 +113,7 @@ export function BagDrawer(): JSX.Element | null {
             <p role="status" className="-mt-1 flex items-start gap-1.5 pb-3 text-footnote text-ink-2">
               <CheckIcon aria-hidden="true" className="mt-0.5 size-3.5 shrink-0 text-ok" strokeWidth={2.5} />
               <span>
-                Added {added.product.brand} {added.product.name}
+                Added {[added.product.brand.trim(), added.product.name].filter(Boolean).join(" ")}
               </span>
             </p>
           ) : null}
@@ -259,11 +259,11 @@ function BagLine({
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-caption text-muted">{product.brand}</p>
+            {product.brand.trim() ? <p className="mb-0.5 text-caption text-muted">{product.brand}</p> : null}
             <Link
               href={href}
               onClick={onNavigate}
-              className="mt-0.5 block text-callout leading-snug font-semibold tracking-[-0.01em] text-ink text-pretty hover:underline hover:decoration-ink/30 hover:underline-offset-4"
+              className="block text-callout leading-snug font-semibold tracking-[-0.01em] text-ink text-pretty hover:underline hover:decoration-ink/30 hover:underline-offset-4"
             >
               {product.name}
             </Link>

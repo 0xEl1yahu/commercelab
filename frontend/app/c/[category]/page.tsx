@@ -31,7 +31,8 @@ async function findCategory(slug: string): Promise<Category> {
 
 export async function generateMetadata({ params }: Pick<PageProps, "params">): Promise<Metadata> {
   const category = await findCategory((await params).category);
-  return { title: category.title, description: category.description };
+  const description = category.description.trim();
+  return { title: category.title, ...(description && { description }) };
 }
 
 /**
@@ -82,7 +83,9 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
           </ol>
         </nav>
         <h1 className="headline mt-5 text-title-1 md:text-headline">{category.title}</h1>
-        <p className="mt-3 max-w-xl text-body text-ink-2">{category.description}</p>
+        {category.description.trim() ? (
+          <p className="mt-3 max-w-xl text-body text-ink-2">{category.description}</p>
+        ) : null}
         <p className="mt-1 text-body text-muted">Free delivery on every order.</p>
       </section>
 
@@ -113,7 +116,7 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
                   <ul className="grid grid-cols-2 gap-3 sm:gap-4 min-[900px]:grid-cols-4">
                     {items.map((product, index) => (
                       <li key={product.id}>
-                        <ProductTile product={product} priority={index < 4} />
+                        <ProductTile product={product} comparisonSpec={product.comparison_spec} priority={index < 4} />
                       </li>
                     ))}
                   </ul>

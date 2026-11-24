@@ -8,7 +8,12 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "commercelab", "-d", "commercelab"]
+      test:
+        - CMD-SHELL
+        - >-
+          PGPASSWORD="$${POSTGRES_PASSWORD}" psql -X -w -h 127.0.0.1
+          -U commercelab -d commercelab -v ON_ERROR_STOP=1
+          -c 'SELECT 1 FROM pg_catalog.pg_database LIMIT 1' >/dev/null
       interval: 2s
       timeout: 3s
       retries: 30

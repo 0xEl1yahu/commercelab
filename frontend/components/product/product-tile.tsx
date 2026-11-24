@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { formatGBP } from "@/lib/money";
-import type { ProductCard } from "@/lib/types";
+import type { ProductCard, ProductPage } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 import { ProductImage } from "./product-image";
@@ -9,6 +9,7 @@ import { StockBadge } from "./stock-badge";
 
 type Props = {
   product: ProductCard;
+  comparisonSpec?: ProductPage["items"][number]["comparison_spec"];
   /** Passed to the image; the default suits a 4-up desktop, 2-up mobile grid. */
   sizes?: string;
   priority?: boolean;
@@ -23,9 +24,11 @@ type Props = {
  */
 export function ProductTile({
   product,
+  comparisonSpec,
   sizes = "(min-width: 1024px) 280px, (min-width: 768px) 33vw, 50vw",
   priority = false,
 }: Props) {
+  const brand = product.brand.trim();
   const soldOut = product.stock_status === "out_of_stock";
 
   return (
@@ -43,10 +46,13 @@ export function ProductTile({
         <ProductImage image={product.image} sizes={sizes} priority={priority} />
       </div>
       <div className="flex flex-1 flex-col gap-1 px-3 pt-3 pb-3.5 sm:px-4 sm:pb-4">
-        <p className="text-caption text-muted">{product.brand}</p>
+        {brand ? <p className="text-caption text-muted">{brand}</p> : null}
         <h3 className="text-callout font-semibold tracking-[-0.01em] text-ink text-pretty group-hover:underline group-hover:decoration-ink/30 group-hover:underline-offset-4">
           {product.name}
         </h3>
+        {comparisonSpec && (
+          <p className="text-footnote text-ink-2">{comparisonSpec.label}: {comparisonSpec.value}</p>
+        )}
         <div className="mt-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-1 pt-2">
           <span className="text-callout tabular-nums text-ink">{formatGBP(product.price)}</span>
           <StockBadge status={product.stock_status} left={product.stock_left} />

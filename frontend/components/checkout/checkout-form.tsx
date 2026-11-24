@@ -187,6 +187,7 @@ export function CheckoutForm() {
   const [form, setForm] = useState<CheckoutFormValues>(EMPTY_CHECKOUT_FORM);
   const [card, setCard] = useState<CardForm>(EMPTY_CARD_FORM);
   const [errors, setErrors] = useState<FieldErrors>({});
+  const [businessOpen, setBusinessOpen] = useState(false);
   const [checked, setChecked] = useState(false); // Pay was pressed: re-check fields as they change
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState<Message | null>(null);
@@ -283,6 +284,11 @@ export function CheckoutForm() {
     setLockedRequest(sent);
   }, []);
 
+  const revealErrors = useCallback((problems: FieldErrors, first: CheckoutField) => {
+    if (problems.company || problems.vat_number) setBusinessOpen(true);
+    window.requestAnimationFrame(() => focusField(first));
+  }, []);
+
   const handleOutcome = useCallback(
     (outcome: Outcome, sent: SentRequest): void => {
       if (!mounted.current) return;
@@ -377,7 +383,7 @@ export function CheckoutForm() {
             setChecked(true);
             setMessage({ tone: "danger", text: outcome.message });
             settle();
-            window.requestAnimationFrame(() => focusField(first));
+            revealErrors(fieldErrors, first);
           } else {
             // No form field to point at. A string detail means something in the bag
             // can't be sold (the backend's ProductUnavailable), and its text is written
@@ -401,7 +407,7 @@ export function CheckoutForm() {
           return;
       }
     },
-    [cart, router, settle, storage, lock],
+    [cart, router, settle, storage, lock, revealErrors],
   );
 
   const send = useCallback(async (sent: SentRequest): Promise<Outcome> => {
@@ -462,6 +468,7 @@ export function CheckoutForm() {
     }
     const sent = { body: pending.body, key: pending.key };
     setForm(restored);
+    setBusinessOpen(Boolean(restored.company || restored.vat_number));
     lock(sent);
     if (pending.token) {
       setAwaiting({ token: pending.token, reference: pending.reference ?? "", exhausted: false, checking: false });
@@ -489,7 +496,7 @@ export function CheckoutForm() {
     const first = firstField(problems);
     if (first !== undefined) {
       setErrors(problems);
-      focusField(first);
+      revealErrors(problems, first);
       return;
     }
     setErrors({});
@@ -508,7 +515,7 @@ export function CheckoutForm() {
     const outcome = await send(sent);
     handleOutcome(outcome, sent);
     if (outcome.kind === "awaiting" && mounted.current) void startAwaiting();
-  }, [blocker, form, card, locked, lockedRequest, cart.lines, storage, send, handleOutcome, startAwaiting]);
+  }, [revealErrors, blocker, form, card, locked, lockedRequest, cart.lines, storage, send, handleOutcome, startAwaiting]);
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -533,6 +540,7 @@ export function CheckoutForm() {
     if (locked) return;
     const next = { ...form, [field]: event.target.value };
     setForm(next);
+    if ((field === "company" || field === "vat_number") && event.target.value) setBusinessOpen(true);
     recheckField(field, next, card);
   };
 
@@ -606,6 +614,16 @@ export function CheckoutForm() {
     return (
       <section className="shop-container flex flex-1 flex-col items-center justify-center py-24 text-center">
         <h1 className="headline text-title-2">Your bag is empty.</h1>
+        {Boolean(cart.quote?.removed.length) && (
+          <p role="alert" className="mt-3 text-callout text-ink">
+            Items no longer available have been removed from your bag.
+          </p>
+        )}
+        {stockWarning?.available === 0 && (
+          <p tabIndex={-1} ref={messageRef} role="alert" className="mt-3 text-callout text-ink">
+            {stockWarning.name} has just sold out and was removed from your bag.
+          </p>
+        )}
         <p className="mt-3 text-callout text-ink-2">Add something to your bag, then come back to check out.</p>
         <Button asChild size="lg" className="mt-8">
           <Link href="/">Continue shopping</Link>
@@ -642,6 +660,7 @@ export function CheckoutForm() {
             quote={summaryQuote}
             request={showRequest ? lockedRequest.body.items : undefined}
             stale={stale}
+            quoteFailed={locked ? lockedSummary?.quote === null : cart.quoteFailed}
             notices={cart.notices}
             stockWarning={stockWarning}
             canRemove={!submitting && !locked && awaiting === null}
@@ -697,26 +716,6 @@ export function CheckoutForm() {
               </FormSection>
 
               <FormSection title="Delivery address">
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Field
-                    field="company"
-                    label="Company (optional)"
-                    autoComplete="organization"
-                    value={form.company}
-                    onChange={onDetail("company")}
-                    readOnly={locked}
-                    error={errors.company}
-                  />
-                  <Field
-                    field="vat_number"
-                    label="VAT number (optional)"
-                    autoComplete="off"
-                    value={form.vat_number}
-                    onChange={onDetail("vat_number")}
-                    readOnly={locked}
-                    error={errors.vat_number}
-                  />
-                </div>
                 <Field
                   field="line1"
                   label="Address line 1"
@@ -766,6 +765,35 @@ export function CheckoutForm() {
                     tabIndex={-1}
                     value="United Kingdom"
                     className="h-11 w-full rounded-[12px] border border-line bg-surface px-3.5 text-body text-ink-2 outline-none"
+                  />
+                </div>
+                <button
+                  type="button"
+                  aria-controls="business-fields"
+                  aria-expanded={businessOpen}
+                  onClick={() => setBusinessOpen(!businessOpen)}
+                  className="min-h-11 self-start text-callout font-medium text-accent hover:underline"
+                >
+                  Buying for a business?
+                </button>
+                <div id="business-fields" className={businessOpen ? "grid gap-4 sm:grid-cols-2" : "hidden"}>
+                  <Field
+                    field="company"
+                    label="Company (optional)"
+                    autoComplete="organization"
+                    value={form.company}
+                    onChange={onDetail("company")}
+                    readOnly={locked}
+                    error={errors.company}
+                  />
+                  <Field
+                    field="vat_number"
+                    label="VAT number (optional)"
+                    autoComplete="off"
+                    value={form.vat_number}
+                    onChange={onDetail("vat_number")}
+                    readOnly={locked}
+                    error={errors.vat_number}
                   />
                 </div>
               </FormSection>

@@ -314,10 +314,11 @@ def test_unit_cost_is_never_exposed(conn):
     assert "unit_cost" not in catalogue._PRODUCT_QUERY
     results = [
         catalogue.get_product(conn, ids["hero"]),
-        *(p for sort in ("featured", "name", "price_asc", "price_desc")
-          for p in catalogue.list_products(conn, sort=sort)["items"]),
         *catalogue.get_collection(conn, "featured")["products"],
     ]
+    for sort in ("featured", "name", "price_asc", "price_desc"):
+        assert all(set(p) == CARD_FIELDS | {"comparison_spec"}
+                   for p in catalogue.list_products(conn, sort=sort)["items"])
     assert results
     assert all(set(card) == CARD_FIELDS for card in results)
     assert set(catalogue.get_product_by_slug(conn, "hero")) == DETAIL_FIELDS
@@ -343,6 +344,20 @@ def test_facets_for_the_whole_catalogue_ignore_inactive_products(conn):
     facets = catalogue.listing_facets(conn, category=None)
     assert facets["brands"] == ["Halden", "Kestrel", "Marlow"]
     assert (facets["min_price"], facets["max_price"]) == (Decimal("45.00"), Decimal("180.00"))
+
+
+def test_blank_brands_only_disappear_from_brand_choices(conn):
+    insert_product(conn, "A", "Plain", "5.00", "1.00", brand="")
+    insert_product(conn, "B", "Unlabelled", "30.00", "1.00", brand=" \t\u00a0")
+    insert_product(conn, "C", "Branded", "15.00", "1.00", brand=" Halden ")
+
+    facets = catalogue.listing_facets(conn, category="test")
+    assert facets == {
+        "brands": [" Halden "], "min_price": Decimal("5.00"), "max_price": Decimal("30.00"),
+    }
+    assert catalogue.list_products(conn, category="test")["total"] == 3
+    filtered = catalogue.list_products(conn, category="test", brands=facets["brands"])
+    assert [item["sku"] for item in filtered["items"]] == ["C"]
 
 
 def test_facets_ignore_other_filters(conn):
@@ -504,3 +519,27 @@ def test_categories_in_position_order_with_titles(conn):
          "description": "Low-profile, mechanical and compact."},
         {"slug": "mice", "title": "Mice", "description": "Quiet, ergonomic and precise."},
     ]
+
+
+@pytest.mark.parametrize(("specs", "expected"), [
+    ([None, {"label": "Connection", "value": "USB"}, {"label": "Layout", "value": " "},
+      {"label": " layout ", "value": "ISO"}, {"label": "Layout", "value": "ANSI"}],
+     {"label": " layout ", "value": "ISO"}),
+    ([{"label": "Connection", "value": "USB"}], {"label": "Connection", "value": "USB"}),
+    ([{"label": "Switches", "value": "Linear"}], {"label": "Switches", "value": "Linear"}),
+    ([{"label": "Weight", "value": "100 g"}], None),
+])
+def test_listing_selects_first_recorded_keyboard_comparison_spec(conn, specs, expected):
+    from psycopg.types.json import Jsonb
+
+    make_catalogue(conn)
+    conn.execute("UPDATE products SET specs = %s", [Jsonb(specs)])
+    for item in catalogue.list_products(conn)["items"]:
+        assert item["comparison_spec"] == (expected if item["category"] == "keyboards" else None)
+
+
+def test_malformed_sibling_does_not_hide_keyboard_details(conn):
+    make_catalogue(conn)
+    conn.execute("""UPDATE products SET specs = '[null, {"label":"Layout","value":"ISO"}]'
+                    WHERE slug = 'hero'""")
+    assert catalogue.get_product_by_slug(conn, "hero")["specs"] == [{"label": "Layout", "value": "ISO"}]

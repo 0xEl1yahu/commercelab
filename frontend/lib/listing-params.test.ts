@@ -55,6 +55,13 @@ describe("parseListingParams", () => {
     expect(parseListingParams({ page: "99999999999999999999" }).page).toBeLessThanOrEqual(10_000);
   });
 
+  test("an offered brand keeps its exact database value through the URL and API query", () => {
+    const offered = " Halden ";
+    const url = new URLSearchParams(toSearch({ ...parseListingParams({}), brands: [offered] }));
+    const params = parseListingParams({ brand: url.getAll("brand") });
+    expect(toApiQuery("keyboards", params).brand).toEqual([offered]);
+  });
+
   test("brand may repeat; blanks and duplicates are dropped", () => {
     expect(parseListingParams({ brand: ["Halden", " ", "Marlow", "Halden"] }).brands).toEqual([
       "Halden",

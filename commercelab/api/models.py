@@ -55,6 +55,10 @@ class SpecOut(BaseModel):
     value: str
 
 
+class ListingCardOut(ProductCardOut):
+    comparison_spec: SpecOut | None
+
+
 class ProductDetailOut(ProductCardOut):
     """A product as its own page shows it."""
 
@@ -77,7 +81,7 @@ class FacetsOut(BaseModel):
 class ProductPage(BaseModel):
     """One page of products. total counts every match, not just this page."""
 
-    items: list[ProductCardOut]
+    items: list[ListingCardOut]
     total: int
     limit: int
     offset: int

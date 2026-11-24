@@ -1,55 +1,34 @@
 import Link from "next/link";
 
 import { ProductImage } from "@/components/product/product-image";
+import { StockBadge } from "@/components/product/stock-badge";
 import { Button } from "@/components/ui/button";
 import { formatGBP } from "@/lib/money";
 import type { ProductDetail } from "@/lib/types";
 
-/**
- * The spotlight product as the whole first screen: a centred eyebrow, the name as the
- * headline, the tagline, Buy and Learn more, then its first photo in a large rounded
- * panel. The section fades from white to the surface grey behind the photo.
- */
 export function Hero({ product }: { product: ProductDetail }) {
-  const href = `/p/${product.slug}`;
-  const image = product.images[0] ?? product.image;
-
   return (
-    <section
-      aria-labelledby="hero-title"
-      className="bg-linear-to-b from-white from-10% via-surface via-70% to-white pt-10 md:pt-14"
-    >
-      <div className="shop-container flex flex-col items-center text-center">
-        <p className="text-callout font-semibold text-muted">New from {product.brand}</p>
-        <h1
-          id="hero-title"
-          className="headline mt-2 max-w-[16ch] text-title-1 md:max-w-none md:text-headline"
-        >
-          {product.name}
-        </h1>
-        <p className="mt-4 max-w-[32ch] text-body text-ink-2 md:text-title-3 md:font-normal md:tracking-[-0.015em]">
-          {product.tagline}
-        </p>
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
-          <Button asChild size="lg" className="tabular-nums">
-            <Link href={href}>Buy · {formatGBP(product.price)}</Link>
+    <section aria-labelledby="hero-title" className="border-b border-line bg-background">
+      <div className="shop-container grid gap-6 py-8 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:items-center md:gap-8 md:py-12 lg:gap-14 lg:py-16">
+        <div className="min-w-0 [overflow-wrap:anywhere]">
+          <p className="mb-3 text-callout text-muted">
+            {product.brand.trim() || product.category_title}
+          </p>
+          <h1 id="hero-title" className="headline max-w-[14ch] text-title-1 md:text-headline">
+            {product.name}
+          </h1>
+          {product.tagline.trim() && (
+            <p className="mt-4 max-w-[34ch] text-body text-ink-2">{product.tagline}</p>
+          )}
+          <div className="mt-5">
+            <StockBadge status={product.stock_status} left={product.stock_left} />
+          </div>
+          <Button asChild size="lg" className="mt-4 h-auto min-h-12 max-w-full py-2 text-center whitespace-normal tabular-nums">
+            <Link href={`/p/${product.slug}`}>View product · {formatGBP(product.price)}</Link>
           </Button>
-          <Link
-            href={href}
-            className="text-body text-accent underline underline-offset-4 decoration-accent/40 transition-colors hover:decoration-accent"
-          >
-            Learn more
-            <span className="sr-only"> about the {product.name}</span>
-          </Link>
         </div>
-
-        {/* Wider than the 4:3 tile frame, so the product sits above the fold on a
-            laptop; the crop is taken mostly from the top of the photo. */}
-        <div
-          data-testid="hero-image"
-          className="mt-8 w-full max-w-[980px] overflow-hidden rounded-panel md:mt-10 [&_[data-testid=product-image]]:aspect-[16/10] [&_img]:object-[50%_70%]"
-        >
-          <ProductImage image={image} sizes="(min-width: 1028px) 980px, 100vw" priority />
+        <div data-testid="hero-image" className="overflow-hidden rounded-panel bg-surface">
+          <ProductImage frame="hero" image={product.images[0] ?? product.image} sizes="(min-width: 1180px) 650px, (min-width: 768px) 57vw, 100vw" priority />
         </div>
       </div>
     </section>

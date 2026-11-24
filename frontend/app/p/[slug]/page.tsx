@@ -6,6 +6,7 @@ import { BuyBox } from "@/components/product/buy-box";
 import { Gallery } from "@/components/product/gallery";
 import { apiGet, notFoundOn404 } from "@/lib/api";
 import type { ProductDetail } from "@/lib/types";
+import { cn } from "@/lib/utils";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -17,15 +18,21 @@ const loadProduct = cache((slug: string) =>
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const product = await loadProduct(slug);
+  const brand = product.brand.trim();
+  const description = product.tagline.trim() || product.description.trim();
   return {
-    title: `${product.brand} ${product.name}`,
-    description: product.tagline,
+    title: brand ? `${brand} ${product.name}` : product.name,
+    ...(description && { description }),
   };
 }
 
 export default async function ProductPage({ params }: Props) {
   const { slug } = await params;
   const product = await loadProduct(slug);
+
+  const description = product.description.trim();
+  const specs = product.specs.filter(({ label, value }) => label.trim() && value.trim());
+  const hasDetails = Boolean(description || specs.length);
 
   return (
     <div className="shop-container pt-5 pb-16 md:pt-8 md:pb-24">
@@ -56,36 +63,43 @@ export default async function ProductPage({ params }: Props) {
           <Gallery images={product.images} />
         </div>
 
-        <BuyBox product={product} className="lg:col-start-2 lg:row-span-2 lg:row-start-1" />
+        <BuyBox
+          product={product}
+          className={cn("lg:col-start-2 lg:row-start-1", hasDetails && "lg:row-span-2")}
+        />
 
-        <div className="flex flex-col gap-12 lg:col-start-1 lg:row-start-2 lg:max-w-[680px]">
-          <section aria-labelledby="about-heading">
-            <h2 id="about-heading" className="headline text-title-3">
-              About this
-            </h2>
-            <p className="mt-4 text-body text-ink-2 text-pretty">{product.description}</p>
-          </section>
+        {hasDetails ? (
+          <div className="flex flex-col gap-12 lg:col-start-1 lg:row-start-2 lg:max-w-[680px]">
+            {description ? (
+              <section aria-labelledby="about-heading">
+                <h2 id="about-heading" className="headline text-title-3">
+                  About this
+                </h2>
+                <p className="mt-4 text-body text-ink-2 text-pretty">{description}</p>
+              </section>
+            ) : null}
 
-          {product.specs.length > 0 ? (
-            <section aria-labelledby="specs-heading">
-              <h2 id="specs-heading" className="headline text-title-3">
-                Specifications
-              </h2>
-              <table className="mt-4 w-full border-collapse text-callout">
-                <tbody>
-                  {product.specs.map((spec) => (
-                    <tr key={spec.label} className="border-y border-line align-top">
-                      <th scope="row" className="w-2/5 py-3.5 pr-4 text-left font-normal text-muted">
-                        {spec.label}
-                      </th>
-                      <td className="py-3.5 text-ink">{spec.value}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </section>
-          ) : null}
-        </div>
+            {specs.length > 0 ? (
+              <section aria-labelledby="specs-heading">
+                <h2 id="specs-heading" className="headline text-title-3">
+                  Specifications
+                </h2>
+                <table className="mt-4 w-full border-collapse text-callout">
+                  <tbody>
+                    {specs.map((spec) => (
+                      <tr key={spec.label} className="border-y border-line align-top">
+                        <th scope="row" className="w-2/5 py-3.5 pr-4 text-left font-normal text-muted">
+                          {spec.label}
+                        </th>
+                        <td className="py-3.5 text-ink">{spec.value}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </section>
+            ) : null}
+          </div>
+        ) : null}
       </div>
     </div>
   );

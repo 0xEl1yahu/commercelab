@@ -126,7 +126,7 @@ def test_no_available_field_in_listing(client, conn):
     make_catalogue(conn)
     items = client.get("/products", params={"limit": 100}).json()["items"]
     assert items
-    assert all(set(item) == CARD_FIELDS for item in items)  # no unit_cost, active or available
+    assert all(set(item) == CARD_FIELDS | {"comparison_spec"} for item in items)  # no unit_cost, active or available
     low = next(item for item in items if item["name"] == "low")
     assert (low["stock_status"], low["stock_left"]) == ("low_stock", 2)
 

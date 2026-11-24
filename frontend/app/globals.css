@@ -29,6 +29,9 @@
   --color-line: #e5e5ea;
   --color-surface: #f5f5f7;
   --color-accent: #0071e3;
+  --color-accent-hover: #0077ed;
+  --color-accent-pressed: #006edb;
+  --color-surface-hover: #ebebef;
   --color-ok: #2f9e5b;
   --color-low: #d9822b;
   --color-danger: #d70015;

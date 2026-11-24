@@ -206,7 +206,7 @@ function Pill({ href, label, aria }: { href: string; label: string; aria: string
       href={href}
       scroll={false}
       aria-label={aria}
-      className="group inline-flex h-8 items-center gap-1.5 rounded-pill bg-surface pr-2 pl-3.5 text-footnote text-ink transition-colors hover:bg-[#ebebef]"
+      className="group inline-flex h-8 items-center gap-1.5 rounded-pill bg-surface pr-2 pl-3.5 text-footnote text-ink transition-colors hover:bg-surface-hover"
     >
       {label}
       <span className="flex size-4 items-center justify-center rounded-full text-muted group-hover:text-ink">

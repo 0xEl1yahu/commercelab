@@ -122,3 +122,18 @@ export async function catalogueIds(
     soldOut: bySku(SOLD_OUT_SKU, items),
   };
 }
+
+/** An isolated E2E fixture for missing specs and a category with no alternatives. */
+export async function withSparseProduct(check: (moveToEmptyCategory: () => void) => Promise<void>) {
+  const database = new URL(DATABASE_URL);
+  if (!database.pathname.endsWith("_e2e")) throw new Error("Expected an E2E database");
+  const sql = (statement: string) => execFileSync("psql", [DATABASE_URL, "-v", "ON_ERROR_STOP=1", "-c", statement]);
+  sql(`INSERT INTO categories (slug,title) VALUES ('refinements-keyboards','Test keyboards');
+       INSERT INTO products (sku,slug,name,brand,category,price,unit_cost)
+       VALUES ('REF-SPARSE','refinements-sparse-keyboard','A fixture keyboard','','keyboards',10,5)`);
+  try {
+    await check(() => { sql("UPDATE products SET category='refinements-keyboards' WHERE sku='REF-SPARSE'"); });
+  } finally {
+    sql("DELETE FROM products WHERE sku='REF-SPARSE'; DELETE FROM categories WHERE slug='refinements-keyboards'");
+  }
+}

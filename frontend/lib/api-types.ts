@@ -445,6 +445,39 @@ export interface components {
             /** Requested */
             requested: number;
         };
+        /** ListingCardOut */
+        ListingCardOut: {
+            /** Brand */
+            brand: string;
+            /** Category */
+            category: string;
+            comparison_spec: components["schemas"]["SpecOut"] | null;
+            /** Id */
+            id: number;
+            /** @description The primary image, or null if there is none. */
+            image: components["schemas"]["ImageOut"] | null;
+            /** Name */
+            name: string;
+            /**
+             * Price
+             * @description GBP, tax-inclusive. Serialised as a string, e.g. "97.90".
+             */
+            price: string;
+            /** Sku */
+            sku: string;
+            /** Slug */
+            slug: string;
+            /**
+             * Stock Left
+             * @description Units left, only when stock_status is low_stock.
+             */
+            stock_left: number | null;
+            /**
+             * Stock Status
+             * @enum {string}
+             */
+            stock_status: "in_stock" | "low_stock" | "out_of_stock";
+        };
         /** OrderItemOut */
         OrderItemOut: {
             /** Line Total */
@@ -610,7 +643,7 @@ export interface components {
         ProductPage: {
             facets: components["schemas"]["FacetsOut"];
             /** Items */
-            items: components["schemas"]["ProductCardOut"][];
+            items: components["schemas"]["ListingCardOut"][];
             /** Limit */
             limit: number;
             /** Offset */

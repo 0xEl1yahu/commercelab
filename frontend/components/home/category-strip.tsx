@@ -4,6 +4,8 @@ import type { Category } from "@/lib/types";
 
 /** Every category as a plain pale-grey tile, title and one line, linking to its listing. */
 export function CategoryStrip({ categories }: { categories: Category[] }) {
+  if (categories.length === 0) return null;
+
   return (
     <section aria-labelledby="shop-by-category" className="bg-white pt-14 pb-16 md:pt-20 md:pb-24">
       <div className="shop-container">
@@ -17,8 +19,8 @@ export function CategoryStrip({ categories }: { categories: Category[] }) {
                 href={`/c/${category.slug}`}
                 className="group flex h-full flex-col gap-1 rounded-tile bg-surface p-4 outline-offset-4 transition-colors duration-200 hover:bg-line/70 sm:p-5 md:p-6"
               >
-                <span className="flex items-baseline justify-between gap-3">
-                  <span className="text-body font-semibold tracking-[-0.015em] text-ink md:text-title-3">
+                <span className="flex flex-wrap items-baseline justify-between gap-x-3">
+                  <span className="min-w-0 text-body font-semibold [overflow-wrap:anywhere] tracking-[-0.015em] text-ink md:text-title-3">
                     {category.title}
                   </span>
                   <span
@@ -28,9 +30,11 @@ export function CategoryStrip({ categories }: { categories: Category[] }) {
                     →
                   </span>
                 </span>
-                <span className="text-footnote text-pretty text-muted md:text-callout">
-                  {category.description}
-                </span>
+                {category.description.trim() ? (
+                  <span className="text-footnote text-pretty text-muted md:text-callout">
+                    {category.description}
+                  </span>
+                ) : null}
               </Link>
             </li>
           ))}

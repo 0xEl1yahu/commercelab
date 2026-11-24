@@ -11,12 +11,12 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-accent text-white hover:bg-[#0077ed] active:bg-[#006edb]",
+        default: "bg-accent text-white hover:bg-accent-hover active:bg-accent-pressed",
         ink: "bg-ink text-white hover:bg-ink-2",
         outline:
           "border-input bg-white text-ink hover:bg-surface aria-expanded:bg-surface",
         secondary:
-          "bg-surface text-ink hover:bg-[#ebebef] aria-expanded:bg-[#ebebef]",
+          "bg-surface text-ink hover:bg-surface-hover aria-expanded:bg-surface-hover",
         ghost: "text-ink hover:bg-surface aria-expanded:bg-surface",
         destructive:
           "bg-danger/10 text-danger hover:bg-danger/15 focus-visible:ring-danger/20",

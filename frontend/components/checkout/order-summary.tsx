@@ -3,7 +3,9 @@
 import { ProductImage } from "@/components/product/product-image";
 import type { CartNotice } from "@/components/cart/cart-provider";
 import type { CartLine } from "@/lib/cart";
-import { quoteMatchesExactly } from "@/lib/checkout-outcome";
+import { useState } from "react";
+import { ChevronDown } from "lucide-react";
+import { compactSummary } from "./compact-summary";
 import { formatGBP } from "@/lib/money";
 import type { CartLineQuote, CartQuote, ProductCard } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -22,6 +24,7 @@ type Props = {
   quote: CartQuote | null;
   /** The quote is on its way, or failed: numbers are shown dimmed. */
   stale: boolean;
+  quoteFailed?: boolean;
   notices: Record<number, CartNotice>;
   stockWarning: StockWarning | null;
   /** Whether a sold-out line can be removed right now (not while paying or locked). */
@@ -103,10 +106,27 @@ function requestRows(items: CartLine[], quote: CartQuote | null): Row[] {
  * of today's bag, and leaves out any total the quote can't vouch for (for example
  * when the earlier order itself holds the stock, so today's quote cuts it).
  */
-export function OrderSummary({ quote, stale, notices, stockWarning, canRemove, onRemove, request }: Props) {
+export function OrderSummary({ quote, stale, quoteFailed = false, notices, stockWarning, canRemove, onRemove, request }: Props) {
   const locked = request !== undefined;
   const rows = locked ? requestRows(request, quote) : bagRows(quote?.lines ?? [], notices, stockWarning);
-  const showTotals = quote !== null && (!locked || quoteMatchesExactly(request, quote));
+  const { units, total } = compactSummary(quote, request);
+  const removed = locked ? [] : quote?.removed ?? [];
+  const noticeKey = JSON.stringify([
+    removed,
+    rows.filter(row => row.notice || row.soldOut).map(row => [row.product.id, row.notice, row.soldOut]),
+  ]);
+  const hasNotice = removed.length > 0 || rows.some(row => row.notice || row.soldOut);
+  const [expanded, setExpanded] = useState(Boolean(stockWarning || hasNotice));
+  const [previousWarning, setPreviousWarning] = useState(stockWarning);
+  const [previousNotice, setPreviousNotice] = useState(noticeKey);
+  if (previousWarning !== stockWarning || previousNotice !== noticeKey) {
+    setPreviousWarning(stockWarning);
+    setPreviousNotice(noticeKey);
+    if (stockWarning || hasNotice) setExpanded(true);
+  }
+  let priceStatus = total === null ? "Total pending" : formatGBP(total);
+  if (stale) priceStatus = "Updating…";
+  if (quoteFailed) priceStatus = "Total unavailable";
   const removedWarning =
     !locked && stockWarning !== null && !rows.some((row) => row.product.id === stockWarning.product_id)
       ? stockWarning
@@ -114,106 +134,123 @@ export function OrderSummary({ quote, stale, notices, stockWarning, canRemove, o
 
   return (
     <section
-      aria-labelledby="summary-heading"
-      aria-busy={stale || undefined}
+      aria-label="Order summary"
+      aria-busy={(stale && !quoteFailed) || undefined}
       data-testid="order-summary"
       className="rounded-panel bg-surface p-5 sm:p-6"
     >
-      <h2 id="summary-heading" className="text-body font-semibold text-ink">
-        {locked ? "Finishing your earlier order" : "Your bag"}
-      </h2>
+      <button
+        type="button"
+        aria-expanded={expanded}
+        aria-controls="summary-details"
+        onClick={() => setExpanded(!expanded)}
+        className="flex min-h-11 w-full items-center gap-2 text-left text-callout font-medium lg:hidden"
+      >
+        <span className="mr-auto">Order summary</span>
+        {units !== null && <span>{units} {units === 1 ? "item" : "items"}</span>}
+        <span className="tabular-nums">{priceStatus}</span>
+        <ChevronDown aria-hidden="true" className={cn("size-4", expanded && "rotate-180")} />
+      </button>
+      <div id="summary-details" className={expanded ? "block" : "hidden lg:block"}>
+        <h2 id="summary-heading" className="text-body font-semibold text-ink">
+          {locked ? "Finishing your earlier order" : "Your bag"}
+        </h2>
 
-      <ul className="mt-4 divide-y divide-line/80">
-        {removedWarning !== null ? (
-          <li data-testid="summary-line" className="py-4 first:pt-0">
-            <p className="text-callout text-muted line-through">{removedWarning.name}</p>
-            <Warning testId="stock-warning">{stockWarningText(removedWarning)}</Warning>
-          </li>
-        ) : null}
+        <ul className="mt-4 divide-y divide-line/80">
+          {removed.length > 0 && (
+            <li><Warning testId="removed-notice">Items no longer available have been removed from your bag.</Warning></li>
+          )}
+          {removedWarning !== null ? (
+            <li data-testid="summary-line" className="py-4 first:pt-0">
+              <p className="text-callout text-muted line-through">{removedWarning.name}</p>
+              <Warning testId="stock-warning">{stockWarningText(removedWarning)}</Warning>
+            </li>
+          ) : null}
 
-        {rows.map((row) => (
-          <li key={row.product.id} data-testid="summary-line" className="flex gap-3.5 py-4 first:pt-0 last:pb-0">
-            <div className={cn("w-16 shrink-0 self-start overflow-hidden rounded-[10px]", row.soldOut && "opacity-45")}>
-              <ProductImage image={row.product.image} sizes="64px" />
-            </div>
-
-            <div className="min-w-0 flex-1">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="text-caption text-muted">{row.product.brand}</p>
-                  <p className="text-footnote font-medium text-ink">{row.product.name}</p>
-                </div>
-                {row.lineTotal !== null ? (
-                  <p className={cn("shrink-0 text-footnote text-ink tabular-nums transition-opacity", stale && "opacity-50")}>
-                    {formatGBP(row.lineTotal)}
-                  </p>
-                ) : null}
+          {rows.map((row) => (
+            <li key={row.product.id} data-testid="summary-line" className="flex gap-3.5 py-4 first:pt-0 last:pb-0">
+              <div className={cn("w-16 shrink-0 self-start overflow-hidden rounded-[10px]", row.soldOut && "opacity-45")}>
+                <ProductImage image={row.product.image} sizes="64px" />
               </div>
 
-              {row.soldOut ? (
-                <div className="mt-1 flex items-center gap-3">
-                  <p className="text-footnote text-danger">Sold out</p>
-                  {canRemove ? (
-                    <button
-                      type="button"
-                      onClick={() => onRemove(row.product.id)}
-                      className="text-footnote text-accent hover:underline"
-                      aria-label={`Remove ${row.product.name}`}
-                    >
-                      Remove
-                    </button>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    {row.product.brand.trim() ? <p className="text-caption text-muted">{row.product.brand}</p> : null}
+                    <p className="text-footnote font-medium text-ink">{row.product.name}</p>
+                  </div>
+                  {row.lineTotal !== null ? (
+                    <p className={cn("shrink-0 text-footnote text-ink tabular-nums transition-opacity", stale && "opacity-50")}>
+                      {formatGBP(row.lineTotal)}
+                    </p>
                   ) : null}
                 </div>
-              ) : (
-                <p className="mt-1 text-footnote text-muted">
-                  Qty{" "}
-                  {row.struck !== null && row.struck !== row.quantity ? (
-                    <>
-                      <s className="text-muted">{row.struck}</s>{" "}
-                    </>
-                  ) : null}
-                  <span data-testid="summary-quantity" className="text-ink-2 tabular-nums">
-                    {row.quantity}
-                  </span>
-                </p>
-              )}
 
-              {row.warning ? <Warning testId="stock-warning">{stockWarningText(row.warning)}</Warning> : null}
-              {row.notice ? (
-                <Warning testId="stock-notice">
-                  {`Only ${row.notice.to} left. We've changed your bag to ${row.notice.to}.`}
-                </Warning>
-              ) : null}
+                {row.soldOut ? (
+                  <div className="mt-1 flex items-center gap-3">
+                    <p className="text-footnote text-danger">Sold out</p>
+                    {canRemove ? (
+                      <button
+                        type="button"
+                        onClick={() => onRemove(row.product.id)}
+                        className="text-footnote text-accent hover:underline"
+                        aria-label={`Remove ${row.product.name}`}
+                      >
+                        Remove
+                      </button>
+                    ) : null}
+                  </div>
+                ) : (
+                  <p className="mt-1 text-footnote text-muted">
+                    Qty{" "}
+                    {row.struck !== null && row.struck !== row.quantity ? (
+                      <>
+                        <s className="text-muted">{row.struck}</s>{" "}
+                      </>
+                    ) : null}
+                    <span data-testid="summary-quantity" className="text-ink-2 tabular-nums">
+                      {row.quantity}
+                    </span>
+                  </p>
+                )}
+
+                {row.warning ? <Warning testId="stock-warning">{stockWarningText(row.warning)}</Warning> : null}
+                {row.notice ? (
+                  <Warning testId="stock-notice">
+                    {`Only ${row.notice.to} left. We've changed your bag to ${row.notice.to}.`}
+                  </Warning>
+                ) : null}
+              </div>
+            </li>
+          ))}
+        </ul>
+
+        {total !== null && quote !== null ? (
+          <dl className={cn("mt-5 space-y-2 border-t border-line pt-4 text-footnote transition-opacity", stale && "opacity-50")}>
+            <div className="flex justify-between">
+              <dt className="text-ink-2">Subtotal</dt>
+              <dd className="text-ink tabular-nums">{formatGBP(quote.subtotal)}</dd>
             </div>
-          </li>
-        ))}
-      </ul>
-
-      {showTotals && quote !== null ? (
-        <dl className={cn("mt-5 space-y-2 border-t border-line pt-4 text-footnote transition-opacity", stale && "opacity-50")}>
-          <div className="flex justify-between">
-            <dt className="text-ink-2">Subtotal</dt>
-            <dd className="text-ink tabular-nums">{formatGBP(quote.subtotal)}</dd>
-          </div>
-          <div className="flex justify-between">
-            <dt className="text-ink-2">Delivery</dt>
-            <dd className="text-ink">{isZero(quote.delivery) ? "Free" : formatGBP(quote.delivery)}</dd>
-          </div>
-          <div className="flex items-baseline justify-between pt-2">
-            <dt className="text-body font-semibold text-ink">Total</dt>
-            <dd data-testid="summary-total" className="text-body font-semibold text-ink tabular-nums">
-              {formatGBP(quote.total)}
-            </dd>
-          </div>
-          <p className="text-caption text-muted">Includes {formatGBP(quote.vat_included)} VAT</p>
-        </dl>
-      ) : locked && quote !== null ? (
-        <p className="mt-5 border-t border-line pt-4 text-footnote text-ink-2">
-          The total is confirmed when this payment goes through.
-        </p>
-      ) : (
-        <div aria-hidden="true" className="mt-5 h-28 border-t border-line" />
-      )}
+            <div className="flex justify-between">
+              <dt className="text-ink-2">Delivery</dt>
+              <dd className="text-ink">{isZero(quote.delivery) ? "Free" : formatGBP(quote.delivery)}</dd>
+            </div>
+            <div className="flex items-baseline justify-between pt-2">
+              <dt className="text-body font-semibold text-ink">Total</dt>
+              <dd data-testid="summary-total" className="text-body font-semibold text-ink tabular-nums">
+                {formatGBP(quote.total)}
+              </dd>
+            </div>
+            <p className="text-caption text-muted">Includes {formatGBP(quote.vat_included)} VAT</p>
+          </dl>
+        ) : locked && quote !== null ? (
+          <p className="mt-5 border-t border-line pt-4 text-footnote text-ink-2">
+            The total is confirmed when this payment goes through.
+          </p>
+        ) : (
+          <div aria-hidden="true" className="mt-5 h-28 border-t border-line" />
+        )}
+      </div>
     </section>
   );
 }

@@ -9,6 +9,7 @@ type Props = {
   image: Image | null;
   /** The `sizes` attribute, e.g. "(min-width: 1024px) 25vw, 50vw". */
   sizes: string;
+  frame?: "standard" | "hero";
   /** Load it first (the hero, the product page's main photo). */
   priority?: boolean;
 };
@@ -21,7 +22,7 @@ type Props = {
  *
  * data-testid="product-image" is always set; data-fallback="true" marks the fallback.
  */
-export function ProductImage({ image, sizes, priority = false }: Props) {
+export function ProductImage({ image, sizes, priority = false, frame = "standard" }: Props) {
   // Remember which key failed, so switching to another image (the gallery) retries.
   const [failedKey, setFailedKey] = useState<string | null>(null);
   const ref = useRef<HTMLImageElement>(null);
@@ -44,7 +45,7 @@ export function ProductImage({ image, sizes, priority = false }: Props) {
       role={fallback && image !== null ? "img" : undefined}
       aria-label={fallback && image !== null ? image.alt : undefined}
       aria-hidden={image === null ? true : undefined}
-      className="relative aspect-[4/3] w-full overflow-hidden rounded-[inherit] bg-surface"
+      className={`relative w-full overflow-hidden rounded-[inherit] bg-surface ${frame === "hero" ? "aspect-video md:aspect-[4/3]" : "aspect-[4/3]"}`}
     >
       {image !== null && !fallback ? (
         <NextImage

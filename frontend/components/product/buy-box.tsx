@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { parseListingParams, toSearch } from "@/lib/listing-params";
 import { useState } from "react";
 
 import { QuantityStepper } from "@/components/cart/quantity-stepper";
@@ -26,6 +28,7 @@ const PROMISES = [
  */
 export function BuyBox({ product, className }: { product: ProductDetail; className?: string }) {
   const { add, open } = useCart();
+  const brand = product.brand.trim();
   const soldOut = product.stock_status === "out_of_stock";
   const limit = purchaseLimit(product.stock_left);
   const [quantity, setQuantity] = useState(1);
@@ -41,8 +44,8 @@ export function BuyBox({ product, className }: { product: ProductDetail; classNa
       aria-label="Buy"
       className={cn("sticky top-[calc(var(--header-height)+16px)] self-start", className)}
     >
-      <p className="text-callout text-muted">{product.brand}</p>
-      <h1 className="headline mt-1 text-title-2">{product.name}</h1>
+      {brand ? <p className="mb-1 text-callout text-muted">{brand}</p> : null}
+      <h1 className="headline text-title-2">{product.name}</h1>
 
       <p className="mt-5 text-title-3 font-semibold tracking-[-0.02em] tabular-nums text-ink">
         {formatGBP(product.price)}
@@ -54,18 +57,18 @@ export function BuyBox({ product, className }: { product: ProductDetail; classNa
       </div>
 
       <div className="mt-6 flex flex-col gap-3">
-        {soldOut ? null : (
-          <QuantityStepper
-            value={quantity}
-            min={1}
-            max={limit}
-            onChange={setQuantity}
-            className="w-full justify-between"
-          />
+        {soldOut ? (
+          <Button asChild size="lg" className="h-12 w-full text-body">
+            <Link href={`/c/${product.category}${toSearch(parseListingParams({ in_stock: "1" }))}`}>
+              Browse in-stock {product.category_title.toLowerCase()}
+            </Link>
+          </Button>
+        ) : (
+          <>
+            <QuantityStepper value={quantity} min={1} max={limit} onChange={setQuantity} className="w-full justify-between" />
+            <Button size="lg" className="h-12 w-full text-body" onClick={addToBag}>Add to bag</Button>
+          </>
         )}
-        <Button size="lg" className="h-12 w-full text-body" disabled={soldOut} onClick={addToBag}>
-          {soldOut ? "Out of stock" : "Add to bag"}
-        </Button>
       </div>
 
       <ul className="mt-8 divide-y divide-line border-y border-line">

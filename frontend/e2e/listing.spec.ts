@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { resetDatabase } from "./support";
+import type { ProductDetail } from "../lib/types";
+import { apiUrl, resetDatabase, withSparseProduct } from "./support";
 
 // The seeded keyboards: nine active products, three each from Halden, Marlow and
 // Tessel, and one of them (Marlow's Slim 2) sold out.
@@ -273,4 +274,31 @@ test("on a phone the grid is two across and the page does not scroll sideways", 
   await expect(page.getByRole("button", { name: "Brand" })).toBeVisible();
   await expect(page.getByRole("button", { name: /^Sort/ })).toBeVisible();
   await expect(count(page)).toBeVisible();
+});
+
+test("keyboard card matches its product page specification", async ({ page, request }) => {
+  await page.goto("/c/keyboards");
+  const tile = tiles(page).first();
+  const href = await tile.getAttribute("href");
+  const detail: ProductDetail = await (await request.get(apiUrl("/products/by-slug/" + href!.split("/").pop()))).json();
+  const layout = detail.specs.find(spec => spec.label === "Layout")!;
+  await expect(tile).toContainText(`${layout.label}: ${layout.value}`);
+  await tile.click();
+  await expect(page.getByText(layout.value, { exact: true }).first()).toBeVisible();
+});
+
+test("a sparse keyboard omits the fact row and a sold-out category can clear its filter", async ({ page }) => {
+  await withSparseProduct(async (moveToEmptyCategory) => {
+    await page.goto("/c/keyboards?sort=name");
+    const tile = tiles(page).filter({ hasText: "A fixture keyboard" });
+    await expect(tile).toBeVisible();
+    await expect(tile).not.toContainText(/Layout|Connection|Switches/);
+    moveToEmptyCategory();
+    await page.goto("/p/refinements-sparse-keyboard");
+    await page.getByRole("link", { name: "Browse in-stock test keyboards" }).click();
+    await expect(count(page)).toHaveText("0 results");
+    await page.getByRole("link", { name: "Clear filters" }).last().click();
+    await expect(tiles(page)).toHaveCount(1);
+    await expect(tiles(page)).toContainText("Out of stock");
+  });
 });

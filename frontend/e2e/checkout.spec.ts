@@ -64,6 +64,9 @@ async function fillDetails(page: Page): Promise<void> {
   await page.getByLabel("Email").fill(TEST_CUSTOMER.email);
   await page.getByLabel("Full name").fill(TEST_CUSTOMER.name);
   await page.getByLabel("Phone").fill(TEST_CUSTOMER.phone);
+  if (!(await page.getByLabel("Company (optional)").isVisible())) {
+    await page.getByRole("button", { name: "Buying for a business?" }).click();
+  }
   await page.getByLabel("Company (optional)").fill(TEST_CUSTOMER.company);
   await page.getByLabel("Address line 1").fill(TEST_CUSTOMER.line1);
   await page.getByLabel("Town or city").fill(TEST_CUSTOMER.city);
@@ -240,6 +243,7 @@ test("someone else buying the last unit shows the stock warning and corrected to
   page,
   request,
 }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   await seedCart(page, [{ product_id: ids.limited.id, quantity: 2 }]);
   const sent = recordCheckoutRequests(page);
 
@@ -316,6 +320,7 @@ test("reload after a network failure restores the locked details and re-sends th
   // browser never hears about) holds those units, so after the reload the re-quote
   // cuts the bag to the 1 left. Re-building the request from that bag would be a new
   // body, a new key and a second order; re-sending the stored one is the same order.
+  await page.setViewportSize({ width: 390, height: 844 });
   const low = await lowStockProduct(request, "keyboard");
   const quantity = low.left - 1;
   expect(quantity).toBeGreaterThan(1);
@@ -342,6 +347,10 @@ test("reload after a network failure restores the locked details and re-sends th
   // Today's re-quote would cut the bag to 1 (the first order holds the stock), but the
   // summary and Pay describe the request Pay will re-send: 3, with no total that
   // today's quote can't vouch for.
+  const compact = page.getByRole("button", { name: /Order summary/ });
+  await expect(compact).toContainText(`${quantity} items`);
+  await expect(compact).toContainText("Total pending");
+  if (await compact.getAttribute("aria-expanded") === "false") await compact.click();
   const summary = page.getByTestId("order-summary");
   await expect(summary.getByRole("heading", { name: "Finishing your earlier order" })).toBeVisible();
   await expect(summary.getByTestId("summary-quantity")).toHaveText(String(quantity));
@@ -729,4 +738,69 @@ test("empty bag shows the empty state", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Your bag is empty." })).toBeVisible();
   await expect(page.getByRole("link", { name: "Continue shopping" })).toHaveAttribute("href", "/");
   await expect(payButton(page)).toHaveCount(0);
+});
+
+test("compact summary and business disclosure retain form values", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seedCart(page, [{ product_id: fresh().id, quantity: 2 }]);
+  await openCheckout(page);
+  const summary = page.getByRole("button", { name: /Order summary/ });
+  await expect(summary).toContainText("2 items");
+  await expect(summary).toHaveAttribute("aria-expanded", "false");
+  await expect(page.getByLabel("Email")).toBeInViewport();
+  await summary.click();
+  await expect(page.getByTestId("summary-total")).toBeVisible();
+  const business = page.getByRole("button", { name: "Buying for a business?" });
+  await business.click();
+  const company = page.getByLabel("Company (optional)");
+  await company.fill("Example");
+  await business.click();
+  await expect(company).toBeHidden();
+  await business.click();
+  await expect(company).toHaveValue("Example");
+});
+
+test("a hidden business validation error opens the group and focuses the field", async ({ page }) => {
+  await seedCart(page, [{ product_id: ids.spotlight.id, quantity: 1 }]);
+  await openCheckout(page);
+  await fillDetails(page);
+  const business = page.getByRole("button", { name: "Buying for a business?" });
+  const company = page.getByLabel("Company (optional)");
+  await company.fill("x".repeat(101));
+  await business.click();
+  await payButton(page).click();
+  await expect(company).toBeFocused();
+  await company.fill("Example");
+  await business.click();
+  await page.route("**/api/checkout", route => route.fulfill({ status: 422, json: {
+    detail: [{ loc: ["body", "address", "vat_number"], msg: "Invalid", type: "value_error" }],
+  } }));
+  await payButton(page).click();
+  await expect(page.getByLabel("VAT number (optional)")).toBeFocused();
+});
+
+test("a discontinued item is explained when it empties the bag", async ({ page }) => {
+  await seedCart(page, [{ product_id: 99999999, quantity: 1 }]);
+  await page.goto("/checkout");
+  await expect(page.getByRole("heading", { name: "Your bag is empty." })).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: "no longer available" })).toBeVisible();
+});
+
+test("compact summary distinguishes failed quotes from active updates", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seedCart(page, [{ product_id: ids.spotlight.id, quantity: 1 }]);
+  await page.route("**/api/cart/quote", route => route.fulfill({ status: 503 }));
+  await page.goto("/checkout");
+  const header = page.getByRole("button", { name: /Order summary/ });
+  await expect(header).toContainText("Updating…");
+  await expect(header).toContainText("Total unavailable", { timeout: 15_000 });
+  await expect(header).not.toContainText("0 items");
+});
+
+test("a partial discontinued bag shows the removal in the mobile summary", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seedCart(page, [{ product_id: ids.spotlight.id, quantity: 1 }, { product_id: 99999999, quantity: 1 }]);
+  await openCheckout(page);
+  await expect(page.getByTestId("removed-notice")).toBeVisible();
+  await expect(page.getByRole("button", { name: /Order summary/ })).toContainText("1 item");
 });

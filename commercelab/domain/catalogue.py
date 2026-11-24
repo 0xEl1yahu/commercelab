@@ -87,8 +87,12 @@ class ProductDetail(ProductCard):
     vat_included: Decimal
 
 
+class ListingCard(ProductCard):
+    comparison_spec: Spec | None
+
+
 class ProductListing(TypedDict):
-    items: list[ProductCard]
+    items: list[ListingCard]
     total: int  # every match, not just this page
 
 
@@ -149,15 +153,18 @@ class CollectionNotFound(Exception):
 #   LEFT JOIN product_images at position 1: the card's primary image, or NULL.
 # `available` is selected for sorting and banding only; _card() turns it into
 # a stock band, and it never leaves this module.
-_PRODUCT_QUERY = """
-    SELECT p.id, p.slug, p.sku, p.name, p.brand, p.category, p.price, p.created_at,
+_CARD_COLUMNS = """
+           p.id, p.slug, p.sku, p.name, p.brand, p.category, p.price, p.created_at,
            coalesce(a.available, 0) AS available,
            pi.image_sha256 AS image_key, pi.alt AS image_alt
+"""
+_PRODUCT_FROM = """
     FROM products p
     LEFT JOIN product_availability a ON a.product_id = p.id
     LEFT JOIN product_images pi ON pi.product_id = p.id AND pi.position = 1
     WHERE p.active
 """
+_PRODUCT_QUERY = f"SELECT {_CARD_COLUMNS} {_PRODUCT_FROM}"
 
 
 def _card(row: dict) -> ProductCard:
@@ -211,6 +218,27 @@ _ORDER_BY = {
 }
 
 
+def _recorded_specs(raw: object) -> list[Spec]:
+    if not isinstance(raw, list):
+        return []
+    return [
+        {"label": item["label"], "value": item["value"]}
+        for item in raw
+        if isinstance(item, dict) and isinstance(item.get("label"), str)
+        and isinstance(item.get("value"), str)
+    ]
+
+
+def _comparison_spec(category: str, raw: object) -> Spec | None:
+    if category == "keyboards":
+        specs = _recorded_specs(raw)
+        for preferred in ("layout", "connection", "switches"):
+            for spec in specs:
+                if spec["label"].strip().casefold() == preferred and spec["value"].strip():
+                    return spec
+    return None
+
+
 def list_products(
     conn: psycopg.Connection,
     *,
@@ -237,7 +265,7 @@ def list_products(
         raise ValueError(f"unknown sort {sort!r}: expected one of {', '.join(_ORDER_BY)}")
 
     # Values always travel as parameters; only the fixed fragments below are SQL text.
-    query = _PRODUCT_QUERY
+    query = f"SELECT {_CARD_COLUMNS}, p.specs {_PRODUCT_FROM}"
     params: list = []
     if category is not None:
         query += " AND p.category = %s"
@@ -273,7 +301,11 @@ def list_products(
             # An offset past the end returns no rows to carry the window count.
             cur.execute(f"SELECT count(*) AS total FROM ({query}) q", params)
             total = cur.fetchone()["total"]
-    return {"items": [_card(row) for row in rows], "total": total}
+    items: list[ListingCard] = [
+        {**_card(row), "comparison_spec": _comparison_spec(row["category"], row["specs"])}
+        for row in rows
+    ]
+    return {"items": items, "total": total}
 
 
 def listing_facets(conn: psycopg.Connection, *, category: str | None) -> Facets:
@@ -292,8 +324,9 @@ def listing_facets(conn: psycopg.Connection, *, category: str | None) -> Facets:
         row = cur.fetchone()
     # Sorted here, not in SQL, so the order never depends on the database's locale:
     # case-insensitive, with the exact spelling as the tie-break.
+    brands = (brand for brand in row["brands"] if brand.strip())
     return {
-        "brands": sorted(row["brands"], key=lambda brand: (brand.lower(), brand)),
+        "brands": sorted(brands, key=lambda brand: (brand.lower(), brand)),
         "min_price": row["min_price"],
         "max_price": row["max_price"],
     }
@@ -334,7 +367,7 @@ def get_product_by_slug(conn: psycopg.Connection, slug: str) -> ProductDetail:
         "category_title": row["category_title"],
         "tagline": row["tagline"],
         "description": row["description"],
-        "specs": [{"label": spec["label"], "value": spec["value"]} for spec in row["specs"]],
+        "specs": _recorded_specs(row["specs"]),
         "images": images,
         "vat_included": pricing.vat_included(card["price"]),
     }

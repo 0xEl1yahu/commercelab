@@ -69,8 +69,7 @@ function parseBrands(value: string | string[] | undefined): string[] {
   if (value === undefined) return [];
   const seen = new Set<string>();
   for (const item of Array.isArray(value) ? value : [value]) {
-    const brand = item.trim();
-    if (brand !== "") seen.add(brand);
+    if (item.trim()) seen.add(item);
   }
   return [...seen];
 }

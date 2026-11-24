@@ -16,12 +16,8 @@ test("hero shows the spotlight product with tagline and links to it", async ({ p
     "Quill Low Profile Wireless Keyboard",
   );
   await expect(hero).toContainText("Quiet keys. Three devices. One cable.");
-  await expect(hero).toContainText("New from Halden");
-
-  const buy = hero.getByRole("link", { name: "Buy · £119.00" });
-  await expect(buy).toHaveAttribute("href", `/p/${spotlight.slug}`);
-  const learnMore = hero.getByRole("link", { name: /^Learn more/ });
-  await expect(learnMore).toHaveAttribute("href", `/p/${spotlight.slug}`);
+  await expect(hero.getByRole("link")).toHaveCount(1);
+  await expect(hero.getByRole("link", { name: "View product · £119.00" })).toHaveAttribute("href", `/p/${spotlight.slug}`);
   await expect(hero.getByTestId("product-image")).toHaveCount(1);
   await expect(hero.getByTestId("product-image").locator("img")).toHaveAttribute("alt", /\S/);
 });
@@ -141,4 +137,27 @@ test("mobile shows two tiles per row and no horizontal scroll", async ({ page })
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
   expect(overflow).toBe(0);
+});
+
+for (const width of [390, 768, 1440]) {
+  test(`hero crop at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    await page.goto("/");
+    const box = (await page.getByTestId("hero-image").boundingBox())!;
+    expect(box.width / box.height).toBeCloseTo(width === 390 ? 16 / 9 : 4 / 3, 1);
+    await expect(page.getByRole("link", { name: /^View product ·/ })).toBeInViewport();
+    if (width === 1440) await expect(page.getByRole("heading", { name: "Featured", exact: true })).toBeInViewport();
+  });
+}
+
+test("enlarged text and a long spotlight name fit the phone", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = "200%";
+    document.querySelector("h1")!.textContent = "Keyboard" + "X".repeat(90);
+  });
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  expect(overflow).toBe(0);
+  await expect(page.getByRole("link", { name: /^View product ·/ })).toBeVisible();
 });

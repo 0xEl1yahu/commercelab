@@ -536,6 +536,96 @@
         "title": "InsufficientStockOut",
         "type": "object"
       },
+      "ListingCardOut": {
+        "properties": {
+          "brand": {
+            "title": "Brand",
+            "type": "string"
+          },
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "comparison_spec": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SpecOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "image": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ImageOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The primary image, or null if there is none."
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "price": {
+            "description": "GBP, tax-inclusive. Serialised as a string, e.g. \"97.90\".",
+            "title": "Price",
+            "type": "string"
+          },
+          "sku": {
+            "title": "Sku",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "stock_left": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Units left, only when stock_status is low_stock.",
+            "title": "Stock Left"
+          },
+          "stock_status": {
+            "enum": [
+              "in_stock",
+              "low_stock",
+              "out_of_stock"
+            ],
+            "title": "Stock Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "sku",
+          "name",
+          "brand",
+          "category",
+          "price",
+          "stock_status",
+          "stock_left",
+          "image",
+          "comparison_spec"
+        ],
+        "title": "ListingCardOut",
+        "type": "object"
+      },
       "OrderItemOut": {
         "properties": {
           "line_total": {
@@ -884,7 +974,7 @@
           },
           "items": {
             "items": {
-              "$ref": "#/components/schemas/ProductCardOut"
+              "$ref": "#/components/schemas/ListingCardOut"
             },
             "title": "Items",
             "type": "array"
