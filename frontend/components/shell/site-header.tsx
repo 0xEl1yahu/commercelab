@@ -39,9 +39,13 @@ function Wordmark() {
  * shop variant everywhere, the checkout variant on /checkout. Pages never render it.
  *
  * The shop header's rendered height, border included, is exactly var(--header-height):
- * 52px from md up, 92px below md (where the categories take a second, scrollable
+ * 52px from xl up, 92px below xl (where the categories take a second, scrollable
  * row). Use it for sticky offsets such as the product page's buy box. The checkout
  * header is 52px at every width.
+ *
+ * The single row starts at xl (1280px) because the nine category links need about
+ * 760px; with the wordmark, the bag and the gaps, the row is about 1,060px wide, so
+ * at lg (1024px) it would overflow the page.
  */
 export async function SiteHeader({ variant = "shop" }: Props) {
   if (variant === "checkout") {
@@ -62,19 +66,19 @@ export async function SiteHeader({ variant = "shop" }: Props) {
 
   return (
     <header className="sticky top-0 z-40 box-border h-[var(--header-height)] border-b border-line bg-white/80 backdrop-blur-xl backdrop-saturate-150">
-      {/* Content box = header height − 1px border: a 51px row, plus a 40px row below md. */}
-      <div className="shop-container flex h-full flex-wrap items-start justify-between md:flex-nowrap md:items-center md:gap-8">
-        <div className="flex h-[51px] items-center md:h-full">
+      {/* Content box = header height − 1px border: a 51px row, plus a 40px row below xl. */}
+      <div className="shop-container flex h-full flex-wrap items-start justify-between xl:flex-nowrap xl:items-center xl:gap-8">
+        <div className="flex h-[51px] items-center xl:h-full">
           <Wordmark />
         </div>
-        <div className="order-2 flex h-[51px] items-center md:order-3 md:h-full">
+        <div className="order-2 flex h-[51px] items-center xl:order-3 xl:h-full">
           <BagButton />
         </div>
         <nav
           aria-label="Categories"
-          className="order-3 -mx-4 h-10 basis-[calc(100%+2rem)] overflow-x-auto px-4 [scrollbar-width:none] md:order-2 md:mx-0 md:h-auto md:flex-1 md:basis-auto md:overflow-visible md:px-0 [&::-webkit-scrollbar]:hidden"
+          className="order-3 -mx-4 h-10 basis-[calc(100%+2rem)] overflow-x-auto px-4 [scrollbar-width:none] md:-mx-6 md:basis-[calc(100%+3rem)] md:px-6 xl:order-2 xl:mx-0 xl:h-auto xl:flex-1 xl:basis-auto xl:overflow-visible xl:px-0 [&::-webkit-scrollbar]:hidden"
         >
-          <ul className="flex h-full items-center gap-6 md:justify-center md:gap-8">
+          <ul className="flex h-full items-center gap-6 xl:justify-center xl:gap-8">
             {categories.map((category) => (
               <li key={category.slug} className="shrink-0">
                 <Link

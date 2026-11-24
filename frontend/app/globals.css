@@ -98,12 +98,12 @@
 }
 
 :root {
-  /* The shop header (components/shell/site-header.tsx): one 52px row from md up;
-     below md the categories take a second, 40px row. */
+  /* The shop header (components/shell/site-header.tsx): one 52px row from xl up;
+     below xl the categories take a second, 40px row. */
   --header-height: 92px;
   color-scheme: light;
 }
-@media (width >= 48rem) {
+@media (width >= 80rem) {
   :root {
     --header-height: 52px;
   }

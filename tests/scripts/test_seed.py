@@ -205,7 +205,7 @@ def end_stock(plan) -> dict[str, int]:
     return {sku[row["product_id"]]: row["on_hand"] - row["reserved"] for row in data["inventory"]}
 
 
-def test_end_stock_is_varied(plan):
+def assert_end_stock_is_varied(plan):
     products, _, _ = plan
     ordinary = {p["sku"] for p in products if p["active"]} - seed.SCENARIO_SKUS
     available = [n for sku, n in end_stock(plan).items() if sku in ordinary]
@@ -214,11 +214,29 @@ def test_end_stock_is_varied(plan):
     assert sum(1 for n in available if n > 150) >= 5
 
 
+def test_end_stock_is_varied(plan):
+    assert_end_stock_is_varied(plan)
+
+
+# reset_db seeds with yesterday's date, so the variety must hold whatever the end date.
+@pytest.mark.parametrize("end_date", [
+    date(2026, 1, 15), date(2026, 3, 1), date(2026, 4, 20), date(2026, 6, 10),
+    date(2026, 7, 31), date(2026, 9, 15), date(2026, 10, 30), date(2026, 12, 28),
+])
+def test_end_stock_is_varied_on_any_end_date(end_date):
+    plan = seed.generate(42, end_date)
+    assert_end_stock_is_varied(plan)
+    stock = end_stock(plan)
+    assert [stock[sku] for sku in seed.RUN_OUT_SKUS] == [0] * len(seed.RUN_OUT_SKUS)
+
+
 def test_scenario_products_keep_their_stock(plan):
     stock = end_stock(plan)
     assert stock[seed.LIMITED_SKU] == 2
     assert stock[seed.SOLD_OUT_SKU] == 0
     assert [stock[sku] for sku in seed.LOW_STOCK_SKUS] == [4, 5]
+    # The discontinued headset keeps the stock it had when it was withdrawn.
+    assert 40 <= stock[seed.DISCONTINUED_SKU] <= 120
 
 
 def test_run_out_products_have_no_restock_in_last_21_days(plan):
@@ -231,9 +249,9 @@ def test_run_out_products_have_no_restock_in_last_21_days(plan):
     late = [m for m in data["stock_movements"] if m["product_id"] in run_out
             and m["reason"] == "restock" and m["created_at"] >= cutoff]
     assert late == []
-    # ...and they still sold in those weeks, until they ran out.
-    assert any(m["product_id"] in run_out and m["reason"] == "sale" and m["created_at"] >= cutoff
-               for m in data["stock_movements"])
+    # ...and they ran out by themselves.
+    stock = end_stock(plan)
+    assert [stock[sku] for sku in seed.RUN_OUT_SKUS] == [0] * len(seed.RUN_OUT_SKUS)
 
 
 # The run-out products' last units are the edge case, and where they fall depends on

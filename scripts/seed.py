@@ -67,7 +67,7 @@ from scripts.catalogue_data import (
 # --- PATTERNS: every weight that shapes the order history ---------------------------
 # Orders on a London day: a Poisson draw with mean
 #   BASE_PER_DAY * GROWTH ** months_since_start * WEEKDAY[weekday] * SEASON.get(month, 1)
-# Seed 42 ending 2026-11-23 gives 2,544 orders from 1,005 customers.
+# Seed 42 ending 2026-11-23 gives 2,540 orders from 1,016 customers.
 BASE_PER_DAY = 6.3
 GROWTH = 1.04                                    # about 4% more orders each month
 WEEKDAY = (0.90, 0.88, 0.92, 0.96, 1.04, 1.32, 1.24)   # Monday .. Sunday
@@ -78,7 +78,7 @@ HOUR = (                                         # London hour of day, 00 .. 23
 )
 POPULARITY_EXPONENT = 0.8      # product weight = 1 / rank ** this, over the ranking below
 # The ranking runs through the stock profiles in this order (best sellers first),
-# shuffled within each profile, with the RUN_OUT_SKUS leading theirs.
+# shuffled within each profile. The RUN_OUT_SKUS lead the whole ranking.
 POPULARITY_ORDER = ("deep", "lean", "standard", "slow")
 LINES = {1: 50, 2: 30, 3: 15, 4: 5}              # distinct products per order
 QUANTITY = {1: 70, 2: 22, 3: 8}                  # units per line
@@ -94,13 +94,15 @@ RECENCY_DAYS = 60              # repeat weight = loyalty * exp(-days since last 
 STOCK_PROFILES = {
     "deep": ((180, 320), (150, 250), 60),       # never below 60
     "standard": ((40, 120), (50, 150), 10),
-    "lean": ((8, 20), (3, 8), 0),               # a few at a time, restocked only when short
+    "lean": ((8, 20), (3, 8), 1),               # a few at a time, restocked before the last one goes
     "slow": ((6, 14), (4, 10), 0),
 }
 # Products not restocked in the last RUN_OUT_DAYS, so they sell out by themselves.
-# All lean, and the best sellers of their profile (see popularity()).
+# They are the shop's four best sellers (see popularity()) but stocked lean, so
+# they enter those weeks with at most 8 (the largest lean batch) against the
+# dozens they would sell in that time: they run out on any end date.
 RUN_OUT_DAYS = 21
-RUN_OUT_SKUS = ("SV-NC7-BLK", "KD-AP6-WHT", "WD-P3-BLK", "MR-PAD1-GRY")
+RUN_OUT_SKUS = ("WD-INK2-CMY", "LM-C1-BLK", "MR-H2-BLK", "CD-H7-GRY")
 
 PENNY = Decimal("0.01")
 LONDON = ZoneInfo("Europe/London")
@@ -300,13 +302,13 @@ def popularity(rng: random.Random, sellable: list[dict]) -> list[float]:
 
     The ranking puts deep-stocked products first and slow ones last (POPULARITY_ORDER),
     shuffled within each profile, so the best sellers are the cheap, well-stocked ones.
+    The run-out products go first of all: best sellers whose deliveries stopped.
     """
     order = list(range(len(sellable)))
     rng.shuffle(order)
-    # A stable sort: the shuffle survives within each profile. The run-out products
-    # lead their profile: popular lines whose deliveries stopped.
-    order.sort(key=lambda i: (POPULARITY_ORDER.index(STOCK_PROFILE[sellable[i]["sku"]]),
-                              sellable[i]["sku"] not in RUN_OUT_SKUS))
+    # A stable sort: the shuffle survives within each group.
+    order.sort(key=lambda i: (sellable[i]["sku"] not in RUN_OUT_SKUS,
+                              POPULARITY_ORDER.index(STOCK_PROFILE[sellable[i]["sku"]])))
     weights = [0.0] * len(sellable)
     for rank, i in enumerate(order, start=1):
         weights[i] = 1 / rank ** POPULARITY_EXPONENT
@@ -414,7 +416,10 @@ def simulate(rng: random.Random, t: Timeline,
                  "restock", t.opening_stock_date)
         elif product["sku"] == SOLD_OUT_SKU:
             pass  # nothing on hand, and no movement to say otherwise
-        elif product["active"]:
+        elif product["sku"] == DISCONTINUED_SKU:
+            # What was left when it was withdrawn: never sold, never restocked.
+            move(product["id"], rng.randint(40, 120), "restock", t.opening_stock_date)
+        else:
             opening = STOCK_PROFILES[STOCK_PROFILE[product["sku"]]][0]
             move(product["id"], rng.randint(*opening), "restock", t.opening_stock_date)
 

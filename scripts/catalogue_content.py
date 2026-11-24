@@ -611,7 +611,7 @@ CONTENT: dict[str, dict] = _build()
 # profile into an opening stock, a restock batch and a restock trigger:
 #   deep      cheap best sellers, kept in big numbers
 #   standard  most of the range
-#   lean      mid-price products held in small numbers and restocked only when short
+#   lean      products held in small numbers, restocked a few at a time
 #   slow      dear products that sell a few at a time
 StockProfile = Literal["deep", "standard", "lean", "slow"]
 
@@ -620,13 +620,15 @@ _PROFILE_SKUS: dict[str, tuple[str, ...]] = {
         "HD-QUILL-GRY", "HD-REST-GRY", "HD-FELT-GRY", "MR-W1-BLK", "MR-M2-WHT",
         "KS-GLIDE-BLU", "CD-C2-BLK", "CD-HD2-BLK", "CD-DP2-BLK", "MR-A1-WHT", "MR-P65-WHT",
         "FN-CA1-BLK", "FN-CAT6-BLU", "FN-M1-BLK", "FN-M3-GRY", "FN-K1-BLK",
-        "WD-INK2-BLK", "WD-INK2-CMY", "CD-S5-GRY", "SV-EB1-BLK",
+        "WD-INK2-BLK", "CD-S5-GRY", "SV-EB1-BLK",
     ),
     "lean": (
         "VD-S13-SLV", "VD-GO12-SLV", "FN-X13-BLK", "FN-L15P-SLV", "AS-W34-BLK",
         "TS-DR1-BLK", "CD-D16-GRY", "KD-R7-BLK", "KD-AP6-WHT", "CD-S16P-BLK", "WD-L4-WHT",
         "WD-P3-BLK", "MR-DS1-WHT", "SV-NC7-BLK", "SV-ST2-WHT", "OR-C1-BLK", "MR-PAD1-GRY",
         "HD-LTHR-BRN",
+        # the seed's run-out products: popular, but held lean
+        "WD-INK2-CMY", "LM-C1-BLK", "MR-H2-BLK", "CD-H7-GRY",
     ),
     "slow": (
         "VD-P16-GRY", "VD-P14-GRY", "VD-S15-SLV", "VD-F14-GRY", "VD-D27-SLV", "AS-O32-BLK",

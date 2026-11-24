@@ -21,6 +21,7 @@ test("header lists the nine categories in order", async ({ page }) => {
 test("header is exactly --header-height tall, border included", async ({ page }) => {
   for (const [width, expected] of [
     [1280, 52],
+    [1024, 92], // nine categories fit one row only from xl (1280px)
     [375, 92],
   ] as const) {
     await page.setViewportSize({ width, height: 800 });
