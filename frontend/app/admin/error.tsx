@@ -8,7 +8,7 @@ export default function AdminError({ reset }: { error: Error; reset: () => void 
     try {
       await authClient.signOut();
     } finally {
-      window.location.assign("/admin/sign-in");
+      window.location.href = "/admin/sign-in"; // full load: drops client state
     }
   }
 
