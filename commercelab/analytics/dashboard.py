@@ -17,7 +17,7 @@ import threading
 from collections import OrderedDict
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
-from datetime import date, datetime, time, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 
 import pandas as pd
 import psycopg
@@ -32,6 +32,9 @@ LATEST = 8
 # Newest orders fetched before a category filter, so eight usually remain.
 LATEST_CANDIDATES = 200
 CACHE_SIZE = 64
+# Snapshots are built as of `now` floored to this, so a cached one is at most
+# this far behind the clock (and never behind the data: the version sees to that).
+BUCKET_MINUTES = 5
 
 
 class UnknownCategory(Exception):
@@ -42,9 +45,15 @@ class UnknownCategory(Exception):
 
 # --- the cache ----------------------------------------------------------------------
 
+def time_bucket(now: datetime) -> datetime:
+    """``now`` as a UTC instant, floored to 5 minutes."""
+    utc = now.astimezone(UTC)
+    return utc.replace(minute=utc.minute - utc.minute % BUCKET_MINUTES, second=0, microsecond=0)
+
+
 def dashboard_key(category: str | None, range_: Range, version: int, now: datetime) -> tuple:
-    """A snapshot stays valid until the data changes (version) or the London day turns."""
-    return (category, range_, version, now.astimezone(LONDON).date())
+    """A snapshot stays valid until the data changes (version) or the 5-minute bucket turns."""
+    return (category, range_, version, time_bucket(now))
 
 
 class DashboardCache:
@@ -97,17 +106,23 @@ def dashboard_snapshot(
     range_: Range,
     now: datetime,
 ) -> DashboardOut:
-    """The cached snapshot for this version, or a fresh one while the listener is down."""
+    """The cached snapshot for this version and time bucket, built as of the bucket.
+
+    Built as of the floored time, so a key always means the same figures: windows,
+    comparisons and today's hours move every 5 minutes even in a quiet shop. While
+    the listener is down, a fresh one every time.
+    """
     version = hub.version  # read before building: a change during the build means a rebuild
+    as_of = time_bucket(now)
 
     def build() -> DashboardOut:
         return build_dashboard(
-            conn, category=category, range_=range_, now=now, data_version=version
+            conn, category=category, range_=range_, now=as_of, data_version=version
         )
 
     if not hub.connected:  # a change now would go unheard, so nothing is reused
         return build()
-    return cache.get_or_build(dashboard_key(category, range_, version, now), build)
+    return cache.get_or_build(dashboard_key(category, range_, version, as_of), build)
 
 
 # --- building -----------------------------------------------------------------------

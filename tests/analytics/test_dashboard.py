@@ -1,7 +1,7 @@
 """build_dashboard wires the loaders to the metrics; DashboardCache keeps one build per change."""
 
 import threading
-from datetime import datetime, time, timedelta
+from datetime import UTC, datetime, time, timedelta
 from decimal import Decimal
 
 import psycopg
@@ -14,6 +14,7 @@ from commercelab.analytics.dashboard import (
     build_dashboard,
     dashboard_key,
     dashboard_snapshot,
+    time_bucket,
 )
 from commercelab.analytics.live import ActivityHub
 from commercelab.analytics.windows import LONDON
@@ -45,13 +46,19 @@ def test_cache_builds_once_per_version():
     assert calls == [0, 1]
 
 
-def test_cache_key_changes_with_the_london_day_not_the_hour():
-    later_today = NOW + timedelta(hours=14, minutes=59)  # 23:59 London
-    tomorrow = NOW + timedelta(hours=15)
-    assert dashboard_key("mice", "7d", 3, NOW) == dashboard_key("mice", "7d", 3, later_today)
-    assert dashboard_key("mice", "7d", 3, NOW) != dashboard_key("mice", "7d", 3, tomorrow)
+def test_cache_key_changes_with_the_five_minute_bucket():
+    same_bucket = NOW + timedelta(minutes=4, seconds=59, microseconds=999999)
+    assert dashboard_key("mice", "7d", 3, NOW) == dashboard_key("mice", "7d", 3, same_bucket)
+    assert dashboard_key("mice", "7d", 3, NOW) != dashboard_key("mice", "7d", 3, NOW + timedelta(minutes=5))
+    assert dashboard_key("mice", "7d", 3, NOW) != dashboard_key("mice", "7d", 3, NOW - timedelta(microseconds=1))
     assert dashboard_key("mice", "7d", 3, NOW) != dashboard_key(None, "7d", 3, NOW)
     assert dashboard_key("mice", "7d", 3, NOW) != dashboard_key("mice", "30d", 3, NOW)
+
+
+def test_time_bucket_floors_to_five_minutes_in_utc():
+    at = datetime(2026, 6, 1, 17, 7, 42, 123, tzinfo=LONDON)  # BST: 16:07:42 UTC
+    assert time_bucket(at) == datetime(2026, 6, 1, 16, 5, tzinfo=UTC)
+    assert time_bucket(time_bucket(at)) == time_bucket(at)
 
 
 def test_cache_keeps_the_64_most_recently_used():
@@ -120,6 +127,50 @@ def test_snapshot_reuses_the_cache_only_while_the_listener_is_connected(conn):
     assert snapshot() is first
     hub.bump()
     assert snapshot() is not first and snapshot().data_version == 1
+
+
+def test_snapshot_builds_once_per_bucket_as_of_the_bucket(conn, seeded):
+    hub, cache = ActivityHub(), DashboardCache()
+    hub.connected = True
+
+    def snapshot(now):
+        return dashboard_snapshot(conn, cache, hub, category=None, range_="today", now=now)
+
+    first = snapshot(NOW + timedelta(minutes=1))
+    assert snapshot(NOW + timedelta(minutes=4, seconds=59)) is first  # same bucket, no change
+    assert first.window_end == first.generated_at == NOW  # built as of the bucket
+    later = snapshot(NOW + timedelta(minutes=5, seconds=1))
+    assert later is not first
+    assert later.window_end == later.generated_at == NOW + timedelta(minutes=5)
+
+
+def _counted_orders_between(conn, start, end) -> int:
+    return conn.execute(
+        "SELECT count(*) FROM orders WHERE status IN ('paid', 'fulfilled') "
+        "AND created_at >= %s AND created_at < %s", [start, end],
+    ).fetchone()[0]
+
+
+def test_next_bucket_moves_the_previous_window_end_forward(conn, seeded):
+    # A counted order placed yesterday at t: the previous window of "today" ends at
+    # the bucket's time of day, so it is excluded in t's bucket and included in the next.
+    yesterday = datetime.combine(SEED_END_DATE, time(), tzinfo=LONDON)
+    placed = conn.execute(
+        "SELECT created_at FROM orders WHERE status IN ('paid', 'fulfilled') "
+        "AND created_at >= %s AND created_at < %s ORDER BY created_at LIMIT 1",
+        [yesterday + timedelta(hours=8), yesterday + timedelta(hours=20)],
+    ).fetchone()[0]
+    bucket_yesterday = time_bucket(placed)
+    hub, cache = ActivityHub(), DashboardCache()
+    hub.connected = True
+    figures = []
+    for bucket in (bucket_yesterday, bucket_yesterday + timedelta(minutes=5)):
+        now = bucket + timedelta(days=1, minutes=2)  # mid-bucket, today
+        snapshot = dashboard_snapshot(conn, cache, hub, category=None, range_="today", now=now)
+        expected = _counted_orders_between(conn, yesterday, bucket)
+        assert snapshot.headline.orders.previous == expected
+        figures.append(expected)
+    assert figures[1] > figures[0]
 
 
 # --- build_dashboard ----------------------------------------------------------------
