@@ -2,6 +2,8 @@ from dataclasses import asdict
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
+import pandas as pd
+
 from commercelab.analytics.metrics import (
     category_mix,
     daily_series,
@@ -139,7 +141,7 @@ def test_rolling_mean_needs_seven_days_and_uses_the_days_before_the_window():
     rows = [line(i + 1, "mice", str(10 + i), at=first + timedelta(days=i, hours=12)) for i in range(10)]
     # days 8..17 Nov earn 10..19. Window is 14..17 Nov: the first needs 6 days before it.
     window = Window(datetime(2026, 11, 14, 0, 0, tzinfo=UTC), datetime(2026, 11, 17, 18, 0, tzinfo=UTC))
-    points = daily_series(lines_df(rows), window, None)
+    points = daily_series(lines_df(rows), window, None, history_from=first)
     assert [p.revenue for p in points] == [D("16.00"), D("17.00"), D("18.00"), D("19.00")]
     # 14 Nov: mean of 8..14 Nov = (10+..+16)/7 = 13; 15 Nov: 14; ...
     assert [p.rolling_mean for p in points] == [D("13.00"), D("14.00"), D("15.00"), D("16.00")]
@@ -219,12 +221,12 @@ def test_stock_watch_cover_is_floored_and_filtered_by_category():
 
 def test_failure_rate_is_failed_over_all_attempts():
     pays = payments_df([(i, "succeeded", "10.00") for i in range(1, 8)] + [(8, "failed", "10.00")])
-    card = payments_card(pays, refunds_df([]), empty_lines(), open_state(), None)
+    card = payments_card(pays, refunds_df([]), empty_lines(), empty_lines(), open_state(), None)
     assert card.failure_rate_percent == D("12.5")
 
 
 def test_no_attempts_means_no_failure_rate_and_no_refund_percent():
-    card = payments_card(payments_df([]), refunds_df([]), empty_lines(), open_state(), None)
+    card = payments_card(payments_df([]), refunds_df([]), empty_lines(), empty_lines(), open_state(), None)
     assert card.failure_rate_percent is None and card.refund_percent is None
     assert card.awaiting_fulfilment == 0 and card.unknown_count == 0
     assert card.unknown_amount == D("0.00")
@@ -232,7 +234,7 @@ def test_no_attempts_means_no_failure_rate_and_no_refund_percent():
 
 def test_refund_percent_is_refunds_over_revenue():
     lines = lines_df([line(1, "mice", "300.00"), line(2, "mice", "200.00")])
-    card = payments_card(payments_df([]), refunds_df([(1, "30.00")]), lines, open_state(), None)
+    card = payments_card(payments_df([]), refunds_df([(1, "30.00")]), lines, lines, open_state(), None)
     assert card.refund_percent == D("6.0")
 
 
@@ -242,10 +244,41 @@ def test_refunds_are_allocated_to_category_lines_by_share():
         line(1, "cables", "100.00", order_total="300.00"),
     ])
     refunds = refunds_df([(1, "30.00")])
-    card = payments_card(payments_df([]), refunds, lines, open_state(), "monitors")
+    card = payments_card(payments_df([]), refunds, lines, lines, open_state(), "monitors")
     assert card.refund_percent == D("10.0")  # 20.00 of 200.00
-    other = payments_card(payments_df([]), refunds, lines, open_state(), "cables")
+    other = payments_card(payments_df([]), refunds, lines, lines, open_state(), "cables")
     assert other.refund_percent == D("10.0")  # 10.00 of 100.00
+
+
+def test_daily_mean_of_a_sparse_category_counts_quiet_days_as_zero():
+    first = datetime(2026, 11, 8, 0, 0, tzinfo=UTC)
+    window = Window(first + timedelta(days=6), first + timedelta(days=12, hours=18))
+    rows = [line(i + 1, "mice", "10.00", at=first + timedelta(days=i, hours=12)) for i in range(13)]
+    rows += [line(100 + i, "cables", f"{i - 5}.00", at=first + timedelta(days=i, hours=13)) for i in range(6, 13)]
+    points = daily_series(lines_df(rows), window, "cables", history_from=first)
+    # cables sold 1..7 pounds on the window's seven days, nothing before: means 1/7 .. 28/7
+    assert [p.rolling_mean for p in points] == [
+        D("0.14"), D("0.43"), D("0.86"), D("1.43"), D("2.14"), D("3.00"), D("4.00")]
+
+
+def test_refunds_per_category_sum_to_the_unfiltered_total_and_ignore_widening():
+    window = lines_df([line(1, "monitors", "200.00", order_total="300.00"),
+                       line(1, "cables", "100.00", order_total="300.00"),
+                       line(2, "cables", "100.00")])
+    old = lines_df([line(9, "monitors", "100.00", at=datetime(2026, 1, 5, tzinfo=UTC)),
+                    line(10, "cables", "999.00", at=datetime(2026, 1, 5, tzinfo=UTC))])
+    wide = pd.concat([window, old], ignore_index=True)
+    refunds = refunds_df([(1, "30.00"), (9, "20.00")])  # order 9 predates the window
+
+    def pct(category, filter_lines):
+        return payments_card(payments_df([]), refunds, window, filter_lines, open_state(), category).refund_percent
+
+    # revenue: monitors 200, cables 200, all 400 (order 9 is outside the window)
+    assert pct(None, wide) == D("12.5")   # 50.00 / 400.00
+    assert pct("monitors", wide) == D("20.0")  # (20 + 20) / 200
+    assert pct("cables", wide) == D("5.0")     # 10 / 200
+    assert pct("monitors", wide) * 200 + pct("cables", wide) * 200 == pct(None, wide) * 400
+    assert pct("cables", window) == pct("cables", wide)  # more history for filtering: same %
 
 
 def test_unknown_and_awaiting_are_filtered_by_category():
@@ -253,10 +286,10 @@ def test_unknown_and_awaiting_are_filtered_by_category():
         line(1, "monitors", "200.00"), line(2, "cables", "9.00"), line(3, "cables", "5.00"),
     ])
     state = open_state(awaiting=[1, 2, 3], unknown=[(2, "9.00"), (3, "5.00"), (1, "200.00")])
-    everything = payments_card(payments_df([]), refunds_df([]), lines, state, None)
+    everything = payments_card(payments_df([]), refunds_df([]), lines, lines, state, None)
     assert (everything.awaiting_fulfilment, everything.unknown_count) == (3, 3)
     assert everything.unknown_amount == D("214.00")
-    cables = payments_card(payments_df([]), refunds_df([]), lines, state, "cables")
+    cables = payments_card(payments_df([]), refunds_df([]), lines, lines, state, "cables")
     assert (cables.awaiting_fulfilment, cables.unknown_count) == (2, 2)
     assert cables.unknown_amount == D("14.00")
 
@@ -264,8 +297,8 @@ def test_unknown_and_awaiting_are_filtered_by_category():
 def test_failure_rate_is_filtered_by_category():
     lines = lines_df([line(1, "mice", "1.00"), line(2, "mice", "1.00"), line(3, "cables", "1.00")])
     pays = payments_df([(1, "failed", "1.00"), (2, "succeeded", "1.00"), (3, "succeeded", "1.00")])
-    assert payments_card(pays, refunds_df([]), lines, open_state(), "mice").failure_rate_percent == D("50.0")
-    assert payments_card(pays, refunds_df([]), lines, open_state(), "cables").failure_rate_percent == D("0.0")
+    assert payments_card(pays, refunds_df([]), lines, lines, open_state(), "mice").failure_rate_percent == D("50.0")
+    assert payments_card(pays, refunds_df([]), lines, lines, open_state(), "cables").failure_rate_percent == D("0.0")
 
 
 def _latest():

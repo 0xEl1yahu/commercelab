@@ -5,9 +5,9 @@ No SQL and no I/O here. Money stays integer pence inside DataFrames and becomes
 helpers (``_half_up`` for whole pence, ``_percent`` for one-place percentages), so
 no float ever carries money. ``category`` is a category slug or None for "all".
 
-The frames must cover what is asked of them: ``daily_series`` wants lines from at
-least six days before the window for its rolling mean, ``payments_card`` and
-``latest_orders`` want ``lines`` that include the orders they filter by category.
+Frames and what they must contain are spelled out in each function's docstring:
+``daily_series`` takes ``history_from``; ``payments_card`` and ``latest_orders`` take
+separate window-only and filter-membership line frames.
 """
 
 from dataclasses import dataclass
@@ -208,19 +208,27 @@ def _london_midnight(day: date) -> datetime:
     return datetime.combine(day, time(), tzinfo=LONDON)
 
 
-def daily_series(lines: pd.DataFrame, window: Window, category: str | None) -> list[SeriesPoint]:
+def daily_series(
+    lines: pd.DataFrame,
+    window: Window,
+    category: str | None,
+    history_from: datetime | None = None,
+) -> list[SeriesPoint]:
     """Revenue per London day across the window, with a trailing 7-day mean.
 
-    The mean needs seven days of history, taken from lines before the window when
-    there are any. Days with no sales are zero, and the mean of fewer than seven
-    known days is None.
+    ``lines`` holds every order line placed in [``history_from``, window.end), all
+    categories and statuses. ``history_from`` says how far back the loader looked
+    (use window.start minus 6 London days for a full mean); it defaults to
+    window.start, meaning no history. Days in the loaded range with no sales are
+    zero, so a sparse category still gets a mean. The mean of fewer than seven
+    loaded days is None.
     """
     counted = _counted(lines, category)
     first_day, last_day = window.start.astimezone(LONDON).date(), window.end.astimezone(LONDON).date()
     days = counted["created_at"].dt.tz_convert(LONDON).dt.date
     per_day = counted["line_pence"].groupby(days).sum()
-    per_day = per_day[[d <= last_day for d in per_day.index]]
-    begin = min([first_day, *per_day.index])
+    begin = min(first_day, history_from.astimezone(LONDON).date()) if history_from else first_day
+    per_day = per_day[[begin <= d <= last_day for d in per_day.index]]
     every = [begin + timedelta(days=i) for i in range((last_day - begin).days + 1)]
     revenue = per_day.reindex(every, fill_value=0).astype("int64")
     # Rolling over integer pence; the sum of whole numbers is exact in float64.
@@ -304,22 +312,31 @@ def _refund_allocation(refunds: pd.DataFrame, lines: pd.DataFrame, category: str
 def payments_card(
     payments: pd.DataFrame,
     refunds: pd.DataFrame,
-    lines: pd.DataFrame,
+    window_lines: pd.DataFrame,
+    lines_for_filter: pd.DataFrame,
     open_state: OpenState,
     category: str | None,
 ) -> PaymentsCard:
     """Open-order counts, payment failure rate and refund share.
 
-    ``lines`` must include every order the category filter has to place: the window's
-    orders and the open ones.
+    ``window_lines``: the order lines placed in the current window only. They are the
+    refund-% denominator (counted revenue, in the category).
+    ``lines_for_filter``: lines of every order the category filter must place, whatever
+    its date: the window's orders, the open (awaiting and unknown) orders and the orders
+    behind the window's refunds. It decides category membership and the refund shares,
+    and never feeds a denominator, so widening it changes nothing but who is included.
     """
-    attempts = _only_orders(payments, lines, category)
+    attempts = _only_orders(payments, lines_for_filter, category)
     failed = int((attempts["status"] == "failed").sum())
-    unknown = _only_orders(open_state.unknown, lines, category)
-    revenue = int(_counted(lines, category)["line_pence"].sum())
-    refunded = _refund_allocation(_only_orders(refunds, lines, category), lines, category)
+    unknown = _only_orders(open_state.unknown, lines_for_filter, category)
+    revenue = int(_counted(window_lines, category)["line_pence"].sum())
+    refunded = _refund_allocation(
+        _only_orders(refunds, lines_for_filter, category), lines_for_filter, category
+    )
     return PaymentsCard(
-        awaiting_fulfilment=int(_only_orders(open_state.awaiting, lines, category)["order_id"].nunique()),
+        awaiting_fulfilment=int(
+            _only_orders(open_state.awaiting, lines_for_filter, category)["order_id"].nunique()
+        ),
         failure_rate_percent=_percent(failed, len(attempts)) if len(attempts) else None,
         unknown_count=int(unknown["order_id"].nunique()),
         unknown_amount=_money(int(unknown["amount_pence"].sum())),
