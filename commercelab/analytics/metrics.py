@@ -197,7 +197,8 @@ def headline(cur_lines: pd.DataFrame, prev_lines: pd.DataFrame, category: str | 
         revenue_ex_vat=_money(cur.ex_vat),
         orders=CountFigure(cur.orders, prev.orders, _change_percent(cur.orders, prev.orders)),
         average_order=MoneyFigure(_money(cur.average), _money(prev.average),
-                                  _change_percent(cur.average, prev.average)),
+                                  _change_percent(cur.average, prev.average)
+                                  if cur.orders and prev.orders else None),
         margin_percent=PercentFigure(cur.margin, prev.margin, margin_points),
     )
 

@@ -4,7 +4,7 @@ CommerceLab is a learning project: an e-commerce system for an invented
 computer, IT and office-equipment shop, built so it **feels completely real**.
 
 - **Backend:** Python FastAPI, with PostgreSQL as the single source of truth.
-- **Storefront and admin dashboard:** Next.js, in `frontend/`. Built and merged. Staff sign in with Better Auth; the dashboard reads FastAPI's `/admin/*`.
+- **Storefront and admin dashboard:** Next.js, in `frontend/`. Built on the `admin/dashboard` branch, awaiting the owner's merge. Staff sign in with Better Auth; the dashboard reads FastAPI's `/admin/*`.
 - **Analytics:** `commercelab/analytics/` (pandas) feeds the dashboard. DuckDB is later.
 
 The owner cares most about the design; the backend exists to give the design
@@ -78,6 +78,7 @@ name must end in `_test`. Settings come from the environment or `.env` (see
 
 **Data on the wire:**
 - **Money** is `NUMERIC(12,2)` in GBP, tax-inclusive. It is a `Decimal` in Python and a **string** in JSON.
+- **Margin, cost and raw stock appear only under `/admin/*`, behind the JWT.** FastAPI runs as the `commercelab_api` role, Next.js as `commercelab_auth` (auth schema only).
 - **The public API exposes only customer-facing data.** Never `unit_cost`. Product responses show stock bands only, never the raw `available` count; the 409 stock error and the cart quote reveal how many can be bought (up to 100), by design. Orders are reached only by their `public_token`.
 
 **Transactions and concurrency:**

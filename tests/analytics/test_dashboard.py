@@ -129,19 +129,39 @@ def test_snapshot_reuses_the_cache_only_while_the_listener_is_connected(conn):
     assert snapshot() is not first and snapshot().data_version == 1
 
 
-def test_snapshot_builds_once_per_bucket_as_of_the_bucket(conn, seeded):
+def test_snapshot_builds_once_per_bucket_as_of_the_first_request(conn, seeded):
     hub, cache = ActivityHub(), DashboardCache()
     hub.connected = True
 
     def snapshot(now):
         return dashboard_snapshot(conn, cache, hub, category=None, range_="today", now=now)
 
-    first = snapshot(NOW + timedelta(minutes=1))
+    first_now = NOW + timedelta(minutes=1)
+    first = snapshot(first_now)
     assert snapshot(NOW + timedelta(minutes=4, seconds=59)) is first  # same bucket, no change
-    assert first.window_end == first.generated_at == NOW  # built as of the bucket
-    later = snapshot(NOW + timedelta(minutes=5, seconds=1))
+    assert first.window_end == first.generated_at == first_now  # the real now, not the bucket
+    later_now = NOW + timedelta(minutes=5, seconds=1)
+    later = snapshot(later_now)
     assert later is not first
-    assert later.window_end == later.generated_at == NOW + timedelta(minutes=5)
+    assert later.window_end == later.generated_at == later_now
+
+
+def test_an_order_after_the_bucket_start_appears_once_the_version_bumps(conn, seeded):
+    hub, cache = ActivityHub(), DashboardCache()
+    hub.connected = True
+    now = NOW + timedelta(minutes=3)  # bucket starts at NOW
+
+    def snapshot():
+        return dashboard_snapshot(conn, cache, hub, category=None, range_="today", now=now)
+
+    assert snapshot().headline.orders.current == 0
+    conn.execute(
+        "UPDATE orders SET created_at = %s WHERE id = ("
+        "SELECT id FROM orders WHERE status IN ('paid', 'fulfilled') ORDER BY id LIMIT 1)",
+        [NOW + timedelta(minutes=2)],
+    )  # committed after the bucket start, before now
+    hub.bump()  # what the NOTIFY does
+    assert snapshot().headline.orders.current == 1
 
 
 def _counted_orders_between(conn, start, end) -> int:
@@ -153,7 +173,8 @@ def _counted_orders_between(conn, start, end) -> int:
 
 def test_next_bucket_moves_the_previous_window_end_forward(conn, seeded):
     # A counted order placed yesterday at t: the previous window of "today" ends at
-    # the bucket's time of day, so it is excluded in t's bucket and included in the next.
+    # now's time of day, so a build in t's bucket (at or before t) excludes it and a
+    # build from the next bucket on includes it.
     yesterday = datetime.combine(SEED_END_DATE, time(), tzinfo=LONDON)
     placed = conn.execute(
         "SELECT created_at FROM orders WHERE status IN ('paid', 'fulfilled') "
@@ -167,10 +188,10 @@ def test_next_bucket_moves_the_previous_window_end_forward(conn, seeded):
     for bucket in (bucket_yesterday, bucket_yesterday + timedelta(minutes=5)):
         now = bucket + timedelta(days=1, minutes=2)  # mid-bucket, today
         snapshot = dashboard_snapshot(conn, cache, hub, category=None, range_="today", now=now)
-        expected = _counted_orders_between(conn, yesterday, bucket)
+        expected = _counted_orders_between(conn, yesterday, now - timedelta(days=1))
         assert snapshot.headline.orders.previous == expected
         figures.append(expected)
-    assert figures[1] > figures[0]
+    assert figures[1] >= figures[0]
 
 
 # --- build_dashboard ----------------------------------------------------------------

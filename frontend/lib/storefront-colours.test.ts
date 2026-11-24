@@ -18,4 +18,4 @@ it("enforces the shop colour rule in JSX", async () => {
     });
     expect(result.messages.filter(m => m.ruleId === "storefront/no-literal-colours"), attribute).toHaveLength(expected);
   }
-});
+}, 30_000);

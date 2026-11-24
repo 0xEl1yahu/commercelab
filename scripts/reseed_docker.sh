@@ -5,7 +5,7 @@
 #   bash scripts/reseed_docker.sh [--dry-run] --admin <username>
 #
 # Run from the repo root, with COMMERCE_DB_PASSWORD, COMMERCE_API_DB_PASSWORD and
-# COMMERCE_AUTH_DB_PASSWORD set in .env or the environment. --dry-run prints the steps and
+# COMMERCE_AUTH_DB_PASSWORD and BETTER_AUTH_SECRET set in .env or the environment. --dry-run prints the steps and
 # touches nothing. Overrides: NATIVE_DSN, NATIVE_AUTH_DSN, RESEED_ENV_FILE.
 set -euo pipefail
 
@@ -37,12 +37,13 @@ Dry run. Nothing will be touched. The real run would:
  3. Run uv run python -m scripts.reset_db on the native database.
  4. Run npm --prefix frontend run create-admin -- --username "$ADMIN" (asks for a password).
  5. pg_dump -Fc the native database to $DUMP
- 6. docker compose stop web api
+ 6. docker compose stop web api, and pg_dump -Fc the current Compose database to a file
+    (printed) as insurance for orders placed in Docker.
  7. Drop schemas auth and public in the Compose database, recreate public.
  8. pg_restore the dump into Compose (keeping grants).
  9. Compare row counts (orders, order_items, products, customers, auth."user") and check
     has_table_privilege for both roles; exit 1 on any mismatch.
-10. docker compose up -d api web, and print the dump path.
+10. docker compose up -d --build api web (rebuilds the images), and print the dump path.
 STEPS
     exit 0
 fi
@@ -50,6 +51,7 @@ fi
 : "${COMMERCE_API_DB_PASSWORD:?Set COMMERCE_API_DB_PASSWORD in .env}"
 : "${COMMERCE_AUTH_DB_PASSWORD:?Set COMMERCE_AUTH_DB_PASSWORD in .env}"
 : "${COMMERCE_DB_PASSWORD:?Set COMMERCE_DB_PASSWORD in .env}"
+: "${BETTER_AUTH_SECRET:?Set BETTER_AUTH_SECRET in .env}"
 
 [[ -f compose.yaml && -f scripts/reseed_docker.sh ]] || { echo "Run from the repo root." >&2; exit 1; }
 if [[ -z "$(docker compose ps --status running --quiet db 2>/dev/null)" ]]; then
@@ -65,7 +67,7 @@ ndb() { psql -X -At -v ON_ERROR_STOP=1 "$NATIVE_DSN" "$@"; }
 
 echo "== Roles in Compose"
 cdb < commercelab/data/roles.sql
-# Passwords travel on stdin as psql variables, never on argv.
+# Passwords travel on stdin inside the SQL text, never on argv.
 q="'"
 printf "ALTER ROLE commercelab_api PASSWORD '%s';\nALTER ROLE commercelab_auth PASSWORD '%s';\n" \
     "${COMMERCE_API_DB_PASSWORD//$q/$q$q}" "${COMMERCE_AUTH_DB_PASSWORD//$q/$q$q}" | cdb >/dev/null
@@ -81,6 +83,9 @@ echo "== Dumping to $DUMP"
 
 echo "== Replacing the Compose database"
 docker compose stop web api
+COMPOSE_BACKUP="${TMPDIR:-/tmp}/commercelab-compose-before-reseed-$(date +%s).dump"
+echo "== Backing up the current Compose database to $COMPOSE_BACKUP"
+(umask 077; docker compose exec -T db pg_dump -U commercelab -d commercelab -Fc > "$COMPOSE_BACKUP")
 cdb -c 'DROP SCHEMA IF EXISTS auth CASCADE; DROP SCHEMA public CASCADE; CREATE SCHEMA public AUTHORIZATION commercelab;'
 docker compose exec -T db pg_restore -U commercelab -d commercelab --single-transaction \
     --exit-on-error --no-owner --role=commercelab < "$DUMP"
@@ -102,5 +107,5 @@ if [[ "$auth_orders" != "f" || "$api_orders" != "t" ]]; then
 fi
 echo "Counts match ($compose_counts) and the grants are right."
 
-docker compose up -d api web
-echo "Done. Dump kept at $DUMP"
+docker compose up -d --build api web
+echo "Done. New dump kept at $DUMP; the previous Compose database is at $COMPOSE_BACKUP"

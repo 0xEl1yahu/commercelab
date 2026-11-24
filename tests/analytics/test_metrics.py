@@ -89,6 +89,13 @@ def test_margin_change_is_in_points():
     assert headline(cur, prev, None).margin_percent.change_points == D("12.0")
 
 
+def test_average_order_has_no_change_when_either_window_has_no_orders():
+    some = lines_df([line(1, "mice", "120.00", cost="60.00")])
+    assert headline(empty_lines(), some, None).average_order.change_percent is None
+    assert headline(some, empty_lines(), None).average_order.change_percent is None
+    assert headline(some, some, None).average_order.change_percent == D("0.0")
+
+
 def test_empty_window_has_zero_figures_and_no_percentages():
     h = headline(empty_lines(), empty_lines(), None)
     assert h.revenue.current == D("0.00") and h.revenue.change_percent is None

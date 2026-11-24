@@ -20,6 +20,15 @@ function call(path: string, method: "GET" | "POST") {
   );
 }
 
+describe("trusted origins", () => {
+  it("trusts both loopback spellings", async () => {
+    const ctx = await auth.$context;
+    expect(ctx.trustedOrigins).toEqual(
+      expect.arrayContaining(["http://127.0.0.1:3999", "http://localhost:3999"]),
+    );
+  });
+});
+
 describe("auth endpoints exposed to the browser", () => {
   it("hides the token endpoint", async () => {
     expect((await call("/token", "GET")).status).toBe(404);

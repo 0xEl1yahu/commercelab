@@ -792,10 +792,11 @@ browser --/admin, /api/auth/*, /api/admin/*--> Next.js --Bearer JWT--> FastAPI /
   `domain/pricing.py`, and money stays exact (pence or `Decimal`, strings at the edge).
 - **Cache.** Snapshots are cached in-process under
   `(category, range, data_version, time bucket)`, the bucket being `now` floored to 5
-  minutes, and each snapshot is built as of that floored time. `data_version` rises on
-  every notification, so ten open tabs cost one computation per change; the bucket keeps
-  "vs previous period" and today's hourly series current in a quiet shop. A cached
-  figure is at most 5 minutes behind the clock, never behind the data.
+  minutes (the bucket is only in the key; the snapshot is built with the real `now` of
+  the first request in it). `data_version` rises on every notification, so ten open tabs
+  cost one computation per change; the bucket keeps "vs previous period" and today's
+  hourly series current in a quiet shop. A cached figure is never behind the data;
+  comparisons may be up to 5 minutes behind the clock.
 - **Live updates.** The triggers (section 2) send `NOTIFY shop_activity`. FastAPI holds
   one dedicated `LISTEN` connection per process, bumps `data_version` and fans the change
   out to every SSE stream. Next.js relays `GET /api/admin/events` after checking the

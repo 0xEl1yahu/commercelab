@@ -106,23 +106,25 @@ def dashboard_snapshot(
     range_: Range,
     now: datetime,
 ) -> DashboardOut:
-    """The cached snapshot for this version and time bucket, built as of the bucket.
+    """The cached snapshot for this version and time bucket.
 
-    Built as of the floored time, so a key always means the same figures: windows,
-    comparisons and today's hours move every 5 minutes even in a quiet shop. While
-    the listener is down, a fresh one every time.
+    The bucket is only in the cache key, so comparisons and today's hours move every
+    5 minutes even in a quiet shop. The snapshot is built with the real `now` of the
+    first request in the bucket: its data is never behind a change (a notification
+    bumps the version and forces a rebuild), while the previous window's end may lag
+    the clock by up to 5 minutes. While the listener is down, a fresh one every time.
     """
     version = hub.version  # read before building: a change during the build means a rebuild
-    as_of = time_bucket(now)
+    bucket = time_bucket(now)
 
     def build() -> DashboardOut:
         return build_dashboard(
-            conn, category=category, range_=range_, now=as_of, data_version=version
+            conn, category=category, range_=range_, now=now, data_version=version
         )
 
     if not hub.connected:  # a change now would go unheard, so nothing is reused
         return build()
-    return cache.get_or_build(dashboard_key(category, range_, version, as_of), build)
+    return cache.get_or_build(dashboard_key(category, range_, version, bucket), build)
 
 
 # --- building -----------------------------------------------------------------------

@@ -156,7 +156,8 @@ sql "$scratch_db" <"$repo_root/commercelab/data/db.sql"
 compose run --rm --no-deps -T --entrypoint python \
     --volume "$repo_root/scripts:/app/scripts:ro" \
     --volume "$repo_root/commercelab/data/db.sql:/app/commercelab/data/db.sql:ro" \
-    --env APP_ENV=demo --env "DATABASE_URL=postgresql://commercelab@db:5432/$scratch_db" \
+    --env APP_ENV=demo --env "PGPASSWORD=$COMMERCE_DB_PASSWORD" \
+    --env "DATABASE_URL=postgresql://commercelab@db:5432/$scratch_db" \
     --env "SMOKE_SOURCE_DB=$scratch_db" api - <<'PY'
 import os
 

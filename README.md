@@ -34,10 +34,13 @@ uv run python -m scripts.reset_db          # creates the database, applies the s
 # 2. Run the API (http://127.0.0.1:8000, docs at /docs)
 uv run uvicorn commercelab.main:app --reload --timeout-graceful-shutdown 3
 
-# 3. Run the storefront (second terminal, http://localhost:3000)
+# 3. Run the storefront (second terminal, http://127.0.0.1:3000)
 cd frontend
 npm ci                                     # if the default npm cache misbehaves: npm ci --cache /tmp/npm-cache
 API_URL=http://127.0.0.1:8000 npm run dev  # API_URL is the default; it is read on the server only
+# The admin dashboard is at http://127.0.0.1:3000/admin. Its sign-in also needs, for the web app:
+#   BETTER_AUTH_URL=http://127.0.0.1:3000
+#   DATABASE_URL=postgresql://commercelab_auth@localhost/commercelab
 ```
 
 `reset_db` drops and recreates every table. It **refuses** to run unless
@@ -52,8 +55,9 @@ demo payment provider declines, so you can see the declined-card flow. Set it to
 
 ## Running the existing shop in Docker
 
-After the one-time transfer below, run `docker compose up` from the repo root.
-Open http://localhost:3000 for the shop or http://localhost:8000/docs for the API.
+After the one-time transfer below, run `docker compose up --build` once from the repo root
+after pulling this branch (the old images have no Better Auth and no `/admin`); later runs
+can use `docker compose up`. Open http://127.0.0.1:3000 for the shop (admin at /admin) or http://localhost:8000/docs for the API.
 Use Ctrl-C or `docker compose down` to stop. Keep using the same Compose project
 name so it reattaches the same database volume. **`docker compose down -v` deletes this copy of the shop.** If a host port is occupied, stop the native
 server or set `WEB_HOST_PORT` and `API_HOST_PORT` in your local environment.
@@ -85,8 +89,10 @@ native database must have the current schema (`uv run python -m scripts.reset_db
 To replace the Compose database with a freshly generated shop plus your first admin
 instead, see [Admin sign-in and reseeding](#admin-sign-in-and-reseeding).
 
-Keep this value with the volume. PostgreSQL uses it to create the account on
-first initialisation. The transfer below creates a private backup directory
+`COMMERCE_AUTH_DB_PASSWORD` is placed inside a connection URL, so it must be URL-safe
+(`openssl rand -hex 24` is). Keep `COMMERCE_DB_PASSWORD`, `COMMERCE_API_DB_PASSWORD` and
+`COMMERCE_AUTH_DB_PASSWORD` with the volume: PostgreSQL stores them on first
+initialisation, so changing `.env` later does not change the database. The transfer below creates a private backup directory
 under your home directory. It aborts on an occupied target or a verification
 difference. Leave the native writers stopped until the comparison succeeds.
 
@@ -124,7 +130,7 @@ SQL
   psql -X -v ON_ERROR_STOP=1 -At -d "$source_dsn" < "$backup_dir/verify.sql" > "$backup_dir/native"
   target_sql -At < "$backup_dir/verify.sql" > "$backup_dir/docker"
   cmp "$backup_dir/native" "$backup_dir/docker"
-  echo "Verified the transfer. Start the shop with docker compose up."
+  echo "Verified the transfer. Start the shop with docker compose up --build."
 )
 ```
 
@@ -163,7 +169,7 @@ bash scripts/reseed_docker.sh --admin <name>             # asks you to type 'rep
 ```
 
 It rebuilds the native database, creates the admin there, dumps it, restores it into
-Compose, checks the counts and grants, and restarts `api` and `web`. The dump path is
+Compose, checks the counts and grants, and rebuilds and restarts `api` and `web`. The dump path is
 printed at the end.
 
 ## Tests and checks

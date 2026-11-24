@@ -6,8 +6,15 @@ import { Pool } from "pg";
 export type AuthEnv = { databaseUrl: string; secret: string; baseUrl: string };
 
 // Relative imports only: scripts outside Next (the admin seeding script) load this file too.
+// Both spellings of the loopback host: a browser on localhost must not be refused.
+function trustedOrigins(baseUrl: string): string[] {
+  const swap = (from: string, to: string) => baseUrl.replace(`//${from}`, `//${to}`);
+  return [...new Set([baseUrl, swap("127.0.0.1", "localhost"), swap("localhost", "127.0.0.1")])];
+}
+
 export function createAuth(env: AuthEnv) {
   return betterAuth({
+    trustedOrigins: trustedOrigins(env.baseUrl),
     database: new Pool({ connectionString: env.databaseUrl }),
     secret: env.secret,
     baseURL: env.baseUrl,
