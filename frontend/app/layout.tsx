@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 
 import { BagDrawer } from "@/components/cart/bag-drawer";
 import { CartProvider } from "@/components/cart/cart-provider";
+import { ShopOnly } from "@/components/shell/shop-only";
 import { ShopHeaderSlot } from "@/components/shell/shop-header-slot";
 import { SiteFooter } from "@/components/shell/site-footer";
 import { SiteHeader } from "@/components/shell/site-header";
@@ -49,8 +50,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <main id="main" className="flex flex-1 flex-col">
             {children}
           </main>
-          <SiteFooter />
-          <BagDrawer />
+          <ShopOnly>
+            <SiteFooter />
+            <BagDrawer />
+          </ShopOnly>
         </CartProvider>
       </body>
     </html>

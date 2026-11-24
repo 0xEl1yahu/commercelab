@@ -11,6 +11,9 @@ const nextConfig: NextConfig = {
   // with `unoptimized`, so no image optimiser or remote patterns are needed.
   images: { unoptimized: true },
   poweredByHeader: false,
+  // The dev server is reached at 127.0.0.1 (API_URL, Playwright); without this, dev
+  // blocks its client JS from that origin and forms submit before they hydrate.
+  allowedDevOrigins: ["127.0.0.1"],
   async headers() {
     return [
       {

@@ -41,7 +41,13 @@ export function SiteFooter() {
               ))}
             </ul>
           </nav>
-          <p className="leading-relaxed">{COMPANY_DETAILS}</p>
+          <p className="leading-relaxed">
+            {COMPANY_DETAILS}
+            {" · "}
+            <Link href="/admin/sign-in" className="text-muted transition-colors hover:text-ink hover:underline underline-offset-4">
+              Staff sign-in
+            </Link>
+          </p>
         </div>
       </div>
     </footer>
