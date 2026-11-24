@@ -3,11 +3,11 @@
     uv run python -m scripts.reset_db                          # history ending yesterday (London)
     uv run python -m scripts.reset_db --end-date 2026-11-23    # a fixed end date
 
-Checks that every manifest image is cached, then creates the database if it is
+Checks that every manifest image file is present, then creates the database if it is
 missing, creates the roles (roles.sql), applies commercelab/data/db.sql (which drops and recreates
 every table, then grants),
-and loads seed 42 with the cached stock-photo bytes in one transaction. A missing
-image exits before the database is touched; run scripts.fetch_images first.
+and loads seed 42 with the generated product photos in one transaction. A missing
+image file exits before the database is touched.
 
 It refuses unless APP_ENV=demo and the database is named `commercelab` or ends in
 `_e2e`. It never touches a shop's real database, nor the `_test` database that the

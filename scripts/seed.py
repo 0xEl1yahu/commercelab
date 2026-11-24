@@ -259,7 +259,7 @@ def build_images(products: list[dict]) -> tuple[list[dict], list[dict]]:
         for entry in entries:
             images.setdefault(entry.sha256, {
                 "sha256": entry.sha256, "content_type": entry.content_type,
-                "source_url": entry.source_url, "licence": entry.licence,
+                "source_url": None, "licence": entry.licence,
                 "credit": entry.credit})
             gallery.append({"product_id": ids[slug], "position": entry.position,
                             "image_sha256": entry.sha256, "alt": entry.alt})

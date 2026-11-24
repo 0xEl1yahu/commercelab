@@ -30,7 +30,7 @@ real. Scope every task to that.
 | `commercelab/data/db.py` | Connections and the pool |
 | `commercelab/domain/` | The rules: `catalogue`, `inventory`, `orders`, `payments`, plus `pricing`, `cart`, `customers`, `images` |
 | `commercelab/api/` | HTTP only: `models.py` (the public contract), `routes/`, `errors.py` (exception → status) |
-| `scripts/` | `seed`, `reconcile`, `reset_db`, `export_openapi`, `fetch_images` |
+| `scripts/` | `seed`, `reconcile`, `reset_db`, `export_openapi` |
 | `tests/` | Mirrors the packages. Shared rules in `tests/support/invariants.py`, builders in `tests/support/fakes.py` |
 | `frontend/` | The Next.js storefront: `app/` routes, `lib/` pure logic, `e2e/` Playwright tests |
 | `docs/architecture.md` | How the system works, as built. **Read before changing domain code** |
@@ -46,7 +46,6 @@ uv run ruff check .                       # lint
 uv run python -m scripts.seed             # deterministic demo data (seed 42), APP_ENV=demo only
 uv run uvicorn commercelab.main:app --reload
 uv run python -m scripts.reconcile --dry-run
-uv run python -m scripts.fetch_images     # stock photos into .cache/images (before reset_db)
 uv run python -m scripts.reset_db         # dev/e2e database to seed 42; refuses unless demo and `commercelab` or `*_e2e`
 uv run python -m scripts.export_openapi   # after any api/models.py change; a test enforces it
 ```

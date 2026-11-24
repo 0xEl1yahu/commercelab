@@ -76,7 +76,7 @@ commercelab/              the application package
 ├── domain/               business rules: catalogue, pricing, cart, customers,
 │                         images, inventory, orders, payments
 └── data/                 db.py, db.sql
-scripts/                  seed, reset_db, reconcile, export_openapi, fetch_images
+scripts/                  seed, reset_db, reconcile, export_openapi
                           (run with python -m scripts.<name>)
 tests/                    api/, domain/, data/, scripts/, support/ (shared helpers)
 frontend/                 the Next.js storefront (section 7)
@@ -613,7 +613,6 @@ by reloading). Photo credits are stored but not displayed.
 
 | Script | What it does |
 |---|---|
-| `scripts.fetch_images` | Downloads the stock photos in `scripts/image_manifest.json` into `.cache/images/<sha256>` (git-ignored), verifying each hash. Resumable: cached files that still hash correctly are skipped. A hash mismatch or failed download exits non-zero naming the product |
 | `scripts.reset_db` | Checks every manifest image is cached (before touching anything), creates the database if missing, applies `db.sql`, and loads seed 42 with the image bytes in one transaction. **Refuses** unless `APP_ENV=demo` and the database is named `commercelab` or ends in `_e2e`; it never touches `_test` or any other name |
 | `scripts.export_openapi` | Writes `openapi.json` (section 6). Re-run after any change to `api/models.py` or a route |
 | `scripts.seed` | The seed itself (library for `reset_db`; also runnable on its own) |

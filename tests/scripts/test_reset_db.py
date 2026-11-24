@@ -85,6 +85,10 @@ def test_refuses_outside_demo(monkeypatch, no_database):
         reset_db.main([])
 
 
+def test_reset_db_needs_no_download():
+    assert not hasattr(reset_db, "fetch_images")
+
+
 def test_missing_image_exits_before_touching_the_database(monkeypatch):
     monkeypatch.setattr(settings, "app_env", "demo")
     monkeypatch.setattr(settings, "database_url", "postgresql://localhost/commercelab")
@@ -93,14 +97,14 @@ def test_missing_image_exits_before_touching_the_database(monkeypatch):
 
     def missing(sha256):
         raise FileNotFoundError(
-            f"Image {sha256} is not in .cache/images/; run: uv run python -m scripts.fetch_images"
+            f"Image file assets/product-photos/{sha256}.webp is missing"
         )
 
     monkeypatch.setattr(reset_db.image_manifest, "cached_bytes", missing)
     monkeypatch.setattr(reset_db.db, "create_database_if_missing", fail_if_called)
     monkeypatch.setattr(reset_db.db, "connect", fail_if_called)
 
-    with pytest.raises(SystemExit, match="fetch_images"):
+    with pytest.raises(SystemExit, match="product-photos"):
         reset_db.main([])
 
 

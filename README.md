@@ -29,7 +29,6 @@ bag, one-page guest checkout with retry-safe payment, order page. Analytics
 # 1. Backend setup (repo root)
 uv sync
 cp .env.example .env                       # optional: the defaults work with a local `commercelab` database
-uv run python -m scripts.fetch_images      # downloads the stock photos into .cache/images (git-ignored)
 uv run python -m scripts.reset_db          # creates the database, applies the schema, seeds the demo data
 
 # 2. Run the API (http://127.0.0.1:8000, docs at /docs)
@@ -43,8 +42,8 @@ API_URL=http://127.0.0.1:8000 npm run dev  # API_URL is the default; it is read 
 
 `reset_db` drops and recreates every table. It **refuses** to run unless
 `APP_ENV=demo` and the database is named `commercelab` or ends in `_e2e`, so it
-can't touch a real database or the `_test` one. Image bytes are stored in PostgreSQL,
-so run `fetch_images` first: a missing photo stops `reset_db` before it changes anything.
+can't touch a real database or the `_test` one. Image bytes are stored in PostgreSQL
+and come from the committed photos in `assets/product-photos/`: a missing file stops `reset_db` before it changes anything.
 
 Settings come from the environment or `.env` (see `.env.example`). One is worth
 knowing: `SIMULATED_DECLINE_PERCENT` (default 5) is the share of payments the

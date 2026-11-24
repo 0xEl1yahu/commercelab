@@ -1,820 +1,1352 @@
 {
-  "halden-quill-low-profile-wireless-keyboard": [
+  "aster-f22-22-inch-full-hd-monitor": [
     {
       "position": 1,
-      "sha256": "aa159f596c0c110d2f31da40bea1b14a3a432aee82a1293662cd3be5756d7b5e",
-      "content_type": "image/jpeg",
-      "download_url": "https://images.unsplash.com/photo-1587829741301-dc798b83add3?w=1600&q=80&fm=jpg",
-      "source_url": "https://unsplash.com/photos/PXaQXThG1FY",
-      "licence": "Unsplash License",
-      "credit": "Clay Banks",
-      "alt": "Halden Quill Low Profile Wireless Keyboard"
-    },
-    {
-      "position": 2,
-      "sha256": "4485d8a6094f3b3cd25a0565367bef6935bbcdb2c16294dc76eda6955fa23e1a",
-      "content_type": "image/jpeg",
-      "download_url": "https://images.pexels.com/photos/7580925/pexels-photo-7580925.jpeg?auto=compress&cs=tinysrgb&w=1600",
-      "source_url": "https://www.pexels.com/photo/person-using-white-apple-keyboard-7580925/",
-      "licence": "Pexels License",
-      "credit": "RDNE Stock project",
-      "alt": "Halden Quill Low Profile Wireless Keyboard, in use"
-    }
-  ],
-  "halden-k4-full-size-low-profile-keyboard": [
-    {
-      "position": 1,
-      "sha256": "fe7accf4d98c2ccdb8dce2b16c2e1869400044db70dc675045973a26fd5aaeab",
-      "content_type": "image/jpeg",
-      "download_url": "https://images.unsplash.com/photo-1541140532154-b024d705b90a?w=1600&q=80&fm=jpg",
-      "source_url": "https://unsplash.com/photos/cHlK4sZXOQo",
-      "licence": "Unsplash License",
-      "credit": "Olena Bohovyk",
-      "alt": "Halden K4 Full Size Low Profile Keyboard"
-    }
-  ],
-  "halden-s1-split-ergonomic-keyboard": [
-    {
-      "position": 1,
-      "sha256": "4629c8326769c114766c8e1320601c130fb1b0c0792e7380794cc8bf3cf9e529",
-      "content_type": "image/jpeg",
-      "download_url": "https://images.unsplash.com/photo-1742006544386-24c2b7c204f5?w=1600&q=80&fm=jpg",
-      "source_url": "https://unsplash.com/photos/thEh6uFDiec",
-      "licence": "Unsplash License",
-      "credit": "Taylor Finklea",
-      "alt": "Halden S1 Split Ergonomic Keyboard"
-    }
-  ],
-  "marlow-slim-2-wireless-keyboard": [
-    {
-      "position": 1,
-      "sha256": "41ac184dffb5e1754fa1d711ea24ab9c19e8bf245a891b723fe8f51889e8d298",
-      "content_type": "image/jpeg",
-      "download_url": "https://images.unsplash.com/photo-1517524615358-1a73bc3fcf51?w=1600&q=80&fm=jpg",
-      "source_url": "https://unsplash.com/photos/Ac9L5MrIPUQ",
-      "licence": "Unsplash License",
-      "credit": "Barrett Ward",
-      "alt": "Marlow Slim 2 Wireless Keyboard"
-    }
-  ],
-  "marlow-qt87-quiet-tenkeyless-keyboard": [
-    {
-      "position": 1,
-      "sha256": "d23edb50ede443da771b2b5c6b128719cdafb17d14eb68038deeada4319e5240",
-      "content_type": "image/jpeg",
-      "download_url": "https://images.unsplash.com/photo-1697022976749-35bac4eb77dc?w=1600&q=80&fm=jpg",
-      "source_url": "https://unsplash.com/photos/lDxbWWBYbbk",
-      "licence": "Unsplash License",
-      "credit": "JL Cabrera",
-      "alt": "Marlow QT87 Quiet Tenkeyless Keyboard"
-    }
-  ],
-  "marlow-np1-wireless-numeric-keypad": [
-    {
-      "position": 1,
-      "sha256": "c71b867e594b355d927681006240da4c04d8b5e7daa558f78126f7a60073c733",
-      "content_type": "image/jpeg",
-      "download_url": "https://images.pexels.com/photos/38901232/pexels-photo-38901232.jpeg?auto=compress&cs=tinysrgb&w=1600",
-      "source_url": "https://www.pexels.com/photo/38901232/",
-      "licence": "Pexels License",
-      "credit": "cicosvk",
-      "alt": "Marlow NP1 Wireless Numeric Keypad"
-    }
-  ],
-  "tessel-t75-mechanical-keyboard": [
-    {
-      "position": 1,
-      "sha256": "32314f1952ea86dc6e595933edc32ce4d03187de7af5c12a4645e35bfbb89d63",
-      "content_type": "image/jpeg",
-      "download_url": "https://images.unsplash.com/photo-1637761982374-699e322f872a?w=1600&q=80&fm=jpg",
-      "source_url": "https://unsplash.com/photos/h5ynz6keckM",
-      "licence": "Unsplash License",
-      "credit": "JL Cabrera",
-      "alt": "Tessel T75 Mechanical Keyboard"
-    },
-    {
-      "position": 2,
-      "sha256": "dcf08d3a14762eb5a62801af3febfb61b9ff75709a1a0f9e2108c2f3679719ab",
-      "content_type": "image/jpeg",
-      "download_url": "https://images.unsplash.com/photo-1773855127321-b0c9a493f0bf?w=1600&q=80&fm=jpg",
-      "source_url": "https://unsplash.com/photos/unjwDBnCEBQ",
-      "licence": "Unsplash License",
-      "credit": "Kamil Switalski",
-      "alt": "Tessel T75 Mechanical Keyboard, side view"
-    },
-    {
-      "position": 3,
-      "sha256": "a305bf7a391bc9ae1ac784634bf3d6e6b0ad596e699f3da7db065a6b01d74faf",
-      "content_type": "image/jpeg",
-      "download_url": "https://images.unsplash.com/photo-1589578228447-e1a4e481c6c8?w=1600&q=80&fm=jpg",
-      "source_url": "https://unsplash.com/photos/cVUPic1cbd4",
-      "licence": "Unsplash License",
-      "credit": "Martin Garrido",
-      "alt": "Tessel T75 Mechanical Keyboard, in use"
-    }
-  ],
-  "tessel-t100-full-size-mechanical-keyboard": [
-    {
-      "position": 1,
-      "sha256": "274e8d73781c25f0d32825598cdd14a17503b1e8a1cefda7d63ab7f0c504249f",
-      "content_type": "image/jpeg",
-      "download_url": "https://images.unsplash.com/photo-1692246427944-11fc28ede39e?w=1600&q=80&fm=jpg",
-      "source_url": "https://unsplash.com/photos/4-aEbhFGfPs",
-      "licence": "Unsplash License",
-      "credit": "Brian J. Tromp",
-      "alt": "Tessel T100 Full Size Mechanical Keyboard"
-    }
-  ],
-  "tessel-fold-travel-bluetooth-keyboard": [
-    {
-      "position": 1,
-      "sha256": "8b2836e47350711a9891d1c2a5cd924de84b8a9be69d6b70583e2e1f2e2e6e7d",
-      "content_type": "image/jpeg",
-      "download_url": "https://images.unsplash.com/photo-1637243218672-d338945efdf7?w=1600&q=80&fm=jpg",
-      "source_url": "https://unsplash.com/photos/JzqqSAXYBL8",
-      "licence": "Unsplash License",
-      "credit": "Nikita",
-      "alt": "Tessel Fold Travel Bluetooth Keyboard"
-    }
-  ],
-  "kestrel-arcus-silent-wireless-mouse": [
-    {
-      "position": 1,
-      "sha256": "7ebdfc9415251ac0572ca24836dccc67a0e75c79c4e5601a57a3974690d4bb24",
-      "content_type": "image/jpeg",
-      "download_url": "https://images.unsplash.com/photo-1772531606450-0dd023c265d7?w=1600&q=80&fm=jpg",
-      "source_url": "https://unsplash.com/photos/LP3nV76f2TA",
-      "licence": "Unsplash License",
-      "credit": "Fer Troulik",
-      "alt": "Kestrel Arcus Silent Wireless Mouse"
-    }
-  ],
-  "kestrel-v3-vertical-ergonomic-mouse": [
-    {
-      "position": 1,
-      "sha256": "c8828942e2048c80421de1a506498d3405b27346a4335f6d0a13aa43420e6756",
-      "content_type": "image/jpeg",
-      "download_url": "https://images.unsplash.com/photo-1750767303635-4df246680549?w=1600&q=80&fm=jpg",
-      "source_url": "https://unsplash.com/photos/JMZkK-y-Oes",
-      "licence": "Unsplash License",
-      "credit": "Declan Sun",
-      "alt": "Kestrel V3 Vertical Ergonomic Mouse"
-    }
-  ],
-  "kestrel-p5-precision-wireless-mouse": [
-    {
-      "position": 1,
-      "sha256": "ebd336d49dd28946e4a1a5329b2be5269329b542ad635b023901e599f76fc947",
-      "content_type": "image/jpeg",
-      "download_url": "https://images.unsplash.com/photo-1654087071458-c9b3f4c43f3f?w=1600&q=80&fm=jpg",
-      "source_url": "https://unsplash.com/photos/jKwaXJZe1P0",
-      "licence": "Unsplash License",
-      "credit": "mojtaba mosayebzadeh",
-      "alt": "Kestrel P5 Precision Wireless Mouse"
-    },
-    {
-      "position": 2,
-      "sha256": "e1580295b73188bce210765cebba8207b240dbb78eb16a5fa0cad0a5d62ea87e",
-      "content_type": "image/jpeg",
-      "download_url": "https://images.unsplash.com/photo-1615663245857-ac93bb7c39e7?w=1600&q=80&fm=jpg",
-      "source_url": "https://unsplash.com/photos/4PchFKrUw84",
-      "licence": "Unsplash License",
-      "credit": "Pascal M.",
-      "alt": "Kestrel P5 Precision Wireless Mouse, side view"
-    },
-    {
-      "position": 3,
-      "sha256": "c8c24a301c8fb58304b1f9738a0c5c58b507568a1a980e5fcfe98b6a96af06c0",
-      "content_type": "image/jpeg",
-      "download_url": "https://images.pexels.com/photos/6073700/pexels-photo-6073700.jpeg?auto=compress&cs=tinysrgb&w=1600",
-      "source_url": "https://www.pexels.com/photo/6073700/",
-      "licence": "Pexels License",
-      "credit": "Nguyễn Hiếu",
-      "alt": "Kestrel P5 Precision Wireless Mouse, in use"
-    }
-  ],
-  "kestrel-tb2-wireless-trackball": [
-    {
-      "position": 1,
-      "sha256": "59292d5fb912cee1b50fdb54a480a5af94d0afea318f4cb1ed2d28c76ca7ac38",
-      "content_type": "image/jpeg",
-      "download_url": "https://images.unsplash.com/photo-1742006544327-42d457618d79?w=1600&q=80&fm=jpg",
-      "source_url": "https://unsplash.com/photos/LH6G2cQv9MM",
-      "licence": "Unsplash License",
-      "credit": "Taylor Finklea",
-      "alt": "Kestrel TB2 Wireless Trackball"
-    }
-  ],
-  "kestrel-glide-compact-travel-mouse": [
-    {
-      "position": 1,
-      "sha256": "bf81129a8a1a3c332090eed9c51c64b8bd57a7412e27284a73a3a6fbee577605",
-      "content_type": "image/jpeg",
-      "download_url": "https://images.unsplash.com/photo-1598978554684-31ee8d544884?w=1600&q=80&fm=jpg",
-      "source_url": "https://unsplash.com/photos/MFZQk8-G6w0",
-      "licence": "Unsplash License",
-      "credit": "Workperch",
-      "alt": "Kestrel Glide Compact Travel Mouse"
-    }
-  ],
-  "marlow-m2-quiet-click-mouse": [
-    {
-      "position": 1,
-      "sha256": "fbeec0c215f8fe1e6f11d8ffd81747cc1d1fcdc266d455f6f3d0615dc072ef87",
-      "content_type": "image/jpeg",
-      "download_url": "https://images.pexels.com/photos/38006271/pexels-photo-38006271.jpeg?auto=compress&cs=tinysrgb&w=1600",
-      "source_url": "https://www.pexels.com/photo/38006271/",
-      "licence": "Pexels License",
-      "credit": "tugaykocaturk",
-      "alt": "Marlow M2 Quiet Click Mouse"
-    }
-  ],
-  "marlow-w1-wired-office-mouse": [
-    {
-      "position": 1,
-      "sha256": "040ef83b784095e36311cf9062ef7ee84be6c34cf8f4c336b8b56a4f4a4dc477",
-      "content_type": "image/jpeg",
-      "download_url": "https://images.pexels.com/photos/20510009/pexels-photo-20510009.jpeg?auto=compress&cs=tinysrgb&w=1600",
-      "source_url": "https://www.pexels.com/photo/20510009/",
-      "licence": "Pexels License",
-      "credit": "bertellifotografia",
-      "alt": "Marlow W1 Wired Office Mouse"
-    }
-  ],
-  "marlow-l1-left-handed-ergonomic-mouse": [
-    {
-      "position": 1,
-      "sha256": "d13830c6f9fd5dc171ec0396721a993d24fdb06eb70fdd5e1d61a45cf5850ba0",
-      "content_type": "image/jpeg",
-      "download_url": "https://images.pexels.com/photos/20509997/pexels-photo-20509997.jpeg?auto=compress&cs=tinysrgb&w=1600",
-      "source_url": "https://www.pexels.com/photo/20509997/",
-      "licence": "Pexels License",
-      "credit": "bertellifotografia",
-      "alt": "Marlow L1 Left Handed Ergonomic Mouse"
-    }
-  ],
-  "marlow-pad-1-wireless-glass-trackpad": [
-    {
-      "position": 1,
-      "sha256": "92eba90dba532a52181a18676425322ce6ad05235bf2d2a69411d161dea706ff",
-      "content_type": "image/jpeg",
-      "download_url": "https://images.unsplash.com/photo-1702561667800-2c49b0182229?w=1600&q=80&fm=jpg",
-      "source_url": "https://unsplash.com/photos/Zah7GC6mNKg",
-      "licence": "Unsplash License",
-      "credit": "Oakywood",
-      "alt": "Marlow Pad 1 Wireless Glass Trackpad"
+      "sha256": "50925ee3e783c38bb22a07cefdf0df60e9cfc264a1229e5e1502c906a3f8a876",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/aster-f22-22-inch-full-hd-monitor-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Aster F22 22-inch Full HD Monitor"
     }
   ],
   "aster-f24-24-inch-full-hd-monitor": [
     {
       "position": 1,
-      "sha256": "c8f4c7234ce5662f04887b0f9d735e1a81c851442df44aef8c83af1df0c133e1",
-      "content_type": "image/jpeg",
-      "download_url": "https://images.pexels.com/photos/5082554/pexels-photo-5082554.jpeg?auto=compress&cs=tinysrgb&w=1600",
-      "source_url": "https://www.pexels.com/photo/5082554/",
-      "licence": "Pexels License",
-      "credit": "cottonbro",
+      "sha256": "ac300a491bfcfa451a07624930b0e27fc270a9afbccd3888b6bf9e746d5b50b9",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/aster-f24-24-inch-full-hd-monitor-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
       "alt": "Aster F24 24-inch Full HD Monitor"
+    }
+  ],
+  "aster-o32-32-inch-4k-oled-monitor": [
+    {
+      "position": 1,
+      "sha256": "7a373596fef3fc2364ac224e9d4ac8439245e575f3f250388fec8872cd1e4e1c",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/aster-o32-32-inch-4k-oled-monitor-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Aster O32 32-inch 4K OLED Monitor"
+    }
+  ],
+  "aster-p16-16-inch-portable-usb-c-monitor": [
+    {
+      "position": 1,
+      "sha256": "97885f40f1647c4ce8b170887dde7e1bdebdbd33180cb95b20712d40e0ba1f51",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/aster-p16-16-inch-portable-usb-c-monitor-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Aster P16 16-inch Portable USB-C Monitor"
     }
   ],
   "aster-q27-27-inch-qhd-monitor": [
     {
       "position": 1,
-      "sha256": "cf8455ff7c82fb867141737e0fd6f234188556df25205953a95c3afb90648184",
-      "content_type": "image/jpeg",
-      "download_url": "https://images.pexels.com/photos/5082570/pexels-photo-5082570.jpeg?auto=compress&cs=tinysrgb&w=1600",
-      "source_url": "https://www.pexels.com/photo/5082570/",
-      "licence": "Pexels License",
-      "credit": "cottonbro",
+      "sha256": "0a2fd416b6d1567734ab162a69e2c7ba33bd58d3784ec971a0d8c8d31277b39e",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/aster-q27-27-inch-qhd-monitor-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
       "alt": "Aster Q27 27-inch QHD Monitor"
     }
   ],
   "aster-u27-27-inch-4k-usb-c-monitor": [
     {
       "position": 1,
-      "sha256": "b1a221cd34924c46d893a05fc42b3edb70b62cd9fd1a9b874aea3f9375a12140",
-      "content_type": "image/jpeg",
-      "download_url": "https://images.unsplash.com/photo-1666771410333-3457e9603dd4?w=1600&q=80&fm=jpg",
-      "source_url": "https://unsplash.com/photos/xqtd3wIq3pg",
-      "licence": "Unsplash License",
-      "credit": "Mediamodifier",
+      "sha256": "28bd09cb27a05c8c673f7a91c63e23d6097773ca650cecdea12785870223f324",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/aster-u27-27-inch-4k-usb-c-monitor-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
       "alt": "Aster U27 27-inch 4K USB-C Monitor"
     },
     {
       "position": 2,
-      "sha256": "7e1580d5f784e48fab2f6b0d8a5c5410857deadd1ddb17ae988dfebfa7aaa21b",
-      "content_type": "image/jpeg",
-      "download_url": "https://images.unsplash.com/photo-1592306219952-2f08be424a67?w=1600&q=80&fm=jpg",
-      "source_url": "https://unsplash.com/photos/iFpSlxxHd40",
-      "licence": "Unsplash License",
-      "credit": "Christian Lambert",
+      "sha256": "bc78ac5a5bd95db42516414e1526a793b94140d6c38c03587d88ade084a338ef",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/aster-u27-27-inch-4k-usb-c-monitor-2.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
       "alt": "Aster U27 27-inch 4K USB-C Monitor, side view"
     },
     {
       "position": 3,
-      "sha256": "7a0d3818d907a804a848c078fc7b7d56da43cc561b367e11a6669db39b2d1913",
-      "content_type": "image/jpeg",
-      "download_url": "https://images.unsplash.com/photo-1611648694931-1aeda329f9da?w=1600&q=80&fm=jpg",
-      "source_url": "https://unsplash.com/photos/-3_WpTWNMbI",
-      "licence": "Unsplash License",
-      "credit": "Julien Doclot",
-      "alt": "Aster U27 27-inch 4K USB-C Monitor, in use"
+      "sha256": "9a059724d00bd9e74317d5667958520fef3b26dca65283785362b206ba0466a4",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/aster-u27-27-inch-4k-usb-c-monitor-3.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Aster U27 27-inch 4K USB-C Monitor, in use on a desk"
     }
   ],
   "aster-u32-32-inch-4k-monitor": [
     {
       "position": 1,
-      "sha256": "f06d16bc8c24205a427e2be1115270b49c2d2d980107ee1c4b2df0ab24b69935",
-      "content_type": "image/jpeg",
-      "download_url": "https://images.unsplash.com/photo-1583665842752-e26e86a5f1ba?w=1600&q=80&fm=jpg",
-      "source_url": "https://unsplash.com/photos/A2gBl3sNlow",
-      "licence": "Unsplash License",
-      "credit": "Stan Diordiev",
+      "sha256": "93e459978173c5ff7bddf3826f9579f356d7f1803d38f716799cf3013ce9b224",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/aster-u32-32-inch-4k-monitor-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
       "alt": "Aster U32 32-inch 4K Monitor"
     }
   ],
   "aster-w34-34-inch-curved-ultrawide-monitor": [
     {
       "position": 1,
-      "sha256": "be2b0b619d771423f5a1340e0cedc9cdef06701d42db2bf13187e6cb9d06f0d5",
-      "content_type": "image/jpeg",
-      "download_url": "https://images.unsplash.com/photo-1666771410140-0573b232426e?w=1600&q=80&fm=jpg",
-      "source_url": "https://unsplash.com/photos/9ixBVUCo6NU",
-      "licence": "Unsplash License",
-      "credit": "Mediamodifier",
+      "sha256": "4f1b78f5be37efcf18e67e48788097d53884c1cc7b6b7cddfae1d70f26e75ef7",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/aster-w34-34-inch-curved-ultrawide-monitor-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
       "alt": "Aster W34 34-inch Curved Ultrawide Monitor"
     }
   ],
-  "aster-p16-16-inch-portable-usb-c-monitor": [
+  "corda-c2-usb-c-cable-2m": [
     {
       "position": 1,
-      "sha256": "74fb5ace06c3aad3ad61f1fdc2fc3c95001e576274203bb393ad0ff318e413a6",
-      "content_type": "image/jpeg",
-      "download_url": "https://images.unsplash.com/photo-1527800792452-506aacb2101f?w=1600&q=80&fm=jpg",
-      "source_url": "https://unsplash.com/photos/rmHTCPXUk9g",
-      "licence": "Unsplash License",
-      "credit": "Alexandru Acea",
-      "alt": "Aster P16 16-inch Portable USB-C Monitor"
+      "sha256": "b48f91dd2509da85002d4a3aa8acb1fdf6b480c2036401bfd1dfba9a5cafde02",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/corda-c2-usb-c-cable-2m-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Corda C2 USB-C Cable 2m"
     }
   ],
-  "tessel-arm-1-single-monitor-arm": [
+  "corda-d12-usb-c-docking-station": [
     {
       "position": 1,
-      "sha256": "6e53ae74ccf0356d4d12324af3bb03fed52c02e2458ffa2c1b34b349d33388f9",
-      "content_type": "image/jpeg",
-      "download_url": "https://images.pexels.com/photos/17828687/pexels-photo-17828687.jpeg?auto=compress&cs=tinysrgb&w=1600",
-      "source_url": "https://www.pexels.com/photo/17828687/",
-      "licence": "Pexels License",
-      "credit": "Jakub Zerdzicki",
-      "alt": "Tessel Arm 1 Single Monitor Arm"
+      "sha256": "11941f72eb932f7a3611c45e635625d6672c30ebf2ef57065e83669ee6210e3c",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/corda-d12-usb-c-docking-station-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Corda D12 USB-C Docking Station"
     },
     {
       "position": 2,
-      "sha256": "01ca0ac141f0f2007a8234128a609bb1086f62138e6b5246850eb73070b0f14c",
-      "content_type": "image/jpeg",
-      "download_url": "https://images.unsplash.com/photo-1551459601-c42a28ef7506?w=1600&q=80&fm=jpg",
-      "source_url": "https://unsplash.com/photos/6j_lmeycTrM",
-      "licence": "Unsplash License",
-      "credit": "Petri R",
-      "alt": "Tessel Arm 1 Single Monitor Arm, side view"
+      "sha256": "272e9aca543fac28c4729ee51a5823c4a0ea39e5b0aefcfcb15c306d63187ebb",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/corda-d12-usb-c-docking-station-2.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Corda D12 USB-C Docking Station, side view"
     },
     {
       "position": 3,
-      "sha256": "b230cc4fbd337fa70425c002493933a6ef2d4c4ae35f01cad1b1bc3a9d739fea",
-      "content_type": "image/jpeg",
-      "download_url": "https://images.pexels.com/photos/27559482/pexels-photo-27559482.jpeg?auto=compress&cs=tinysrgb&w=1600",
-      "source_url": "https://www.pexels.com/photo/27559482/",
-      "licence": "Pexels License",
-      "credit": "mintworkspace",
-      "alt": "Tessel Arm 1 Single Monitor Arm, in use"
+      "sha256": "915b4810dc3141d313887d9e2f451ff76f5135b81b3e3a15ab43aa156ced71ba",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/corda-d12-usb-c-docking-station-3.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Corda D12 USB-C Docking Station, in use on a desk"
     }
   ],
-  "tessel-arm-2-dual-monitor-arm": [
+  "corda-d16-usb4-docking-station": [
     {
       "position": 1,
-      "sha256": "e4a10d2d47a103039aba3ebf64db5502f29b9437b5200c921c9eb4e31f097859",
-      "content_type": "image/jpeg",
-      "download_url": "https://images.unsplash.com/photo-1534972195531-d756b9bfa9f2?w=1600&q=80&fm=jpg",
-      "source_url": "https://unsplash.com/photos/LJ9KY8pIH3E",
-      "licence": "Unsplash License",
-      "credit": "Fotis Fotopoulos",
-      "alt": "Tessel Arm 2 Dual Monitor Arm"
+      "sha256": "6f2161e2a28f0427d90ece0a93993968af347ca55fcc628d54cda4b16e46cf19",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/corda-d16-usb4-docking-station-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Corda D16 USB4 Docking Station"
     }
   ],
-  "tessel-arm-hd-heavy-duty-monitor-arm": [
+  "corda-dp2-displayport-cable-2m": [
     {
       "position": 1,
-      "sha256": "ee6d728429e539435f23714064b422b825547ceb05f80035cd426ae4c8ffdda2",
-      "content_type": "image/jpeg",
-      "download_url": "https://images.pexels.com/photos/28955773/pexels-photo-28955773.jpeg?auto=compress&cs=tinysrgb&w=1600",
-      "source_url": "https://www.pexels.com/photo/28955773/",
-      "licence": "Pexels License",
-      "credit": "mintworkspace",
-      "alt": "Tessel Arm HD Heavy Duty Monitor Arm"
+      "sha256": "6264b83df77a12f7605c97739eb1f5fa8f7513d8968c86a4992bf7a263d585e5",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/corda-dp2-displayport-cable-2m-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Corda DP2 DisplayPort Cable 2m"
     }
   ],
-  "orrin-h1-wireless-headset": [
+  "corda-h7-7-port-usb-hub": [
     {
       "position": 1,
-      "sha256": "bc32e619f56c94c667c9094d33b44f2bc9abf75689ce4ffe55d1fd148b6e9c69",
-      "content_type": "image/jpeg",
-      "download_url": "https://images.unsplash.com/photo-1583394838336-acd977736f90?w=1600&q=80&fm=jpg",
-      "source_url": "https://unsplash.com/photos/LSNJ-pltdu8",
-      "licence": "Unsplash License",
-      "credit": "Kiran CK",
-      "alt": "Orrin H1 Wireless Headset"
-    },
-    {
-      "position": 2,
-      "sha256": "3e0eb8df16c6d9f73c2ddbc77812f453649b1e61208a5cdabba6e44274631c8b",
-      "content_type": "image/jpeg",
-      "download_url": "https://images.unsplash.com/photo-1599669454699-248893623440?w=1600&q=80&fm=jpg",
-      "source_url": "https://unsplash.com/photos/xR4JHzr69Og",
-      "licence": "Unsplash License",
-      "credit": "Jason Leung",
-      "alt": "Orrin H1 Wireless Headset, side view"
-    },
-    {
-      "position": 3,
-      "sha256": "1ed733ac3f9e603c5b29dafa243855754af3b5efc3e454410c4822ca6986d820",
-      "content_type": "image/jpeg",
-      "download_url": "https://images.unsplash.com/photo-1487215078519-e21cc028cb29?w=1600&q=80&fm=jpg",
-      "source_url": "https://unsplash.com/photos/Qrspubmx6kE",
-      "licence": "Unsplash License",
-      "credit": "Frank Septillion",
-      "alt": "Orrin H1 Wireless Headset, in use"
+      "sha256": "da78a26c1bc8304d1cfd048d25adbebcf66fae4e2f5048693750d9fdb42622cd",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/corda-h7-7-port-usb-hub-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Corda H7 7-Port USB Hub"
     }
   ],
-  "orrin-h3-noise-cancelling-headphones": [
+  "corda-hd2-hdmi-2-1-cable-2m": [
     {
       "position": 1,
-      "sha256": "9397d61cea99d5ded6631389df0e1d3e35b6a095c41d1053aacfb6be8ddba2db",
-      "content_type": "image/jpeg",
-      "download_url": "https://images.unsplash.com/photo-1628116709703-c1c9ad550d36?w=1600&q=80&fm=jpg",
-      "source_url": "https://unsplash.com/photos/P7KF3cTRKcE",
-      "licence": "Unsplash License",
-      "credit": "Sam Grozyan",
-      "alt": "Orrin H3 Noise Cancelling Headphones"
-    },
-    {
-      "position": 2,
-      "sha256": "d8baeb063d026a5d57384e6cc2fd8bc94b0cee78ae945fd23be39db948faac24",
-      "content_type": "image/jpeg",
-      "download_url": "https://images.unsplash.com/photo-1638803782506-d975a6809f43?w=1600&q=80&fm=jpg",
-      "source_url": "https://unsplash.com/photos/r2uugFQvAZ0",
-      "licence": "Unsplash License",
-      "credit": "Stefan Riedl",
-      "alt": "Orrin H3 Noise Cancelling Headphones, side view"
-    },
-    {
-      "position": 3,
-      "sha256": "b3a9966b3a053022f4439f0d6895ccce0326ea3b001cd2235b621bb411d0a15e",
-      "content_type": "image/jpeg",
-      "download_url": "https://images.unsplash.com/photo-1618366712010-f4ae9c647dcb?w=1600&q=80&fm=jpg",
-      "source_url": "https://unsplash.com/photos/lUMj2Zv5HUE",
-      "licence": "Unsplash License",
-      "credit": "Luke Peterson",
-      "alt": "Orrin H3 Noise Cancelling Headphones, in use"
+      "sha256": "aa957918143c4b522ff680ffaae379d84f3e777817942fde7afcd627399ab4c1",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/corda-hd2-hdmi-2-1-cable-2m-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Corda HD2 HDMI 2.1 Cable 2m"
     }
   ],
-  "orrin-e2-wireless-earbuds": [
+  "corda-s16p-16-port-poe-switch": [
     {
       "position": 1,
-      "sha256": "2f50ab458fe6a2de81b2b8a243ed54537fa3825c9c6c148aac89d55c76aa5f30",
-      "content_type": "image/jpeg",
-      "download_url": "https://images.unsplash.com/photo-1590658268037-6bf12165a8df?w=1600&q=80&fm=jpg",
-      "source_url": "https://unsplash.com/photos/6V5vTuoeCZg",
-      "licence": "Unsplash License",
-      "credit": "Daniel Romero",
-      "alt": "Orrin E2 Wireless Earbuds"
+      "sha256": "34be8a13e25f8271d5d82d05df3495a48f012856b5b6a42fb5b70f8cf0da5ae2",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/corda-s16p-16-port-poe-switch-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Corda S16P 16-Port PoE Switch"
     }
   ],
-  "orrin-s2-desktop-speakers": [
+  "corda-s24-24-port-managed-switch": [
     {
       "position": 1,
-      "sha256": "d375b9ce59b3d821e7f209c2aa321f1e0ca2ee45c91e456921b938b307ce55a8",
-      "content_type": "image/jpeg",
-      "download_url": "https://images.unsplash.com/photo-1585246135063-c361ccd416b6?w=1600&q=80&fm=jpg",
-      "source_url": "https://unsplash.com/photos/EKfkHf2ftkw",
-      "licence": "Unsplash License",
-      "credit": "Med Badr Chemmaoui",
-      "alt": "Orrin S2 Desktop Speakers"
+      "sha256": "00f7361c3ded66358bb4cb24d04e372b5126a77d45a7a44f51f2e3b919fb6d01",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/corda-s24-24-port-managed-switch-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Corda S24 24-Port Managed Switch"
     }
   ],
-  "orrin-c1-usb-conference-speakerphone": [
+  "corda-s5-5-port-gigabit-switch": [
     {
       "position": 1,
-      "sha256": "38320db785567d5f8ca7b6187ddfc0e131c5e732e3b040c6d10a9ddee517da7d",
-      "content_type": "image/jpeg",
-      "download_url": "https://images.pexels.com/photos/10059345/pexels-photo-10059345.jpeg?auto=compress&cs=tinysrgb&w=1600",
-      "source_url": "https://www.pexels.com/photo/10059345/",
-      "licence": "Pexels License",
-      "credit": "Vladimir Sladek",
-      "alt": "Orrin C1 USB Conference Speakerphone"
+      "sha256": "35e30f93c39d802d03b3d9f4f73383d701889dc6f06ca50eb22f17fadbdde80b",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/corda-s5-5-port-gigabit-switch-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Corda S5 5-Port Gigabit Switch"
     }
   ],
-  "marlow-h2-usb-office-headset": [
+  "corda-s8-8-port-gigabit-switch": [
     {
       "position": 1,
-      "sha256": "86cf0103797e8bd8d0afe717ca5bd3b11573be67e3911a0d3ae0842717af0481",
-      "content_type": "image/jpeg",
-      "download_url": "https://images.unsplash.com/photo-1612116454817-2b0841e30eaf?w=1600&q=80&fm=jpg",
-      "source_url": "https://unsplash.com/photos/ax23KYiUdJc",
-      "licence": "Unsplash License",
-      "credit": "Ravi Palwe",
-      "alt": "Marlow H2 USB Office Headset"
+      "sha256": "35c76c0da1815f1632017ef42407532c04248e444e29c7341cbffa642043cafd",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/corda-s8-8-port-gigabit-switch-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Corda S8 8-Port Gigabit Switch"
     }
   ],
-  "marlow-h2-mono-usb-headset": [
+  "fennick-ca1-usb-a-to-usb-c-cable-1m": [
     {
       "position": 1,
-      "sha256": "5ba93c16b715c63de242d401b893e4d72b7f1f1e3258360b43ec3c09dcf9aa0e",
-      "content_type": "image/jpeg",
-      "download_url": "https://images.unsplash.com/photo-1693895592595-9171d91a0f22?w=1600&q=80&fm=jpg",
-      "source_url": "https://unsplash.com/photos/cqJZAlkjnug",
-      "licence": "Unsplash License",
-      "credit": "Sudershan Kshirsagar",
-      "alt": "Marlow H2 Mono USB Headset"
+      "sha256": "4bfaf30c2f258230b099341cc2f823c994722cedf221bcb19309f84a77975c10",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/fennick-ca1-usb-a-to-usb-c-cable-1m-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Fennick CA1 USB-A to USB-C Cable 1m"
     }
   ],
-  "marlow-mic-1-usb-condenser-microphone": [
+  "fennick-cat-6-ethernet-cable-5m": [
     {
       "position": 1,
-      "sha256": "553106511e21489784a1a913ac00fd2c3dd5e892f05c8ba40f74feac89864865",
-      "content_type": "image/jpeg",
-      "download_url": "https://images.unsplash.com/photo-1585102651425-8caf7848e44b?w=1600&q=80&fm=jpg",
-      "source_url": "https://unsplash.com/photos/5SoYbzKhqfA",
-      "licence": "Unsplash License",
-      "credit": "Axel Mencia",
-      "alt": "Marlow Mic 1 USB Condenser Microphone"
+      "sha256": "61e2ffcef221e97de49c9222802dac9ecebbb2ab3bf121018382d29cd403905e",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/fennick-cat-6-ethernet-cable-5m-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Fennick Cat 6 Ethernet Cable 5m"
     }
   ],
-  "marlow-bar-1-monitor-soundbar": [
+  "fennick-k1-wired-keyboard": [
     {
       "position": 1,
-      "sha256": "bebfab01175dc3a9780cc3a45a6b5932f6c01e9709b1f72128ae945334e4f44c",
-      "content_type": "image/jpeg",
-      "download_url": "https://images.unsplash.com/photo-1547052178-7f2c5a20c332?w=1600&q=80&fm=jpg",
-      "source_url": "https://unsplash.com/photos/-WB52caEpmI",
-      "licence": "Unsplash License",
-      "credit": "Lynda Sanchez",
-      "alt": "Marlow Bar 1 Monitor Soundbar"
+      "sha256": "a77df5f54ac18ca38c2f622777d8dd106b65208eb355871a2f46fed578183a4c",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/fennick-k1-wired-keyboard-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Fennick K1 Wired Keyboard"
     }
   ],
-  "lumi-arc-led-desk-lamp": [
+  "fennick-km2-wireless-keyboard-and-mouse-set": [
     {
       "position": 1,
-      "sha256": "a9c89c18402d02850aa334192efe13ab3fa33406b391bb392277472b2dc6aec4",
-      "content_type": "image/jpeg",
-      "download_url": "https://images.pexels.com/photos/7439756/pexels-photo-7439756.jpeg?auto=compress&cs=tinysrgb&w=1600",
-      "source_url": "https://www.pexels.com/photo/7439756/",
-      "licence": "Pexels License",
-      "credit": "cottonbro",
-      "alt": "Lumi Arc LED Desk Lamp"
+      "sha256": "54f5e1d383df75f731854f4553c04a3ca1939ba058a9054f7d9d57958459c81b",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/fennick-km2-wireless-keyboard-and-mouse-set-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Fennick KM2 Wireless Keyboard and Mouse Set"
     }
   ],
-  "lumi-beam-monitor-light-bar": [
+  "fennick-l11-11-6-inch-laptop": [
     {
       "position": 1,
-      "sha256": "a5da01419fd213ecf2802035376432cfdc0aea5d1541985758b4f0711ced10de",
-      "content_type": "image/jpeg",
-      "download_url": "https://images.unsplash.com/photo-1781157075034-2f767f00c869?w=1600&q=80&fm=jpg",
-      "source_url": "https://unsplash.com/photos/bNjgNteSyBw",
-      "licence": "Unsplash License",
-      "credit": "Declan Sun",
-      "alt": "Lumi Beam Monitor Light Bar"
-    },
-    {
-      "position": 2,
-      "sha256": "960ecca3fbbd7be6b44e687d259928fc4f16e6682ac32e72820cbe5d6e3962d4",
-      "content_type": "image/jpeg",
-      "download_url": "https://images.unsplash.com/photo-1519219788971-8d9797e0928e?w=1600&q=80&fm=jpg",
-      "source_url": "https://unsplash.com/photos/3A4XZUopCJA",
-      "licence": "Unsplash License",
-      "credit": "Andrej Lišakov",
-      "alt": "Lumi Beam Monitor Light Bar, side view"
-    },
-    {
-      "position": 3,
-      "sha256": "2fb16cb4ce568101154aa5e6cb0fc2aa87b7822fcfa3ade88b7366d47b84346f",
-      "content_type": "image/jpeg",
-      "download_url": "https://images.pexels.com/photos/6825311/pexels-photo-6825311.jpeg?auto=compress&cs=tinysrgb&w=1600",
-      "source_url": "https://www.pexels.com/photo/6825311/",
-      "licence": "Pexels License",
-      "credit": "Karola G",
-      "alt": "Lumi Beam Monitor Light Bar, in use"
+      "sha256": "5dab074be5d0d9ad756bb196bf31f5c97d10997524c98ef481b8c274b578460c",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/fennick-l11-11-6-inch-laptop-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Fennick L11 11.6-inch Laptop"
     }
   ],
-  "lumi-c1-1080p-webcam": [
+  "fennick-l14-14-inch-laptop": [
     {
       "position": 1,
-      "sha256": "335948b4b09e2637d4066f28d755bacbce5384720c03a764046db480bf930999",
-      "content_type": "image/jpeg",
-      "download_url": "https://images.unsplash.com/photo-1622750342107-4b60e2704157?w=1600&q=80&fm=jpg",
-      "source_url": "https://unsplash.com/photos/cJGDRjl0TEs",
-      "licence": "Unsplash License",
-      "credit": "Ernest Ojeh",
-      "alt": "Lumi C1 1080p Webcam"
+      "sha256": "d8d49a3cdb28d03dced1f45c5f99a8b8b537c9e8df57571257b017fafc2dfd5a",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/fennick-l14-14-inch-laptop-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Fennick L14 14-inch Laptop"
+    }
+  ],
+  "fennick-l15-15-6-inch-laptop": [
+    {
+      "position": 1,
+      "sha256": "f3b3ccca1e5bc09be202e3d75b92e1111814852b98d328b4a8cacbc75c003436",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/fennick-l15-15-6-inch-laptop-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Fennick L15 15.6-inch Laptop"
+    }
+  ],
+  "fennick-l15-plus-15-6-inch-laptop": [
+    {
+      "position": 1,
+      "sha256": "007695087aae37e70d6145d01ee46d8f4dbcff83cca760f3621699804e503bf1",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/fennick-l15-plus-15-6-inch-laptop-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Fennick L15 Plus 15.6-inch Laptop"
+    }
+  ],
+  "fennick-m1-wired-mouse": [
+    {
+      "position": 1,
+      "sha256": "a8eb4c728e47a9714569975912a207776e7d075b9918a092e0258483156a6dd8",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/fennick-m1-wired-mouse-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Fennick M1 Wired Mouse"
+    }
+  ],
+  "fennick-m3-wireless-mouse": [
+    {
+      "position": 1,
+      "sha256": "7d223b0ff8b22fdeabfa3e551d1975060bed8dbb1ee94d558c1f931f64573430",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/fennick-m3-wireless-mouse-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Fennick M3 Wireless Mouse"
+    }
+  ],
+  "fennick-x13-business-laptop": [
+    {
+      "position": 1,
+      "sha256": "9422452226225eb5b85f397309dfa566432af2e4dcf593e92f0f52b059c40468",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/fennick-x13-business-laptop-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Fennick X13 Business Laptop"
+    }
+  ],
+  "fennick-x14-business-laptop": [
+    {
+      "position": 1,
+      "sha256": "f6b4bbe160c1b9e39c31715c65a48bedf129ed01ae709d08a3a1514197e37437",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/fennick-x14-business-laptop-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Fennick X14 Business Laptop"
     }
   ],
   "halden-field-felt-desk-mat": [
     {
       "position": 1,
-      "sha256": "ea54bb170af5ebe47341ee7325b09bde9894ef82a63305fe456077d2674add1d",
-      "content_type": "image/jpeg",
-      "download_url": "https://images.pexels.com/photos/27559488/pexels-photo-27559488.jpeg?auto=compress&cs=tinysrgb&w=1600",
-      "source_url": "https://www.pexels.com/photo/27559488/",
-      "licence": "Pexels License",
-      "credit": "mintworkspace",
+      "sha256": "719e3af1b234b3e077cc1d61f2a949dc9b968f6bd60c94cc919625f13b7eacf7",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/halden-field-felt-desk-mat-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
       "alt": "Halden Field Felt Desk Mat"
     }
   ],
   "halden-field-leather-desk-mat": [
     {
       "position": 1,
-      "sha256": "d1d97cc2b0c031574d6b548a6142c74223e8875cb088dd5cd83e0d91f70a1957",
-      "content_type": "image/jpeg",
-      "download_url": "https://images.pexels.com/photos/18156191/pexels-photo-18156191.jpeg?auto=compress&cs=tinysrgb&w=1600",
-      "source_url": "https://www.pexels.com/photo/18156191/",
-      "licence": "Pexels License",
-      "credit": "click-jeth",
+      "sha256": "a26f79060ce04c56b790d27e76ba2592305151b0657afea6a4a7afe8fe4cc25f",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/halden-field-leather-desk-mat-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
       "alt": "Halden Field Leather Desk Mat"
+    }
+  ],
+  "halden-k4-full-size-low-profile-keyboard": [
+    {
+      "position": 1,
+      "sha256": "7e0a1557811e9b7b1f94de12a1633f2c4ff50c7732af35fdde510f8400155ac3",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/halden-k4-full-size-low-profile-keyboard-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Halden K4 Full Size Low Profile Keyboard"
+    }
+  ],
+  "halden-quill-low-profile-wireless-keyboard": [
+    {
+      "position": 1,
+      "sha256": "22c3346832ba92e964f1c68052e3df72af94fe6f5b7c6af14a30ec15e505923e",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/halden-quill-low-profile-wireless-keyboard-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Halden Quill Low Profile Wireless Keyboard"
+    },
+    {
+      "position": 2,
+      "sha256": "4bf60d8a93530f08c0b7328edbb1fe0b70266a289ceadf86fb455bc550a462f8",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/halden-quill-low-profile-wireless-keyboard-2.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Halden Quill Low Profile Wireless Keyboard, side view"
+    },
+    {
+      "position": 3,
+      "sha256": "d76fc82e5bbbb45466f2703c9894b90439b74c9a2ddbf82f7b9b1af2398fa2a9",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/halden-quill-low-profile-wireless-keyboard-3.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Halden Quill Low Profile Wireless Keyboard, in use on a desk"
     }
   ],
   "halden-rest-memory-foam-wrist-rest": [
     {
       "position": 1,
-      "sha256": "07c2c02b3d8307712b2fd4eb2b050dbbf81f57074a40e22fb21c633571beab2f",
-      "content_type": "image/jpeg",
-      "download_url": "https://images.pexels.com/photos/17479949/pexels-photo-17479949.jpeg?auto=compress&cs=tinysrgb&w=1600",
-      "source_url": "https://www.pexels.com/photo/17479949/",
-      "licence": "Pexels License",
-      "credit": "huy-phan",
+      "sha256": "f0f3e0363f2df779e3406ef65e238b85feb0fda9b4cb5c11197e260fec864021",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/halden-rest-memory-foam-wrist-rest-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
       "alt": "Halden Rest Memory Foam Wrist Rest"
     }
   ],
-  "tessel-ls1-aluminium-laptop-stand": [
+  "halden-s1-split-ergonomic-keyboard": [
     {
       "position": 1,
-      "sha256": "0ff5ab24a9eff3cc49cbf0784511385b470a5d1476123512e76e7590bffa67a0",
-      "content_type": "image/jpeg",
-      "download_url": "https://images.pexels.com/photos/34502055/pexels-photo-34502055.jpeg?auto=compress&cs=tinysrgb&w=1600",
-      "source_url": "https://www.pexels.com/photo/34502055/",
-      "licence": "Pexels License",
-      "credit": "Karina Finger",
-      "alt": "Tessel LS1 Aluminium Laptop Stand"
+      "sha256": "ae7f05029876f71c933efac0eba7198fc145128400e1f7d4d27e26d7bd4e6e06",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/halden-s1-split-ergonomic-keyboard-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Halden S1 Split Ergonomic Keyboard"
     }
   ],
-  "tessel-vs1-vertical-laptop-stand": [
+  "kelda-ap6-ceiling-access-point": [
     {
       "position": 1,
-      "sha256": "53c4b644b4bca6fc10b570d4f737f8bde59c66ebe1f074ad55fcc4379fe92129",
-      "content_type": "image/jpeg",
-      "download_url": "https://images.pexels.com/photos/8316281/pexels-photo-8316281.jpeg?auto=compress&cs=tinysrgb&w=1600",
-      "source_url": "https://www.pexels.com/photo/8316281/",
-      "licence": "Pexels License",
-      "credit": "Riekus",
-      "alt": "Tessel VS1 Vertical Laptop Stand"
+      "sha256": "72f30132200d6253222f8a97bd19e5e793236acecff91e928c34c584ad6d3748",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/kelda-ap6-ceiling-access-point-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Kelda AP6 Ceiling Access Point"
     }
   ],
-  "tessel-dr1-standing-desk-converter": [
+  "kelda-m6-mesh-add-on-point": [
     {
       "position": 1,
-      "sha256": "665c7c6b9e9a0c7cf84df899def9440552da268929f7580b3d3f2210a8906b7a",
-      "content_type": "image/jpeg",
-      "download_url": "https://images.unsplash.com/photo-1641247470229-ee9868ea42ad?w=1600&q=80&fm=jpg",
-      "source_url": "https://unsplash.com/photos/hzb5xjTbkfQ",
-      "licence": "Unsplash License",
-      "credit": "Workperch",
-      "alt": "Tessel DR1 Standing Desk Converter"
+      "sha256": "e8d4872f4a6d355280a95f0f8ac1eef31694b3e814c2b49c5ba200fd21d23eed",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/kelda-m6-mesh-add-on-point-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Kelda M6 Mesh Add-on Point"
     }
   ],
-  "corda-d12-usb-c-docking-station": [
+  "kelda-m6-mesh-wi-fi-3-pack": [
     {
       "position": 1,
-      "sha256": "b55c36afa2f5a09de87a50ef6955b4752561cda8dc5191936160272a733616f2",
-      "content_type": "image/jpeg",
-      "download_url": "https://images.pexels.com/photos/20076003/pexels-photo-20076003.jpeg?auto=compress&cs=tinysrgb&w=1600",
-      "source_url": "https://www.pexels.com/photo/20076003/",
-      "licence": "Pexels License",
-      "credit": "Stitch",
-      "alt": "Corda D12 USB-C Docking Station"
+      "sha256": "2b444f0967daf20f2f1b78d08d8f0fea5631fb99eb3a74c1cf6696ff753a1855",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/kelda-m6-mesh-wi-fi-3-pack-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Kelda M6 Mesh Wi-Fi 3-Pack"
+    }
+  ],
+  "kelda-m7-mesh-wi-fi-7-3-pack": [
+    {
+      "position": 1,
+      "sha256": "b9f97e06bcf6dda921b21986bc1f34e77d7f7215de9e864caad8f8946e89f6a4",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/kelda-m7-mesh-wi-fi-7-3-pack-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Kelda M7 Mesh Wi-Fi 7 3-Pack"
+    }
+  ],
+  "kelda-pl2-powerline-adapter-kit": [
+    {
+      "position": 1,
+      "sha256": "7734e5ca97224ee82f6daff9fba95797224f06a266c50737d9fb31597be7583a",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/kelda-pl2-powerline-adapter-kit-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Kelda PL2 Powerline Adapter Kit"
+    }
+  ],
+  "kelda-r5-wi-fi-6-router": [
+    {
+      "position": 1,
+      "sha256": "9d84b36bfa77195ebcb65e2ab3893ac651f9dcd6f87b95fc4f00ba3a360efd3d",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/kelda-r5-wi-fi-6-router-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Kelda R5 Wi-Fi 6 Router"
+    }
+  ],
+  "kelda-r7-wi-fi-7-router": [
+    {
+      "position": 1,
+      "sha256": "fc8f7745d688d84fd7145466979f35c457ebefb2e27fd75607037d80eeb04501",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/kelda-r7-wi-fi-7-router-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Kelda R7 Wi-Fi 7 Router"
+    }
+  ],
+  "kelda-x1-wi-fi-range-extender": [
+    {
+      "position": 1,
+      "sha256": "ab982ca63ccdb95318e94ccbdb86bc544264d3f64dffc1b16af816c462a377cc",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/kelda-x1-wi-fi-range-extender-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Kelda X1 Wi-Fi Range Extender"
+    }
+  ],
+  "kestrel-arcus-silent-wireless-mouse": [
+    {
+      "position": 1,
+      "sha256": "ebc7ac0c6530da9a3e52e40a6cecf544952d50ddbd3a53010b05b0502740bbd9",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/kestrel-arcus-silent-wireless-mouse-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Kestrel Arcus Silent Wireless Mouse"
+    }
+  ],
+  "kestrel-glide-compact-travel-mouse": [
+    {
+      "position": 1,
+      "sha256": "501d3d45734e61d7ff237deb00112f924c7f95a7f9fbb583a0aa80c2fb7441ac",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/kestrel-glide-compact-travel-mouse-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Kestrel Glide Compact Travel Mouse"
+    }
+  ],
+  "kestrel-p5-precision-wireless-mouse": [
+    {
+      "position": 1,
+      "sha256": "fa1c7abbe6f8925416f8e486ecb7e20b111b1e5c46b7e0f514e988102773ccb1",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/kestrel-p5-precision-wireless-mouse-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Kestrel P5 Precision Wireless Mouse"
     },
     {
       "position": 2,
-      "sha256": "b77f3b369aa1aec1533e0e75df22d9d8e3e00b8c26095b3807c6da7cb72d62cb",
-      "content_type": "image/jpeg",
-      "download_url": "https://images.pexels.com/photos/4195408/pexels-photo-4195408.jpeg?auto=compress&cs=tinysrgb&w=1600",
-      "source_url": "https://www.pexels.com/photo/4195408/",
-      "licence": "Pexels License",
-      "credit": "Karola G",
-      "alt": "Corda D12 USB-C Docking Station, side view"
+      "sha256": "f4d2dbaba1b0688f3326108545ca6c6a2637730a17a3e7d5be6a02424a6693b5",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/kestrel-p5-precision-wireless-mouse-2.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Kestrel P5 Precision Wireless Mouse, side view"
     },
     {
       "position": 3,
-      "sha256": "1212d6dca581bfe9cb7338c40b7f52c3e414ad673e61a85f9fad7698d75973b0",
-      "content_type": "image/jpeg",
-      "download_url": "https://images.pexels.com/photos/7742582/pexels-photo-7742582.jpeg?auto=compress&cs=tinysrgb&w=1600",
-      "source_url": "https://www.pexels.com/photo/7742582/",
-      "licence": "Pexels License",
-      "credit": "Rann Vijay",
-      "alt": "Corda D12 USB-C Docking Station, in use"
+      "sha256": "2db6f9694f5f29f72adfde957d1ec23058fec7e91b8250708494ca705450903a",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/kestrel-p5-precision-wireless-mouse-3.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Kestrel P5 Precision Wireless Mouse, in use on a desk"
     }
   ],
-  "corda-h7-7-port-usb-hub": [
+  "kestrel-tb2-wireless-trackball": [
     {
       "position": 1,
-      "sha256": "834f0b8a591a99f59527eef2e5aea103b6a1fef3c28a07c70adb9d1f771753d1",
-      "content_type": "image/jpeg",
-      "download_url": "https://images.unsplash.com/photo-1760376789487-994070337c76?w=1600&q=80&fm=jpg",
-      "source_url": "https://unsplash.com/photos/XxvKhAUs2PA",
-      "licence": "Unsplash License",
-      "credit": "Barry A",
-      "alt": "Corda H7 7-Port USB Hub"
+      "sha256": "dbb666ce60ca9d8b279662f0844d1a5c1422b01bab6a9d6a597e5103f7315f6f",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/kestrel-tb2-wireless-trackball-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Kestrel TB2 Wireless Trackball"
     }
   ],
-  "corda-c2-usb-c-cable-2m": [
+  "kestrel-v3-vertical-ergonomic-mouse": [
     {
       "position": 1,
-      "sha256": "96de2ac68d98dfda45d82bab08925831b1dc5fa4d41f63d060cdedea7d261c5e",
-      "content_type": "image/jpeg",
-      "download_url": "https://images.unsplash.com/photo-1595756630452-736bc8ef3693?w=1600&q=80&fm=jpg",
-      "source_url": "https://unsplash.com/photos/RWxeE7wu1T8",
-      "licence": "Unsplash License",
-      "credit": "Mika Baumeister",
-      "alt": "Corda C2 USB-C Cable 2m"
+      "sha256": "27ba0ef225a92e732704095ac1c1724c60e4c34eff2cb796f6da9fa9c3298fd2",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/kestrel-v3-vertical-ergonomic-mouse-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Kestrel V3 Vertical Ergonomic Mouse"
     }
   ],
-  "corda-hd2-hdmi-2-1-cable-2m": [
+  "lumi-arc-led-desk-lamp": [
     {
       "position": 1,
-      "sha256": "5859724e039364f687e431dc57347fa59d82fcc6c145f7802670af521b1e297e",
-      "content_type": "image/jpeg",
-      "download_url": "https://images.pexels.com/photos/12997230/pexels-photo-12997230.jpeg?auto=compress&cs=tinysrgb&w=1600",
-      "source_url": "https://www.pexels.com/photo/12997230/",
-      "licence": "Pexels License",
-      "credit": "Srattha Nualsate",
-      "alt": "Corda HD2 HDMI 2.1 Cable 2m"
+      "sha256": "16b4264a6e754a23971b20761954b832a2aad3dad76aebcecd853971523bd358",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/lumi-arc-led-desk-lamp-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Lumi Arc LED Desk Lamp"
     }
   ],
-  "corda-dp2-displayport-cable-2m": [
+  "lumi-beam-monitor-light-bar": [
     {
       "position": 1,
-      "sha256": "d7e44a8c16e3a087e0095bfaabc63feeccec594a12d1f3acac35cd340a58ce43",
-      "content_type": "image/jpeg",
-      "download_url": "https://images.unsplash.com/photo-1760377821967-8bb2f250e041?w=1600&q=80&fm=jpg",
-      "source_url": "https://unsplash.com/photos/9ebgTVUbTho",
-      "licence": "Unsplash License",
-      "credit": "Barry A",
-      "alt": "Corda DP2 DisplayPort Cable 2m"
+      "sha256": "a2815598bb2cbc3907cca0de99b587bcc20457159e5f7f8ca4b7d4442aa2e75b",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/lumi-beam-monitor-light-bar-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Lumi Beam Monitor Light Bar"
+    },
+    {
+      "position": 2,
+      "sha256": "a9755715e004fb664ae49f81f83daa9ae0ccd97ed6fe2eb5abc6237b0a28bbc1",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/lumi-beam-monitor-light-bar-2.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Lumi Beam Monitor Light Bar, side view"
+    },
+    {
+      "position": 3,
+      "sha256": "4baee16a5d4d2d05f0d7e0b390ae462476a3dc230fd5f389deaf83a1ef79aa19",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/lumi-beam-monitor-light-bar-3.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Lumi Beam Monitor Light Bar, in use on a desk"
     }
   ],
-  "marlow-t4-travel-usb-c-hub": [
+  "lumi-c1-1080p-webcam": [
     {
       "position": 1,
-      "sha256": "53628c8d940d71f67644835d398df23b38f845eb090f6636fa49b266e71df0f3",
-      "content_type": "image/jpeg",
-      "download_url": "https://images.pexels.com/photos/5576311/pexels-photo-5576311.jpeg?auto=compress&cs=tinysrgb&w=1600",
-      "source_url": "https://www.pexels.com/photo/5576311/",
-      "licence": "Pexels License",
-      "credit": "Ekrulila",
-      "alt": "Marlow T4 Travel USB-C Hub"
-    }
-  ],
-  "marlow-p65-65w-usb-c-charger": [
-    {
-      "position": 1,
-      "sha256": "cc6ff6eea8c6572f171e2ed81a13d1c29c8558b0a96ae71008d966623ae3f8e2",
-      "content_type": "image/jpeg",
-      "download_url": "https://images.pexels.com/photos/3921628/pexels-photo-3921628.jpeg?auto=compress&cs=tinysrgb&w=1600",
-      "source_url": "https://www.pexels.com/photo/3921628/",
-      "licence": "Pexels License",
-      "credit": "Readymade",
-      "alt": "Marlow P65 65W USB-C Charger"
-    }
-  ],
-  "marlow-e1-usb-c-ethernet-adapter": [
-    {
-      "position": 1,
-      "sha256": "e11c138f310c1ac0de6c458527c172c0a1cba27349d61148eec452ffb2f6f464",
-      "content_type": "image/jpeg",
-      "download_url": "https://images.pexels.com/photos/3921704/pexels-photo-3921704.jpeg?auto=compress&cs=tinysrgb&w=1600",
-      "source_url": "https://www.pexels.com/photo/3921704/",
-      "licence": "Pexels License",
-      "credit": "Readymade",
-      "alt": "Marlow E1 USB-C Ethernet Adapter"
+      "sha256": "f7d4b729cbba906b0bbb1348f58674356326e1ede266ec59ee696c54f5909b0b",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/lumi-c1-1080p-webcam-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Lumi C1 1080p Webcam"
     }
   ],
   "marlow-a1-usb-c-to-usb-a-adapter": [
     {
       "position": 1,
-      "sha256": "65e2bfd513d15729a6aecff50445eaa590d39b5774ff6cb674e1b19c9ffdebf3",
-      "content_type": "image/jpeg",
-      "download_url": "https://images.unsplash.com/photo-1711056823627-64e9089d4a82?w=1600&q=80&fm=jpg",
-      "source_url": "https://unsplash.com/photos/OJJhibC7cEM",
-      "licence": "Unsplash License",
-      "credit": "Maxence Pira",
+      "sha256": "017dd63f4c072714e9262b6fd7c6e9a4a0bfeb9f4b1e2a5a675ee8906e80bd80",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/marlow-a1-usb-c-to-usb-a-adapter-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
       "alt": "Marlow A1 USB-C to USB-A Adapter"
+    }
+  ],
+  "marlow-bar-1-monitor-soundbar": [
+    {
+      "position": 1,
+      "sha256": "c1cffd4d36aa0478038205558869dcad5103ce937d443cd5b584963e47e58219",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/marlow-bar-1-monitor-soundbar-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Marlow Bar 1 Monitor Soundbar"
+    }
+  ],
+  "marlow-ds1-document-scanner": [
+    {
+      "position": 1,
+      "sha256": "9a89b2769e0d6397009f1fd425eec3522e83c0389aefea88b9005517affb2e61",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/marlow-ds1-document-scanner-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Marlow DS1 Document Scanner"
+    }
+  ],
+  "marlow-e1-usb-c-ethernet-adapter": [
+    {
+      "position": 1,
+      "sha256": "0312507a5d7f0d2a8750463a26d1a57e544c3ebb75229dd6751974e042504349",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/marlow-e1-usb-c-ethernet-adapter-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Marlow E1 USB-C Ethernet Adapter"
+    }
+  ],
+  "marlow-h2-mono-usb-headset": [
+    {
+      "position": 1,
+      "sha256": "74812e9850a40df9f0f855318642b0068557b3cea46bb4afa292e79d9ede1916",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/marlow-h2-mono-usb-headset-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Marlow H2 Mono USB Headset"
+    }
+  ],
+  "marlow-h2-usb-office-headset": [
+    {
+      "position": 1,
+      "sha256": "045adbc705a14087764931f09671ff2638812d40c34d66c5a5bc0fdec118b865",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/marlow-h2-usb-office-headset-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Marlow H2 USB Office Headset"
+    }
+  ],
+  "marlow-l1-left-handed-ergonomic-mouse": [
+    {
+      "position": 1,
+      "sha256": "2c90855c5afd8c2dead39026dffaf16d402755d1d8aa8d67565efd6555376a9e",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/marlow-l1-left-handed-ergonomic-mouse-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Marlow L1 Left Handed Ergonomic Mouse"
+    }
+  ],
+  "marlow-lp1-label-printer": [
+    {
+      "position": 1,
+      "sha256": "82ecbe4fed94f918ae6481d0285063e3bc13d4194551368bfdf256dbf043fe5b",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/marlow-lp1-label-printer-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Marlow LP1 Label Printer"
+    }
+  ],
+  "marlow-m2-quiet-click-mouse": [
+    {
+      "position": 1,
+      "sha256": "dd79f84b43bc828eefe82a7f68ed246b782dcc91b4cbbc981a32c66c155a31f7",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/marlow-m2-quiet-click-mouse-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Marlow M2 Quiet Click Mouse"
+    }
+  ],
+  "marlow-mic-1-usb-condenser-microphone": [
+    {
+      "position": 1,
+      "sha256": "8bb385b888bf195be42a81e9cc20e63434ae93786e94bbd0d320731b9c80dcce",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/marlow-mic-1-usb-condenser-microphone-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Marlow Mic 1 USB Condenser Microphone"
+    }
+  ],
+  "marlow-np1-wireless-numeric-keypad": [
+    {
+      "position": 1,
+      "sha256": "399fa3aae01699a38918422e7dd3d8bfae27d5d7cb5069aa633d0a9672bfe7c9",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/marlow-np1-wireless-numeric-keypad-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Marlow NP1 Wireless Numeric Keypad"
+    }
+  ],
+  "marlow-p65-65w-usb-c-charger": [
+    {
+      "position": 1,
+      "sha256": "d2d0a29d9892a8e2fc84333fd3845d4b4320b8c44df8a8bfa2844e88ced71bc8",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/marlow-p65-65w-usb-c-charger-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Marlow P65 65W USB-C Charger"
+    }
+  ],
+  "marlow-pad-1-wireless-glass-trackpad": [
+    {
+      "position": 1,
+      "sha256": "3e03d28209fd3e65575d40af16502ef7764f79ec393d45c43347f0e5cb99d9b3",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/marlow-pad-1-wireless-glass-trackpad-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Marlow Pad 1 Wireless Glass Trackpad"
+    }
+  ],
+  "marlow-ps1-portable-scanner": [
+    {
+      "position": 1,
+      "sha256": "a2497cbc03bc6736205b375cb86243ecd9f57957e4a0d19b2ff685851ff30cd0",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/marlow-ps1-portable-scanner-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Marlow PS1 Portable Scanner"
+    }
+  ],
+  "marlow-qt87-quiet-tenkeyless-keyboard": [
+    {
+      "position": 1,
+      "sha256": "650c75e3582565b66447fae99985ad9e7ad400a105503d87d60e4fd4dd1d3375",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/marlow-qt87-quiet-tenkeyless-keyboard-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Marlow QT87 Quiet Tenkeyless Keyboard"
+    }
+  ],
+  "marlow-slim-2-wireless-keyboard": [
+    {
+      "position": 1,
+      "sha256": "9b17293ee49d5adfe4b6b7b39e2b98cc884e4a9fff5159b3b645c30622435c66",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/marlow-slim-2-wireless-keyboard-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Marlow Slim 2 Wireless Keyboard"
+    }
+  ],
+  "marlow-t4-travel-usb-c-hub": [
+    {
+      "position": 1,
+      "sha256": "93fdb83d56cc519b250751c66a6d93f14c1f34f1b82ba807f9839232a72e0d12",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/marlow-t4-travel-usb-c-hub-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Marlow T4 Travel USB-C Hub"
+    }
+  ],
+  "marlow-w1-wired-office-mouse": [
+    {
+      "position": 1,
+      "sha256": "93a2f6188e00ab5d49424d6e2139a6bb99ce530926b8956ce94342c531243491",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/marlow-w1-wired-office-mouse-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Marlow W1 Wired Office Mouse"
+    }
+  ],
+  "orrin-c1-usb-conference-speakerphone": [
+    {
+      "position": 1,
+      "sha256": "13e6d04f56db3e9c6922f22db1600581f8dd5670a553af9c4844032ea22dabb1",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/orrin-c1-usb-conference-speakerphone-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Orrin C1 USB Conference Speakerphone"
+    }
+  ],
+  "orrin-e2-wireless-earbuds": [
+    {
+      "position": 1,
+      "sha256": "e9a587e4defea6939726f117dd325cc5cbddb9639b7c0424a4c13ea163151112",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/orrin-e2-wireless-earbuds-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Orrin E2 Wireless Earbuds"
+    }
+  ],
+  "orrin-h1-wireless-headset": [
+    {
+      "position": 1,
+      "sha256": "10864e8de72af11bbe1bf7ac5fb0fff8deba9a04d9016a6a414c6fbca899a55f",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/orrin-h1-wireless-headset-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Orrin H1 Wireless Headset"
+    },
+    {
+      "position": 2,
+      "sha256": "1d7b9e36d0964beb416db46754cfd60fa959408acca9ad6195eab26d7ca3a5a0",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/orrin-h1-wireless-headset-2.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Orrin H1 Wireless Headset, side view"
+    },
+    {
+      "position": 3,
+      "sha256": "b6e4ff415ec60b56c19bada88da2b16b8d958a4f565f6fc9240cc0c2b46d0084",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/orrin-h1-wireless-headset-3.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Orrin H1 Wireless Headset, in use on a desk"
+    }
+  ],
+  "orrin-h3-noise-cancelling-headphones": [
+    {
+      "position": 1,
+      "sha256": "7b409452e315de60f94b8c64e9199ee48afc2f9227851a5edafc46aef24d81bc",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/orrin-h3-noise-cancelling-headphones-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Orrin H3 Noise Cancelling Headphones"
+    },
+    {
+      "position": 2,
+      "sha256": "e5df932e38ecc245be11d31878822e5b05acca9a46fec92ce9708ba4f1007291",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/orrin-h3-noise-cancelling-headphones-2.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Orrin H3 Noise Cancelling Headphones, side view"
+    },
+    {
+      "position": 3,
+      "sha256": "2d309a9ebcd432b9cab75a46e5cb5667eadcbacf4d0e17fdedcf1565d28f6eac",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/orrin-h3-noise-cancelling-headphones-3.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Orrin H3 Noise Cancelling Headphones, in use on a desk"
+    }
+  ],
+  "orrin-s2-desktop-speakers": [
+    {
+      "position": 1,
+      "sha256": "716b4758834924aa2d4ad72afb6c3e29a74c9dc34f494236717bba99d6081a87",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/orrin-s2-desktop-speakers-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Orrin S2 Desktop Speakers"
+    }
+  ],
+  "solvig-eb1-wired-earbuds": [
+    {
+      "position": 1,
+      "sha256": "1a452a602be661d7ba9d4506666e477fec4324e7de40b58134a8ae2e6efd097a",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/solvig-eb1-wired-earbuds-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Solvig EB1 Wired Earbuds"
+    }
+  ],
+  "solvig-nc7-noise-cancelling-headphones": [
+    {
+      "position": 1,
+      "sha256": "820f40ebdf836552223defaaee2940d04048cfc6939f892150a41c3d18a7411d",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/solvig-nc7-noise-cancelling-headphones-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Solvig NC7 Noise Cancelling Headphones"
+    }
+  ],
+  "solvig-st2-wireless-desktop-speaker": [
+    {
+      "position": 1,
+      "sha256": "4e1843f939c9510b9e68d449a0aa0c1a5e2f3fbdc007e714e5d02b84fd665eda",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/solvig-st2-wireless-desktop-speaker-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Solvig ST2 Wireless Desktop Speaker"
+    }
+  ],
+  "tessel-arm-1-single-monitor-arm": [
+    {
+      "position": 1,
+      "sha256": "23a0671f948b9e8f04623dab04a9ca1da2e78c3400ad80ebb3c3138e1434f382",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/tessel-arm-1-single-monitor-arm-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Tessel Arm 1 Single Monitor Arm"
+    },
+    {
+      "position": 2,
+      "sha256": "e611e0aec379ee23d23dd99767437da505566ae40aa88c260cbdf6524a426099",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/tessel-arm-1-single-monitor-arm-2.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Tessel Arm 1 Single Monitor Arm, side view"
+    },
+    {
+      "position": 3,
+      "sha256": "f16709aed63e6938e2cfeaf3baa53a83045e1a5c274fd51db05ca462e2b95146",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/tessel-arm-1-single-monitor-arm-3.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Tessel Arm 1 Single Monitor Arm, in use on a desk"
+    }
+  ],
+  "tessel-arm-2-dual-monitor-arm": [
+    {
+      "position": 1,
+      "sha256": "25a95d22c8f28c8c4df1910d775db33499995ddae29334004705a03afb500d28",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/tessel-arm-2-dual-monitor-arm-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Tessel Arm 2 Dual Monitor Arm"
+    }
+  ],
+  "tessel-arm-hd-heavy-duty-monitor-arm": [
+    {
+      "position": 1,
+      "sha256": "639e090236cec86b315446cf8bcf616223707aa99411fa223edc4d8320cea284",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/tessel-arm-hd-heavy-duty-monitor-arm-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Tessel Arm HD Heavy Duty Monitor Arm"
+    }
+  ],
+  "tessel-dr1-standing-desk-converter": [
+    {
+      "position": 1,
+      "sha256": "b2e3145829a2122cae44adaac2c5bc73b1a1044169d9a497a9ce4e86cad2eb66",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/tessel-dr1-standing-desk-converter-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Tessel DR1 Standing Desk Converter"
+    }
+  ],
+  "tessel-fold-travel-bluetooth-keyboard": [
+    {
+      "position": 1,
+      "sha256": "f29c2d30bd641b36bca98dba4a7405e1f1185a8fd2b73acc6e24ed4072ec08fd",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/tessel-fold-travel-bluetooth-keyboard-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Tessel Fold Travel Bluetooth Keyboard"
+    }
+  ],
+  "tessel-ls1-aluminium-laptop-stand": [
+    {
+      "position": 1,
+      "sha256": "7bac35a3f8c8553a9b44b5bfdb908200ed6ee12a25f1b59ae12dcc0f6272cd40",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/tessel-ls1-aluminium-laptop-stand-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Tessel LS1 Aluminium Laptop Stand"
+    }
+  ],
+  "tessel-t100-full-size-mechanical-keyboard": [
+    {
+      "position": 1,
+      "sha256": "951d996a699f6a9cb85ef8b145fc100d24ae3d57ee53df04c0304f27e9e1946c",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/tessel-t100-full-size-mechanical-keyboard-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Tessel T100 Full Size Mechanical Keyboard"
+    }
+  ],
+  "tessel-t75-mechanical-keyboard": [
+    {
+      "position": 1,
+      "sha256": "e87bc765695279c2f316c5b845f7d0c39395dbea3c7488a95089d378f11bfb09",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/tessel-t75-mechanical-keyboard-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Tessel T75 Mechanical Keyboard"
+    },
+    {
+      "position": 2,
+      "sha256": "99e5eac332fbd8d57c387f5ba6f1461b31c677fa21f94233399f36aae65b61be",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/tessel-t75-mechanical-keyboard-2.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Tessel T75 Mechanical Keyboard, side view"
+    },
+    {
+      "position": 3,
+      "sha256": "e17a81ea811ba40157dd143b37e935a208b1001e860b2b648a25916030e88df6",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/tessel-t75-mechanical-keyboard-3.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Tessel T75 Mechanical Keyboard, in use on a desk"
+    }
+  ],
+  "tessel-vs1-vertical-laptop-stand": [
+    {
+      "position": 1,
+      "sha256": "ab79adcc0413e47efd3bc3f8fa95adc71f5528372dbba6002eeffdcae7145f62",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/tessel-vs1-vertical-laptop-stand-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Tessel VS1 Vertical Laptop Stand"
+    }
+  ],
+  "varden-flip-14-convertible-laptop": [
+    {
+      "position": 1,
+      "sha256": "108194d25ebf72ca6becd7bbac49208dd3db5af5b78e9bb909c0cac25215df9a",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/varden-flip-14-convertible-laptop-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Varden Flip 14 Convertible Laptop"
+    }
+  ],
+  "varden-go-12-laptop": [
+    {
+      "position": 1,
+      "sha256": "ef5db5c8d1c47648a35ea98f00d526cb22211c7c1b14ce0704648453eaebf2bd",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/varden-go-12-laptop-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Varden Go 12 Laptop"
+    }
+  ],
+  "varden-pro-14-laptop": [
+    {
+      "position": 1,
+      "sha256": "865bf25aa6aefa86802d9cfd7f27842225087c481575bd1478fb62e7bc380d7d",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/varden-pro-14-laptop-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Varden Pro 14 Laptop"
+    }
+  ],
+  "varden-pro-16-laptop": [
+    {
+      "position": 1,
+      "sha256": "6f2f5263e6f9add572f1275d4b5da7cfb124bd795d1a2a3d872bb6f5c8e2259b",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/varden-pro-16-laptop-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Varden Pro 16 Laptop"
+    }
+  ],
+  "varden-slate-13-laptop": [
+    {
+      "position": 1,
+      "sha256": "248db00ca8060d597ecc0e6f6f92636f811006bd75dccbb62993fde0d13cbe78",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/varden-slate-13-laptop-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Varden Slate 13 Laptop"
+    }
+  ],
+  "varden-slate-15-laptop": [
+    {
+      "position": 1,
+      "sha256": "b17a8f1bd72fdb9830d29253780acd005a20ee76aa33f182fdd980ccf9552b97",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/varden-slate-15-laptop-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Varden Slate 15 Laptop"
+    }
+  ],
+  "varden-studio-27-5k-display": [
+    {
+      "position": 1,
+      "sha256": "ddc6b35f509b03a7d0f295d65f467f404fa4586bdc35839b6fc7429737f425bb",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/varden-studio-27-5k-display-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Varden Studio 27 5K Display"
+    }
+  ],
+  "varden-studio-wireless-keyboard": [
+    {
+      "position": 1,
+      "sha256": "0c87a28dc19e3b2270a6b6d96956413fc0020294dc409f9f88f5035f27a1e8f8",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/varden-studio-wireless-keyboard-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Varden Studio Wireless Keyboard"
+    }
+  ],
+  "varden-studio-wireless-mouse": [
+    {
+      "position": 1,
+      "sha256": "e75c719d18aa5be897c780ba1d2dbcbeae3874e7358198d392800288a084c5fc",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/varden-studio-wireless-mouse-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Varden Studio Wireless Mouse"
+    }
+  ],
+  "wolden-l1-black-toner-cartridge": [
+    {
+      "position": 1,
+      "sha256": "dd3c109c932f4f32286edf23b7c8def7221766c1d8f2fdc94eb037562b9d6f6d",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/wolden-l1-black-toner-cartridge-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Wolden L1 Black Toner Cartridge"
+    }
+  ],
+  "wolden-l1-mono-laser-printer": [
+    {
+      "position": 1,
+      "sha256": "2fa9225ac08e6dde6717d9112ee289de7edbbefa911b511845d8b41df0819129",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/wolden-l1-mono-laser-printer-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Wolden L1 Mono Laser Printer"
+    }
+  ],
+  "wolden-l4-colour-laser-all-in-one-printer": [
+    {
+      "position": 1,
+      "sha256": "09f83bf19c11fa6194176c5baec8c567cd8208d7b5ee8b947fc4b0ed4df5fd3f",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/wolden-l4-colour-laser-all-in-one-printer-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Wolden L4 Colour Laser All-in-One Printer"
+    }
+  ],
+  "wolden-l8-office-colour-laser-printer": [
+    {
+      "position": 1,
+      "sha256": "21ab89173212b3b28dd3ccb46aa6083d942050e466687ae1a0314342e8b30b78",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/wolden-l8-office-colour-laser-printer-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Wolden L8 Office Colour Laser Printer"
+    }
+  ],
+  "wolden-p2-black-ink-cartridge": [
+    {
+      "position": 1,
+      "sha256": "49bd0171b9d8952992a95005407dcc96c359c1bfd27a0c9b49e25cbdce560519",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/wolden-p2-black-ink-cartridge-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Wolden P2 Black Ink Cartridge"
+    }
+  ],
+  "wolden-p2-colour-ink-cartridge": [
+    {
+      "position": 1,
+      "sha256": "6f9914959aae0faae1d9d1c05de5312a15fab12676a7455690b54e235e620e59",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/wolden-p2-colour-ink-cartridge-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Wolden P2 Colour Ink Cartridge"
+    }
+  ],
+  "wolden-p2-inkjet-all-in-one-printer": [
+    {
+      "position": 1,
+      "sha256": "6f77d1c9d35485a33238ed6d90f550da7bca734e51c55f7a45dfdba922a43f9f",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/wolden-p2-inkjet-all-in-one-printer-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Wolden P2 Inkjet All-in-One Printer"
+    }
+  ],
+  "wolden-p3-colour-ink-bottle-set": [
+    {
+      "position": 1,
+      "sha256": "15177dd8ede39e22505028cdf7802dcf6b28d0bc1cd46d0a25d8e1ac9079d8ba",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/wolden-p3-colour-ink-bottle-set-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Wolden P3 Colour Ink Bottle Set"
+    }
+  ],
+  "wolden-p3-ink-tank-all-in-one-printer": [
+    {
+      "position": 1,
+      "sha256": "b0d140fc8b139f6ae06b00f5e141e81db217e6f06fcbf3c62a049eab8fd60fd2",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/wolden-p3-ink-tank-all-in-one-printer-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Wolden P3 Ink Tank All-in-One Printer"
+    }
+  ],
+  "wrenley-lift-140-electric-standing-desk": [
+    {
+      "position": 1,
+      "sha256": "289fe0bec54b264498bd76d7e04f8c7307c70f406d8add1c0accb7518d2a513c",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/wrenley-lift-140-electric-standing-desk-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Wrenley Lift 140 Electric Standing Desk"
+    }
+  ],
+  "wrenley-riser-monitor-stand": [
+    {
+      "position": 1,
+      "sha256": "02147958a3d3ad7b158eb0b47d61ec00b17766a2028738c58f482c12a6ad15b5",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/wrenley-riser-monitor-stand-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Wrenley Riser Monitor Stand"
+    }
+  ],
+  "wrenley-rocker-adjustable-footrest": [
+    {
+      "position": 1,
+      "sha256": "3258198c68ed64ac5399ddc08df3dce4bd37425be40682ab0e4d198a42642339",
+      "content_type": "image/webp",
+      "path": "assets/product-photos/wrenley-rocker-adjustable-footrest-1.webp",
+      "licence": "Generated for CommerceLab",
+      "credit": "OpenAI image model via Codex",
+      "alt": "Wrenley Rocker Adjustable Footrest"
     }
   ]
 }

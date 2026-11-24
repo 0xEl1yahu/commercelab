@@ -28,8 +28,6 @@ const AUTH_ENV = {
 
 const REPO_ROOT = path.resolve(__dirname, "..");
 
-const FETCH_IMAGES = "uv run python -m scripts.fetch_images";
-
 export default defineConfig({
   testDir: "./e2e",
   workers: 1,
@@ -62,7 +60,7 @@ export default defineConfig({
   webServer: [
     {
       name: "backend",
-      command: `${FETCH_IMAGES} && uv run python -m scripts.reset_db && DATABASE_URL=${API_DATABASE_URL} uv run uvicorn commercelab.main:app --port ${API_PORT} --timeout-graceful-shutdown 3`,
+      command: `uv run python -m scripts.reset_db && DATABASE_URL=${API_DATABASE_URL} uv run uvicorn commercelab.main:app --port ${API_PORT} --timeout-graceful-shutdown 3`,
       cwd: REPO_ROOT,
       env: {
         DATABASE_URL,

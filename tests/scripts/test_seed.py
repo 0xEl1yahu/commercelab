@@ -477,9 +477,8 @@ def test_real_image_bytes_keep_the_manifest_key(conn, monkeypatch):
     sha = hashlib.sha256(blob).hexdigest()
     slug = catalogue_data.PRODUCTS[0][1]
     entry = image_manifest.ManifestImage(
-        position=1, sha256=sha, content_type="image/jpeg", download_url="https://x/y.jpg",
-        source_url="https://x/y", licence="Unsplash License", credit="A. Photographer",
-        alt="alt text")
+        position=1, sha256=sha, content_type="image/webp", path="assets/product-photos/x.webp",
+        licence="Generated for CommerceLab", credit="A. Photographer", alt="alt text")
     monkeypatch.setattr(image_manifest, "load_manifest", lambda: {slug: [entry]})
     seed.write(conn, *seed.generate(42, END_DATE), image_bytes=lambda key: blob)
     assert conn.execute("SELECT sha256, data FROM images").fetchall() == [(sha, blob)]
@@ -490,9 +489,9 @@ def test_placeholder_keys_for_a_shared_photo(conn, monkeypatch):
     """Two products sharing one photo store it once, under the sha256 of its placeholder bytes."""
     def entry(sha, position=1):
         return image_manifest.ManifestImage(
-            position=position, sha256=sha, content_type="image/jpeg",
-            download_url="https://x/y.jpg", source_url="https://x/y",
-            licence="Unsplash License", credit="A. Photographer", alt=f"alt {sha[:4]}")
+            position=position, sha256=sha, content_type="image/webp",
+            path="assets/product-photos/x.webp",
+            licence="Generated for CommerceLab", credit="A. Photographer", alt=f"alt {sha[:4]}")
 
     shared, other = "a" * 64, "b" * 64
     slugs = [p[1] for p in catalogue_data.PRODUCTS[:2]]
