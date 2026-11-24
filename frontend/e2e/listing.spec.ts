@@ -83,7 +83,8 @@ test("a filter change goes back to page 1", async ({ page }) => {
 });
 
 test("in stock only hides the sold-out keyboard", async ({ page }) => {
-  await page.goto("/c/keyboards?sort=name");
+  // By name the sold-out Slim 2 is ninth of twelve, so on page 2.
+  await page.goto("/c/keyboards?sort=name&page=2");
   await expect(page.getByRole("link", { name: new RegExp(SOLD_OUT_KEYBOARD) })).toBeVisible();
   await expect(page.getByText("Out of stock")).toHaveCount(1);
 
@@ -123,7 +124,8 @@ test("sorting by price low to high orders the tiles", async ({ page }) => {
 
 test("the price popover filters by a range and shows it as a pill", async ({ page }) => {
   await page.goto("/c/keyboards");
-  const all = await tilePrices(page);
+  const total = async () => Number(((await count(page).textContent()) ?? "").replace(/\D/g, ""));
+  const allTotal = await total();
 
   await page.getByRole("button", { name: "Price" }).click();
   await expect(page.getByRole("dialog", { name: "Price range" })).toBeVisible();
@@ -155,7 +157,7 @@ test("the price popover filters by a range and shows it as a pill", async ({ pag
   await expect(page.getByRole("link", { name: /^Remove price filter/ })).toBeVisible();
   const filtered = await tilePrices(page);
   expect(filtered.length).toBeGreaterThan(0);
-  expect(filtered.length).toBeLessThan(all.length);
+  expect(await total()).toBeLessThan(allTotal);
   for (const price of filtered) expect(price).toBeGreaterThanOrEqual(floor);
 
   await page.getByRole("link", { name: /^Remove price filter/ }).click();

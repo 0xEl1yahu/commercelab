@@ -5,7 +5,7 @@ import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import path from "node:path";
 
-import type { APIRequestContext, Page } from "@playwright/test";
+import { expect, type APIRequestContext, type Page } from "@playwright/test";
 
 import { CART_STORAGE_KEY, type CartLine } from "../lib/cart";
 import type { CollectionDetail, Order, ProductCard, ProductPage } from "../lib/types";
@@ -32,6 +32,34 @@ export const TEST_CUSTOMER = {
   cardExpiry: "08 / 30",
   cardSecurityCode: "123",
 } as const;
+
+/** The auth role's URL for the e2e database (Better Auth's tables; trusted locally). */
+function authDatabaseUrl(): string {
+  const url = new URL(DATABASE_URL);
+  url.username = "commercelab_auth";
+  return url.toString();
+}
+
+export const ADMIN = { username: "e2e_admin", password: "e2e-correct-horse-battery" } as const;
+
+/** Creates a staff account by running the real `npm run create-admin` against the e2e database. */
+export function createAdmin(username: string = ADMIN.username, password: string = ADMIN.password): void {
+  execFileSync("npm", ["run", "create-admin", "--", "--username", username], {
+    cwd: path.resolve(__dirname, ".."),
+    env: { ...process.env, DATABASE_URL: authDatabaseUrl(), ADMIN_PASSWORD: password },
+    stdio: "inherit",
+    timeout: 60_000,
+  });
+}
+
+/** Signs in through the form and waits for the dashboard. */
+export async function signIn(page: Page, username: string = ADMIN.username, password: string = ADMIN.password): Promise<void> {
+  await page.goto("/admin/sign-in");
+  await page.getByLabel("Username").fill(username);
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(/\/admin(\?.*)?$/);
+}
 
 /** The backend's own URL, for setup calls that skip the browser. */
 export function apiUrl(urlPath: string): string {

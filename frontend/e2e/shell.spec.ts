@@ -56,7 +56,7 @@ test("footer shows company details and content links", async ({ page }) => {
     await expect(footer.getByText(promise, { exact: true })).toBeVisible();
   }
   const links = footer.getByRole("link");
-  await expect(links).toHaveText(["Delivery & returns", "Contact", "Terms", "Privacy"]);
+  await expect(links).toHaveText(["Delivery & returns", "Contact", "Terms", "Privacy", "Staff sign-in"]);
   for (const [name, href] of [
     ["Delivery & returns", "/delivery-returns"],
     ["Contact", "/contact"],
