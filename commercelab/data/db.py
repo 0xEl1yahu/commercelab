@@ -43,6 +43,10 @@ POOL_OPEN_TIMEOUT_SECONDS = 5.0
 # How long a request waits for a free connection before failing.
 CONNECTION_WAIT_SECONDS = 10.0
 
+# The two least-privilege roles that roles.sql creates and db.sql grants to.
+API_ROLE = "commercelab_api"
+AUTH_ROLE = "commercelab_auth"
+
 _CONNECTION_KWARGS = {"autocommit": True}
 
 _pool: ConnectionPool | None = None

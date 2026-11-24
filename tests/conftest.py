@@ -21,6 +21,7 @@ from psycopg import conninfo
 from commercelab.data import db
 from scripts import seed
 
+ROLES_FILE = Path(__file__).resolve().parent.parent / "commercelab" / "data" / "roles.sql"
 SCHEMA_FILE = Path(__file__).resolve().parent.parent / "commercelab" / "data" / "db.sql"
 TEST_DATABASE_URL = os.environ.get(
     "TEST_DATABASE_URL", "postgresql://localhost/commercelab_test"
@@ -39,6 +40,7 @@ def database_url() -> str:
         )
     db.create_database_if_missing(TEST_DATABASE_URL)
     with psycopg.connect(TEST_DATABASE_URL, autocommit=True) as schema_conn:
+        schema_conn.execute(ROLES_FILE.read_text())  # roles are cluster-wide; created if missing
         schema_conn.execute(SCHEMA_FILE.read_text())  # db.sql has its own BEGIN/COMMIT
     return TEST_DATABASE_URL
 

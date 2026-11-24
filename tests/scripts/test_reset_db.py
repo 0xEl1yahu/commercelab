@@ -118,6 +118,19 @@ def test_e2e_database_is_created_schema_applied_then_seeded_in_order(monkeypatch
     assert recorder.seed_kwargs == {"image_bytes": reset_db.image_manifest.cached_bytes}
 
 
+def test_apply_schema_runs_roles_before_the_schema():
+    ran: list[str] = []
+
+    class Conn:
+        def execute(self, sql):
+            ran.append(sql)
+
+    reset_db.apply_schema(Conn())
+
+    assert ran == [reset_db.ROLES_FILE.read_text(), reset_db.SCHEMA_FILE.read_text()]
+    assert "CREATE ROLE" in ran[0] and "CREATE SCHEMA auth" in ran[1]
+
+
 def test_accepts_e2e_names():
     assert reset_db.allowed("commercelab")
     assert reset_db.allowed("commercelab_e2e")

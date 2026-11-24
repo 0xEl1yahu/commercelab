@@ -3,7 +3,8 @@
     uv run python -m scripts.reset_db
 
 Checks that every manifest image is cached, then creates the database if it is
-missing, applies commercelab/data/db.sql (which drops and recreates every table),
+missing, creates the roles (roles.sql), applies commercelab/data/db.sql (which drops and recreates
+every table, then grants),
 and loads seed 42 with the cached stock-photo bytes in one transaction. A missing
 image exits before the database is touched; run scripts.fetch_images first.
 
@@ -23,12 +24,22 @@ from commercelab.data import db
 from scripts import image_manifest, seed
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
+ROLES_FILE = REPO_ROOT / "commercelab" / "data" / "roles.sql"
 SCHEMA_FILE = REPO_ROOT / "commercelab" / "data" / "db.sql"
 SEED = 42
 
 
 def allowed(dbname: str) -> bool:
     return dbname == "commercelab" or dbname.endswith("_e2e")
+
+
+def apply_schema(conn) -> None:
+    """Create the roles if missing, then rebuild the schema and its grants.
+
+    Each file has its own transaction handling, so run this on an autocommit connection.
+    """
+    conn.execute(ROLES_FILE.read_text())
+    conn.execute(SCHEMA_FILE.read_text())
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -52,7 +63,7 @@ def main(argv: list[str] | None = None) -> None:
     db.create_database_if_missing(settings.database_url)
     # db.sql has its own BEGIN/COMMIT, so it runs on an autocommit connection, not inside a transaction.
     with db.connect() as conn:
-        conn.execute(SCHEMA_FILE.read_text())
+        apply_schema(conn)
 
     products, customers, data = seed.generate(SEED)
     with db.connect() as conn, conn.transaction():

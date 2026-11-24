@@ -14,7 +14,11 @@ export function createAuth(env: AuthEnv) {
     emailAndPassword: { enabled: true, disableSignUp: true },
     plugins: [
       username(),
-      jwt({ jwt: { expirationTime: "15m", issuer: env.baseUrl, audience: env.baseUrl } }),
+      jwt({
+        // Pin the signing algorithm: FastAPI verifies EdDSA only.
+        jwks: { keyPairConfig: { alg: "EdDSA" } },
+        jwt: { expirationTime: "15m", issuer: env.baseUrl, audience: env.baseUrl },
+      }),
       nextCookies(),
     ],
   });

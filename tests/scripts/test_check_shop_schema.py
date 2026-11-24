@@ -14,8 +14,15 @@ def test_complete_schema_with_empty_catalogue_passes(conn):
 def test_missing_auth_table_is_reported(conn):
     from scripts.check_shop_schema import missing_relations
 
-    conn.execute("DROP TABLE jwks")
-    assert "jwks" in missing_relations(conn)
+    conn.execute("DROP TABLE auth.jwks")
+    assert "auth.jwks" in missing_relations(conn)
+
+
+def test_auth_table_in_public_does_not_count(conn):
+    from scripts.check_shop_schema import missing_relations
+
+    conn.execute("ALTER TABLE auth.jwks SET SCHEMA public")
+    assert "auth.jwks" in missing_relations(conn)
 
 
 def test_missing_schema_requests_restore(conn, monkeypatch, capsys):
@@ -24,14 +31,12 @@ def test_missing_schema_requests_restore(conn, monkeypatch, capsys):
     conn.execute("ALTER SCHEMA public RENAME TO misplaced")
     conn.execute("CREATE SCHEMA public")
     assert check_shop_schema.missing_relations(conn) == (
-        "account",
         "categories",
         "collection_products",
         "collections",
         "customers",
         "images",
         "inventory",
-        "jwks",
         "order_addresses",
         "order_items",
         "orders",
@@ -41,10 +46,7 @@ def test_missing_schema_requests_restore(conn, monkeypatch, capsys):
         "products",
         "refunds",
         "reservations",
-        "session",
         "stock_movements",
-        "user",
-        "verification",
     )
 
     monkeypatch.setattr(check_shop_schema, "connect", lambda: nullcontext(conn))
