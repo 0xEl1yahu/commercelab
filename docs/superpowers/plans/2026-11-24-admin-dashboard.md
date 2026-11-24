@@ -23,18 +23,18 @@
 - Sign-up is disabled; accounts only via `frontend/scripts/create-admin.ts`. Passwords come from a prompt or the `ADMIN_PASSWORD` env var, never argv.
 - No customer names, emails or phones in any admin response.
 - Seed: same `(seed, end_date)` → identical rows. The default end date is yesterday (London) at 23:59, and the start is ten months earlier.
-- Next.js may connect to PostgreSQL **only** for Better Auth's tables.
+- Next.js may connect to PostgreSQL **only** for Better Auth's tables. Enforced by roles: Next.js connects as `commercelab_auth` (schema `auth` only), FastAPI as `commercelab_api` (schema `public` only, no DDL); DDL, seed and tests run as the owner.
 - Test first: watch each test fail, then pass. Commits only when the owner asks. This plan's "Commit" steps mean "stage, and commit if the owner has said to".
 - Shop copy rules (AGENTS.md): short, plain, confident; it promises only what the system does.
 - Colours via tokens only (the `no-literal-colours` lint rule applies to admin components too).
 
 ## Review Focus
 
-1. **A freshly seeded database has nothing "today".** The `today` range must render zeros and "—", never `NaN`, a 500 or a crashed chart. Covered: `test_empty_window_has_zero_figures_and_no_percentages` (Task 3), `formatChange(null)` (Task 8).
-2. **The session expires while the page is open.** A refetch or the stream gets 401, and the page must go to `/admin/sign-in`, not sit on stale figures labelled "Live". Covered: `useLiveDashboard` 401 test (Task 8), e2e `expired session redirects` (Task 9).
-3. **The LISTEN connection drops** (PostgreSQL restart, `pg_terminate_backend`). The hub must reconnect and bump the version, so open pages refetch what they missed. Covered: `test_hub_reconnects_and_bumps_after_connection_loss` (Task 5).
-4. **`reset_db` drops the `jwks` table**, so Better Auth signs with a new key the API has never seen. The verifier must refetch the JWKS on an unknown `kid`, not answer 401 forever. Covered: `test_unknown_kid_refetches_jwks_once` (Task 4).
-5. **A hand-typed URL** like `/admin?category=Monitors&range=week` must fall back to All / 30 days in the UI rather than show an error page. The API itself still 422s. Covered: `parseAdminParams` tests (Task 8).
+1. **A freshly seeded database has nothing "today".** The `today` range must render zeros and "—", never `NaN`, a 500 or a crashed chart. Covered: `test_empty_window_has_zero_figures_and_no_percentages` (Task 4), `formatChange(null)` (Task 9).
+2. **The session expires while the page is open.** A refetch or the stream gets 401, and the page must go to `/admin/sign-in`, not sit on stale figures labelled "Live". Covered: `useLiveDashboard` 401 test (Task 9), e2e `expired session redirects` (Task 10).
+3. **The LISTEN connection drops** (PostgreSQL restart, `pg_terminate_backend`). The hub must reconnect and bump the version, so open pages refetch what they missed. Covered: `test_hub_reconnects_and_bumps_after_connection_loss` (Task 6).
+4. **`reset_db` drops the `jwks` table**, so Better Auth signs with a new key the API has never seen. The verifier must refetch the JWKS on an unknown `kid`, not answer 401 forever. Covered: `test_unknown_kid_refetches_jwks_once` (Task 5).
+5. **A hand-typed URL** like `/admin?category=Monitors&range=week` must fall back to All / 30 days in the UI rather than show an error page. The API itself still 422s. Covered: `parseAdminParams` tests (Task 9).
 
 ---
 
@@ -43,6 +43,7 @@
 | Path | Responsibility |
 |---|---|
 | `commercelab/data/db.sql` | + Better Auth tables, `notify_shop_activity()` and its four triggers |
+| `commercelab/data/roles.sql` | Idempotent creation of `commercelab_api` and `commercelab_auth` |
 | `scripts/check_shop_schema.py` | + require the auth tables |
 | `scripts/seed.py` | End date, timeline, realistic patterns, addresses |
 | `scripts/reset_db.py` | `--end-date` passthrough |
@@ -84,7 +85,7 @@
 - Produces: tables `"user"` (with the username plugin's `username`, `displayUsername`), `session`, `account`, `verification`, `jwks`. The trigger function `notify_shop_activity()` sends `pg_notify('shop_activity', '')`. `createAuth(env: AuthEnv): Auth` where `AuthEnv = { databaseUrl: string; secret: string; baseUrl: string }`.
 
 - [ ] **Step 1: Install** `better-auth@1.7.28 pg@8.23.1` and dev `@types/pg@8.23.1` in `frontend/` (exact versions, `npm i -E`).
-- [ ] **Step 2: Write `createAuth(env)` in `frontend/lib/auth-config.ts`.** Use a `pg` `Pool`, `emailAndPassword: { enabled: true, disableSignUp: true }`, plugins `username()`, `jwt({ jwt: { expirationTime: "15m", issuer: env.baseUrl, audience: env.baseUrl } })`, `nextCookies()`. Relative imports only, so the Node script in Task 7 can load it. `lib/auth.ts` (`import "server-only"`) exports `auth = createAuth({ databaseUrl: process.env.DATABASE_URL, secret: process.env.BETTER_AUTH_SECRET, baseUrl: process.env.BETTER_AUTH_URL })`, failing loudly if any is unset.
+- [ ] **Step 2: Write `createAuth(env)` in `frontend/lib/auth-config.ts`.** Use a `pg` `Pool`, `emailAndPassword: { enabled: true, disableSignUp: true }`, plugins `username()`, `jwt({ jwt: { expirationTime: "15m", issuer: env.baseUrl, audience: env.baseUrl } })`, `nextCookies()`. Relative imports only, so the Node script in Task 8 can load it. `lib/auth.ts` (`import "server-only"`) exports `auth = createAuth({ databaseUrl: process.env.DATABASE_URL, secret: process.env.BETTER_AUTH_SECRET, baseUrl: process.env.BETTER_AUTH_URL })`, failing loudly if any is unset.
 - [ ] **Step 3: Generate the DDL** with the Better Auth CLI against `lib/auth-config.ts` (PostgreSQL dialect). Paste it into `db.sql` after `refunds`, with `DROP TABLE IF EXISTS jwks, verification, account, session, "user";` added to the drop block (children first). Commit the generated SQL unchanged apart from comments.
 - [ ] **Step 4: Write failing tests.**
 
@@ -122,7 +123,55 @@ def test_missing_auth_table_is_reported(...)  # drop "jwks" in a rolled-back con
 
 ---
 
-### Task 2: Seed — end date, realistic history, addresses
+### Task 2: Database roles and the `auth` schema
+
+**Files:**
+- Create: `commercelab/data/roles.sql`
+- Modify: `commercelab/data/db.sql`, `scripts/reset_db.py`, `scripts/check_shop_schema.py`, `tests/conftest.py`, `frontend/lib/auth-config.ts` (only if the schema needs a connection option)
+- Test: `tests/data/test_roles.py`, `tests/data/test_schema.py`, `tests/scripts/test_reset_db.py`, `tests/scripts/test_check_shop_schema.py`
+
+**Interfaces:**
+- Consumes: Task 1's auth tables and triggers.
+- Produces: the roles `commercelab_api` and `commercelab_auth` (cluster-wide; `LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE`, no password), created idempotently by `roles.sql`. Schema `auth` holds `"user"`, `session`, `account`, `verification`, `jwks`. `ALTER ROLE commercelab_auth SET search_path = auth`, so Better Auth's unqualified queries need no config change. `reset_db.apply_schema(conn)` runs `roles.sql` then `db.sql`; `conftest.database_url` and the reseed script (Task 11) do the same. Constants `API_ROLE = "commercelab_api"` and `AUTH_ROLE = "commercelab_auth"` live in `commercelab/data/db.py`.
+- Grants, all in `db.sql` after the tables (exactly the spec's "Database roles" table):
+  - `commercelab_api`: `USAGE` on schema `public`; `SELECT, INSERT, UPDATE, DELETE` on all `public` tables; `SELECT` on `product_availability`; `USAGE, SELECT` on all `public` sequences. Nothing on schema `auth`.
+  - `commercelab_auth`: `USAGE` on schema `auth`; `SELECT, INSERT, UPDATE, DELETE` on the five auth tables. Nothing on `public` tables.
+  - `REVOKE ALL ON SCHEMA auth FROM PUBLIC`.
+
+- [ ] **Step 1: Write the failing tests** (`tests/data/test_roles.py`; each inside the rolled-back `conn`, using `SET LOCAL ROLE`):
+
+```python
+def test_auth_role_cannot_read_shop_tables(conn):
+    conn.execute("SET LOCAL ROLE commercelab_auth")
+    with pytest.raises(errors.InsufficientPrivilege): conn.execute("SELECT 1 FROM orders")
+@pytest.mark.parametrize("table", ["orders", "customers", "order_addresses", "products", "payments"])
+def test_auth_role_is_denied_every_shop_table(conn, table): ...
+@pytest.mark.parametrize("table", ['auth."user"', "auth.jwks", "auth.account", "auth.session"])
+def test_api_role_cannot_read_auth_tables(conn, table):          # InsufficientPrivilege
+def test_auth_role_finds_its_tables_unqualified(conn):           # SET LOCAL ROLE commercelab_auth; SELECT count(*) FROM "user" → 0
+def test_auth_role_can_write_its_tables(conn):                   # INSERT into "user" … RETURNING id succeeds
+def test_api_role_can_checkout(conn):                            # make_shop(conn) as owner, then SET LOCAL ROLE commercelab_api,
+                                                                 # orders.guest_checkout(...) → status "paid"; assert_all_hold(conn)
+def test_api_role_cannot_ddl_or_truncate(conn):                  # TRUNCATE orders / DROP TABLE orders → InsufficientPrivilege
+def test_roles_sql_is_idempotent(database_url):                  # run roles.sql twice on an autocommit connection: no error
+def test_roles_are_not_superusers(conn):                         # pg_roles.rolsuper false for both
+# tests/data/test_schema.py: auth tables now exist in schema 'auth', not 'public'
+# tests/scripts/test_check_shop_schema.py: missing auth.jwks is reported
+# tests/scripts/test_reset_db.py: apply_schema runs roles.sql before db.sql
+```
+
+- [ ] **Step 2: Run** `uv run pytest tests/data tests/scripts -q`. Expected: the new tests FAIL.
+- [ ] **Step 3: Implement.**
+  - `roles.sql`: a `DO $$ … IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = …) THEN CREATE ROLE … END IF; … $$` block per role, then the `ALTER ROLE … SET search_path`.
+  - `db.sql`: `DROP SCHEMA IF EXISTS auth CASCADE; CREATE SCHEMA auth;`. Create Task 1's tables in `auth` with `SET LOCAL search_path = auth` around the generated DDL, leaving the DDL itself untouched, then `RESET`. The grants go at the end.
+  - `check_shop_schema`: check `(schema, name, kind)`, the five auth tables in `auth`.
+  - `conftest`: apply `roles.sql` before `db.sql`.
+- [ ] **Step 4: Run** `uv run pytest -q && uv run ruff check .` and `cd frontend && npm run typecheck`. Expected: PASS.
+- [ ] **Step 5: Commit** `feat(schema): separate database roles for the API and Better Auth`.
+
+---
+
+### Task 3: Seed — end date, realistic history, addresses
 
 **Files:**
 - Modify: `scripts/seed.py`, `scripts/reset_db.py`, `tests/conftest.py`
@@ -178,7 +227,7 @@ address per order: the customer's home city and postcode (fixed per customer), a
 
 ---
 
-### Task 3: Analytics — windows, loading and metrics
+### Task 4: Analytics — windows, loading and metrics
 
 **Files:**
 - Modify: `pyproject.toml` (`uv add pandas numpy`)
@@ -195,7 +244,7 @@ address per order: the customer's home city and postcode (fixed per customer), a
   - `stock_watch(stock, category, limit=6) -> list[StockRow]`
   - `payments_card(payments, refunds, lines, open_state, category) -> PaymentsCard`
   - `latest_orders(latest, lines_for_filter, category, limit=8) -> list[LatestOrder]`
-  - The result types are frozen dataclasses with `Decimal` money; field names match the API models in Task 5.
+  - The result types are frozen dataclasses with `Decimal` money; field names match the API models in Task 6.
 
 - [ ] **Step 1: Write the failing window tests.**
 
@@ -244,7 +293,7 @@ def test_latest_orders_include_every_status_and_no_personal_data():
 
 ---
 
-### Task 4: Admin token verification
+### Task 5: Admin token verification
 
 **Files:**
 - Modify: `pyproject.toml` (`uv add "pyjwt[crypto]"`), `commercelab/config.py`, `.env.example`
@@ -280,7 +329,7 @@ def test_missing_or_malformed_header_is_401_with_www_authenticate():  # via a ti
 
 ---
 
-### Task 5: Admin API — contract, dashboard route, live stream (contract freeze)
+### Task 6: Admin API — contract, dashboard route, live stream (contract freeze)
 
 **Files:**
 - Modify: `commercelab/api/models.py`, `commercelab/main.py`, `openapi.json`, `frontend/lib/api-types.ts`
@@ -288,7 +337,7 @@ def test_missing_or_malformed_header_is_401_with_www_authenticate():  # via a ti
 - Test: `tests/api/test_admin_routes.py`, `tests/analytics/test_live.py`, `tests/analytics/test_dashboard.py`, `tests/api/test_openapi_export.py`
 
 **Interfaces:**
-- Consumes: Tasks 3 and 4.
+- Consumes: Tasks 4 and 5.
 - Produces, in `models.py` (money `Decimal`, percents `Decimal | None`): `MoneyFigureOut{current, previous, change_percent}`, `CountFigureOut{current:int, previous:int, change_percent}`, `PercentFigureOut{current, previous, change_points}`, `HeadlineOut{revenue: MoneyFigureOut, revenue_ex_vat: Decimal, orders: CountFigureOut, average_order: MoneyFigureOut, margin_percent: PercentFigureOut}`, `SeriesPointOut{at: datetime, revenue: Decimal, rolling_mean: Decimal | None}`, `CategoryShareOut{slug, title, revenue, selected: bool}`, `StockRowOut{name, slug, available: int, status: Literal["sold_out","low","short_cover"], days_cover: int | None}`, `PaymentsCardOut{awaiting_fulfilment: int, failure_rate_percent, unknown_count: int, unknown_amount: Decimal, refund_percent}`, `LatestLineOut{name, quantity:int}`, `LatestOrderOut{reference, placed_at, status: Literal["pending","paid","fulfilled","cancelled"], amount, city: str | None, lines: list[LatestLineOut]}`, `DashboardOut{generated_at, data_version:int, category: str | None, range: Range, window_start, window_end, series_unit: Literal["hour","day"], headline, series, categories, stock, payments, latest_orders}`.
 - `build_dashboard(conn, *, category: str | None, range_: Range, now: datetime) -> DashboardOut`; an unknown category → `UnknownCategory(Exception)`, mapped to 422 in `api/errors.py`.
 - `class DashboardCache: get_or_build(key: tuple, build: Callable[[], DashboardOut]) -> DashboardOut`, an LRU of 64. Key = `(category, range_, hub.version, london_today)`.
@@ -325,7 +374,7 @@ async def test_hub_reconnects_and_bumps_after_connection_loss():  # pg_terminate
 
 ---
 
-### Task 6: Frontend shell — Better Auth routes, sign-in, admin guard, footer link
+### Task 7: Frontend shell — Better Auth routes, sign-in, admin guard, footer link
 
 **Files:**
 - Create: `frontend/app/api/auth/[...all]/route.ts`, `frontend/lib/auth-client.ts`, `frontend/app/admin/sign-in/page.tsx`, `frontend/components/admin/sign-in-form.tsx`, `frontend/components/shell/shop-only.tsx`, `frontend/lib/admin-api.ts`
@@ -333,7 +382,7 @@ async def test_hub_reconnects_and_bumps_after_connection_loss():  # pg_terminate
 - Test: `frontend/components/shell/shop-only.test.ts` (vitest, pure helper `isAdminPath(pathname)`)
 
 **Interfaces:**
-- Consumes: `auth` (Task 1), `DashboardOut` types (Task 5).
+- Consumes: `auth` (Task 1), `DashboardOut` types (Task 6).
 - Produces: `isAdminPath(pathname: string | null): boolean`; `ShopOnly({ children })` renders nothing on admin paths. `ShopHeaderSlot` returns `null` on admin paths. In `admin-api.ts` (`server-only`): `requireSession(): Promise<Session>` redirects to `/admin/sign-in` when there's no session; `adminToken(): Promise<string>` uses `auth.api.getToken({ headers: await headers() })`; `adminGet<T>(path: string, query?: Query): Promise<T>` adds `Authorization: Bearer`, and a backend 401 → `redirect("/admin/sign-in")`; `adminStream(path, signal): Promise<Response>`.
 
 - [ ] **Step 1: Write the failing vitest:** `isAdminPath("/admin")`, `("/admin/sign-in")` → true; `("/administrator")`, `("/")`, `(null)` → false. Run `npm test`. Expected: FAIL.
@@ -346,12 +395,12 @@ async def test_hub_reconnects_and_bumps_after_connection_loss():  # pg_terminate
 
 ---
 
-### Task 7: create-admin script
+### Task 8: create-admin script
 
 **Files:**
 - Create: `frontend/scripts/create-admin.ts`
 - Modify: `frontend/package.json` (`"create-admin": "node scripts/create-admin.ts"`)
-- Test: `frontend/e2e/admin.spec.ts` (sign-in part, Task 9) exercises it; add `frontend/scripts/create-admin.test.ts` for argument parsing.
+- Test: `frontend/e2e/admin.spec.ts` (sign-in part, Task 10) exercises it; add `frontend/scripts/create-admin.test.ts` for argument parsing.
 
 **Interfaces:**
 - Produces: `npm run create-admin -- --username <name> [--email <email>]`. The password comes from `ADMIN_PASSWORD` or a hidden prompt (asked twice and compared). It must be at least 12 characters. The email defaults to `<username>@staff.commercelab.invalid`. Exits 1 if the username exists. `parseArgs(argv: string[]): { username: string; email: string }` throws on a missing `--username` or a `--password` flag.
@@ -363,14 +412,14 @@ async def test_hub_reconnects_and_bumps_after_connection_loss():  # pg_terminate
 
 ---
 
-### Task 8: Dashboard page — layout A, filters, live refresh
+### Task 9: Dashboard page — layout A, filters, live refresh
 
 **Files:**
 - Create: `frontend/app/admin/page.tsx`, `frontend/app/api/admin/dashboard/route.ts`, `frontend/app/api/admin/events/route.ts`, `frontend/lib/admin-params.ts`, `frontend/lib/admin-format.ts`, `frontend/components/admin/{admin-header,filter-bar,kpi-row,revenue-chart,live-orders,category-mix,stock-watch,payments-card,dashboard}.tsx`, `frontend/components/admin/use-live-dashboard.ts`
 - Test: `frontend/lib/admin-params.test.ts`, `frontend/lib/admin-format.test.ts`, `frontend/components/admin/use-live-dashboard.test.ts`
 
 **Interfaces:**
-- Consumes: `adminGet`, `adminStream`, `requireSession` (Task 6); `components["schemas"]["DashboardOut"]` (Task 5); `formatGBP` (`lib/money.ts`).
+- Consumes: `adminGet`, `adminStream`, `requireSession` (Task 7); `components["schemas"]["DashboardOut"]` (Task 6); `formatGBP` (`lib/money.ts`).
 - Produces: `parseAdminParams(search: Record<string, string | string[] | undefined>, categories: string[]): { category: string | null; range: Range }`. `formatChange(change: string | null, unit: "percent" | "points"): { text: string; tone: "up" | "down" | "flat" }`. `formatRelative(iso: string, now: Date): string` ("just now" under 60 s, "N min ago", "N h ago", then "24 Nov, 14:05"). `useLiveDashboard(initial: DashboardOut, query: string): { data: DashboardOut; status: "live" | "reconnecting"; updatedAt: Date }`.
 - Relays: `GET /api/admin/dashboard?…` (no session → 401 JSON; otherwise forwards status and body unchanged; an unreachable backend → 502, as in `lib/proxy.ts`). `GET /api/admin/events` (no session → 401; otherwise returns the upstream body as `text/event-stream` with `cache-control: no-cache, no-transform` and `x-accel-buffering: no`, aborting upstream on `request.signal`).
 
@@ -405,7 +454,7 @@ useLiveDashboard: on "activity" event → fetches /api/admin/dashboard?<query> o
 
 ---
 
-### Task 9: End-to-end tests
+### Task 10: End-to-end tests
 
 **Files:**
 - Create: `frontend/e2e/admin.spec.ts`
@@ -413,6 +462,7 @@ useLiveDashboard: on "activity" event → fetches /api/admin/dashboard?<query> o
 
 **Interfaces:**
 - Consumes: everything above. `support.ts` gains `createAdmin(username, password)` (runs `npm run create-admin` with `ADMIN_PASSWORD` and `DATABASE_URL` set to the e2e database) and `signIn(page, username, password)`.
+- Config: the backend command runs `reset_db` with the owner URL, then starts uvicorn with `DATABASE_URL=postgresql://commercelab_api@localhost/<e2e db>`. The web env and `createAdmin` use `postgresql://commercelab_auth@localhost/<e2e db>`. `support.resetDatabase` keeps the owner URL.
 - Config: the backend env adds `AUTH_JWKS_URL=http://127.0.0.1:${WEB_PORT}/api/auth/jwks` and `AUTH_ISSUER`/`AUTH_AUDIENCE=http://127.0.0.1:${WEB_PORT}`. The web env adds `DATABASE_URL`, `BETTER_AUTH_SECRET` (a fixed test value), `BETTER_AUTH_URL=http://127.0.0.1:${WEB_PORT}`. The backend-down server gets the same auth env.
 
 - [ ] **Step 1: Write the tests** (each `beforeAll`: `resetDatabase()` then `createAdmin`):
@@ -432,7 +482,7 @@ test("backend admin route without a token is 401")   // request.get(apiUrl("/adm
 
 ---
 
-### Task 10: Compose, one-off reseed script, docs
+### Task 11: Compose, one-off reseed script, docs
 
 **Files:**
 - Create: `scripts/reseed_docker.sh`
@@ -440,16 +490,17 @@ test("backend admin route without a token is 401")   // request.get(apiUrl("/adm
 - Test: `tests/scripts/test_reseed_docker.py` (runs the script with `--dry-run` and asserts it refuses without a confirmation; uses `bash -n` for syntax)
 
 **Interfaces:**
-- `compose.yaml`: `web` gets `DATABASE_URL: postgresql://commercelab:${COMMERCE_DB_PASSWORD}@db:5432/commercelab`, `BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Set BETTER_AUTH_SECRET in .env}`, `BETTER_AUTH_URL: http://127.0.0.1:${WEB_HOST_PORT:-3000}`. `api` gets `AUTH_JWKS_URL: http://web:3000/api/auth/jwks` and `AUTH_ISSUER`/`AUTH_AUDIENCE: http://127.0.0.1:${WEB_HOST_PORT:-3000}`.
+- `compose.yaml`: `api` gets `DATABASE_URL: postgresql://commercelab_api@db:5432/commercelab` with `PGPASSWORD: ${COMMERCE_API_DB_PASSWORD:?…}`. `web` gets `DATABASE_URL: postgresql://commercelab_auth:${COMMERCE_AUTH_DB_PASSWORD:?…}@db:5432/commercelab`, `BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Set BETTER_AUTH_SECRET in .env}`, `BETTER_AUTH_URL: http://127.0.0.1:${WEB_HOST_PORT:-3000}`. `api` gets `AUTH_JWKS_URL: http://web:3000/api/auth/jwks` and `AUTH_ISSUER`/`AUTH_AUDIENCE: http://127.0.0.1:${WEB_HOST_PORT:-3000}`.
 - `scripts/reseed_docker.sh [--dry-run] --admin <username>`: `set -euo pipefail`.
   1. Refuse unless run from the repo root, `docker compose ps db` is running, and the user types `replace` at the prompt.
+  1a. In the Compose `db`: apply `roles.sql`, then `ALTER ROLE commercelab_api PASSWORD :'p'` and the same for `commercelab_auth`, via `psql -v` from `COMMERCE_API_DB_PASSWORD` and `COMMERCE_AUTH_DB_PASSWORD` (both required; refuse if unset). The values never go on argv.
   2. `uv run python -m scripts.reset_db` (native `commercelab`).
   3. `npm --prefix frontend run create-admin -- --username "$ADMIN"` against native `commercelab`. The admin then travels in the dump. No `jwks` exist yet, so the Compose web service creates its own keys with its own secret.
   4. `pg_dump -Fc` to `"${TMPDIR:-/tmp}/commercelab-reseed-$(date +%s).dump"`.
   5. `docker compose stop web api`.
-  6. `docker compose exec -T db psql -U commercelab -d commercelab -v ON_ERROR_STOP=1 -c 'DROP SCHEMA public CASCADE; CREATE SCHEMA public AUTHORIZATION commercelab;'`.
+  6. `docker compose exec -T db psql -U commercelab -d commercelab -v ON_ERROR_STOP=1 -c 'DROP SCHEMA IF EXISTS auth CASCADE; DROP SCHEMA public CASCADE; CREATE SCHEMA public AUTHORIZATION commercelab;'`.
   7. `docker compose exec -T db pg_restore -U commercelab -d commercelab --single-transaction --exit-on-error --no-owner --role=commercelab < dump`.
-  8. Compare `count(*)` of orders, order_items, products, customers and "user" between native and Compose; exit 1 on any mismatch.
+  8. Compare `count(*)` of orders, order_items, products, customers and auth."user" between native and Compose; check `has_table_privilege('commercelab_auth', 'orders', 'SELECT')` is false and `has_table_privilege('commercelab_api', 'orders', 'SELECT')` is true in Compose; exit 1 on any mismatch.
   9. `docker compose up -d api web`. Print the dump path.
 
   `--dry-run` prints the steps and touches nothing.

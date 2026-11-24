@@ -79,8 +79,23 @@ The browser still talks only to Next.js, and `API_URL` stays server-only.
 ### Authentication (Better Auth)
 
 - **Owner**: Better Auth, username and password. Uses the `username` and `jwt` plugins.
-- **Owner**: Better Auth's tables (`user`, `session`, `account`, `verification`, `jwks`) live in the same PostgreSQL and are defined in `commercelab/data/db.sql` like every other table, so a reset rebuilds them. **Builder**: generate the DDL with the Better Auth CLI, then commit it into `db.sql`, not via Better Auth's own migrator.
-- **This changes a stated rule.** `docs/architecture.md` §7 says the frontend has "no database access". The Next.js server now connects to PostgreSQL, **for the auth tables only**. Shop data is still read only through FastAPI. The architecture doc must say so.
+- **Owner**: Better Auth's tables (`user`, `session`, `account`, `verification`, `jwks`) live in the same PostgreSQL, in schema `auth`, and are defined in `commercelab/data/db.sql` like every other table, so a reset rebuilds them. **Builder**: generate the DDL with the Better Auth CLI, then commit it into `db.sql`, not via Better Auth's own migrator.
+- **This changes a stated rule.** `docs/architecture.md` §7 says the frontend has "no database access". The Next.js server now connects to PostgreSQL, **for the auth tables only**, and the database enforces that (next section). Shop data is still read only through FastAPI. The architecture doc must say so.
+
+### Database roles
+
+**Owner** (from a review of the plan): if the Next.js process were compromised, it must not get the shop. If FastAPI were compromised, it must not get password hashes or signing keys. So each process connects as its own role, and the database enforces the boundary:
+
+| Role | Used by | Can |
+|---|---|---|
+| owner (Docker `commercelab`, natively your local superuser) | `db.sql`, seed, `reset_db`, reconcile, tests | everything; owns all objects |
+| `commercelab_api` | FastAPI | `SELECT, INSERT, UPDATE, DELETE` on every table in `public`, `SELECT` on `product_availability`, `USAGE, SELECT` on `public` sequences, `LISTEN`. **No `USAGE` on schema `auth`.** No DDL, no `TRUNCATE` |
+| `commercelab_auth` | Next.js (Better Auth), `create-admin` | `USAGE` on schema `auth`; `SELECT, INSERT, UPDATE, DELETE` on its five tables. **No privileges on any `public` table.** Default `search_path = auth` |
+
+- **Owner**: Better Auth's tables live in their own schema, `auth` (`auth."user"`, `auth.session`, `auth.account`, `auth.verification`, `auth.jwks`). The boundary shows in the layout, and grants are per schema.
+- **Builder**: roles are cluster-wide objects in PostgreSQL, so they are created by an idempotent `commercelab/data/roles.sql` (a `DO` block: create the role if missing, `LOGIN`, `NOSUPERUSER`, no password). It runs before `db.sql` wherever `db.sql` runs: `reset_db`, the test fixture and the reseed script. `db.sql` creates schema `auth` and holds every `GRANT`, so a reset rebuilds them.
+- **Builder**: passwords never live in SQL. Natively, local PostgreSQL uses `trust`, so the roles log in without one. In Docker, the reseed script sets them with `ALTER ROLE … PASSWORD` from `COMMERCE_API_DB_PASSWORD` and `COMMERCE_AUTH_DB_PASSWORD`.
+- **Builder**: e2e runs as the real roles. The backend connects as `commercelab_api` and Next.js as `commercelab_auth`, while `reset_db` keeps running as the owner. A missing grant then fails e2e rather than production.
 - **Builder**: sign-up is disabled. Accounts come from a script (`frontend/scripts/create-admin.ts`) that calls Better Auth's own server API, so password hashing stays Better Auth's. It takes the username and reads the password from a prompt, never from argv.
 - **Builder**: the entry point is a quiet "Staff sign-in" link in the storefront footer, going to `/admin/sign-in`. `/admin` without a session redirects there; a signed-in admin has a "Sign out" control.
 - **Owner**: FastAPI verifies the JWT. The Next.js server gets a token for the current session (Better Auth `/api/auth/token`, or `auth.api` server-side), sends it as `Authorization: Bearer`, and FastAPI checks it with PyJWT against the JWKS:
@@ -159,10 +174,10 @@ All in Python. Day boundaries are **Europe/London**; timestamps stay UTC in the 
 
 **Owner**: a one-off shell script. The Compose database's port is not published and the container has no image cache, so:
 
-1. Refuse unless run from the repo root with Compose up, and ask for a typed confirmation: it **replaces all data in the Compose database**.
+1. Refuse unless run from the repo root with Compose up, and ask for a typed confirmation: it **replaces all data in the Compose database**. Apply `roles.sql` in the Compose database and set both role passwords there. A restore with `--no-owner` keeps the `GRANT`s only if the roles already exist.
 2. Run `scripts.reset_db` natively against the native `commercelab` database (new schema plus seed, images from `.cache/images`).
 3. `pg_dump -Fc` it to a file outside the repo.
-4. Stop `web` and `api`; in the `db` container drop and recreate the `public` schema; `pg_restore --single-transaction --exit-on-error`, ownership mapped to the Compose user.
+4. Stop `web` and `api`; in the `db` container drop the `auth` schema and drop and recreate the `public` schema; `pg_restore --single-transaction --exit-on-error`, ownership mapped to the Compose user.
 5. Verify row counts match the native source.
 6. Start `api` and `web`, then run `create-admin` against the Compose stack.
 
@@ -171,7 +186,7 @@ All in Python. Day boundaries are **Europe/London**; timestamps stay UTC in the 
 ## Configuration
 
 New settings, all in `.env.example` and `compose.yaml`:
-`BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` (web); `DATABASE_URL` (web, auth tables only); `AUTH_JWKS_URL`, `AUTH_ISSUER`, `AUTH_AUDIENCE` (api).
+`BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` (web); `DATABASE_URL` (web, as `commercelab_auth`); `AUTH_JWKS_URL`, `AUTH_ISSUER`, `AUTH_AUDIENCE` (api, whose `DATABASE_URL` becomes `commercelab_api`); `COMMERCE_API_DB_PASSWORD`, `COMMERCE_AUTH_DB_PASSWORD` (Compose).
 
 ## Testing
 
@@ -180,6 +195,7 @@ Test first, as everywhere in this repo.
 - **Metrics** (`tests/analytics/`): small hand-built datasets with exact expected pence for each definition above, including category filtering of mixed orders, refund allocation, empty windows (no division by zero), London day boundaries across the clock change, and the comparison window. Property: revenue under each category filter sums to revenue under "All".
 - **Auth**: valid token → 200; missing, expired, wrong signature, wrong algorithm (`none`, HS256), wrong issuer or audience → 401; JWKS refetch on unknown `kid`. Mutation-check `require_admin` by removing it and watching tests fail.
 - **Public contract**: no public route's schema gains `unit_cost` or margin (extend the existing check).
+- **Roles**: as `commercelab_auth`, reading `orders` (or any `public` table) fails with "permission denied"; as `commercelab_api`, reading `auth."user"` or `auth.jwks` fails the same way. A full checkout and `LISTEN` succeed as `commercelab_api`, so its grants are enough.
 - **Notify**: a committed checkout produces one notification; a rolled-back one produces none. These need committed transactions, like the race tests.
 - **Seed**: deterministic for a pinned `(seed, end date)`; invariants (`assert_all_hold`) pass; the scenarios still hold; pattern sanity (night hours quieter than evening).
 - **e2e** (Playwright): sign in; dashboard renders; place an order in the shop in a second page and see the feed and revenue update within 5 s; category filter changes the figures; signed-out `/admin` redirects; FastAPI `/admin/dashboard` without a token is 401.
