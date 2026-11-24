@@ -1,0 +1,193 @@
+# Admin dashboard
+
+24 November 2026 · Draft for owner approval · Branch `admin/dashboard`
+
+Decisions are marked **Owner** (decided by the owner in the brainstorm) or
+**Builder** (proposed by the builder; the owner can overturn any of them).
+
+## Intent
+
+The shop needs a back office that feels as real as the storefront. The owner
+signs in and watches the shop trade: sales, orders, payments, stock and
+customers, updating within seconds of a checkout, and narrowed to one category
+when they want. It is a window, not a control panel: nothing on it changes data.
+
+It is also the first piece of the analytics phase in AGENTS.md: Python (pandas
+and NumPy) computes every figure, TypeScript only draws it.
+
+## Goals
+
+1. A sign-in page and a private dashboard at `/admin`, reached from a link in the storefront.
+2. One page, layout A (below): headline figures, a revenue chart beside a live order feed, then category mix, stock to watch, and orders and payments.
+3. Every panel can be filtered by category and by date range.
+4. The page updates by itself within about a second of a checkout, payment or refund being committed.
+5. Demo data that looks like a real shop's history, ending yesterday. New activity comes only from real checkouts in the storefront.
+
+## Non-goals (this delivery)
+
+- Any action: fulfilling, cancelling, refunding, restocking, editing products. **Owner**: read-only for now.
+- Separate pages (layout B's Sales / Orders / Stock / Customers). The page should be built so it can split later.
+- Deeper analysis beyond what layout A shows: basket affinity, customer segments (RFM), Pareto/ABC, anomaly alerts, forecasting. Listed in the brainstorm as possible next steps.
+- Roles and permissions. Every admin account sees everything.
+- Customer names, emails or phone numbers on the dashboard. It does not need them. **Builder**.
+- Public sign-up, password reset by email, two-factor sign-in.
+
+## Anti-goals (a failure even if it works)
+
+- Any admin figure, `unit_cost` or margin reaching the public API or an unauthenticated request.
+- A figure computed in the browser. The frontend formats strings the API returns; it does no arithmetic on money.
+- A dashboard showing activity the shop could not have produced. The seed's history must satisfy the same invariants checkout does (`assert_all_hold`).
+- A second source of truth: a separate auth database, a metrics store, or a cache that outlives a data change.
+
+## Approaches considered
+
+**Live updates.** (a) PostgreSQL `NOTIFY` on commit, pushed to the page as
+server-sent events (SSE), after which the page refetches figures; (b) the page
+polls every few seconds. **Owner chose (a)**: instant, and idle when the shop is
+quiet. Polling makes every open tab trigger a pandas recompute every few seconds
+whether or not anything changed.
+
+**How FastAPI trusts the sign-in.** (a) Better Auth's JWT plugin issues a
+short-lived signed token, and FastAPI verifies it against Better Auth's public
+keys (JWKS); (b) FastAPI reads Better Auth's session table directly; (c) a
+shared secret between Next.js and FastAPI. **Owner chose (a)**. (b) ties Python
+to Better Auth's internal storage and cookie format; (c) can't tell who is
+asking, and one leaked secret is full access.
+
+**Layout.** (A) one page, everything at a glance; (B) sidebar with separate
+pages; (C) live feed first. **Owner chose A.** Mockup:
+`.superpowers/brainstorm/21465-1795538145/content/dashboard-layout.html`.
+
+**New activity.** (a) a simulator that places orders through the real checkout;
+(b) seeded history plus real orders only. **Owner chose (b)**, with a richer seed
+that ends yesterday. The builder check showed a simulator would need a
+realistic pace, restocking and protection for the scenario products to avoid
+distorting the figures; the owner decided it isn't needed. Consequence, accepted:
+after the one-off Docker reseed, recent windows empty out day by day unless
+orders are placed in the shop or the database is reseeded.
+
+## Shape of the system
+
+```
+browser ──/admin pages, /api/auth/*, /api/admin/*──▶ Next.js server ──Bearer JWT──▶ FastAPI /admin/* ──▶ PostgreSQL
+                                                        │                                   ▲  LISTEN shop_activity
+                                                        └── Better Auth (user/session tables) ┘
+```
+
+The browser still talks only to Next.js, and `API_URL` stays server-only.
+
+### Authentication (Better Auth)
+
+- **Owner**: Better Auth, username and password. Uses the `username` and `jwt` plugins.
+- **Owner**: Better Auth's tables (`user`, `session`, `account`, `verification`, `jwks`) live in the same PostgreSQL and are defined in `commercelab/data/db.sql` like every other table, so a reset rebuilds them. **Builder**: generate the DDL with the Better Auth CLI, then commit it into `db.sql`, not via Better Auth's own migrator.
+- **This changes a stated rule.** `docs/architecture.md` §7 says the frontend has "no database access". The Next.js server now connects to PostgreSQL, **for the auth tables only**. Shop data is still read only through FastAPI. The architecture doc must say so.
+- **Builder**: sign-up is disabled. Accounts come from a script (`frontend/scripts/create-admin.ts`) that calls Better Auth's own server API, so password hashing stays Better Auth's. It takes the username and reads the password from a prompt, never from argv.
+- **Builder**: the entry point is a quiet "Staff sign-in" link in the storefront footer, going to `/admin/sign-in`. `/admin` without a session redirects there; a signed-in admin has a "Sign out" control.
+- **Owner**: FastAPI verifies the JWT. The Next.js server gets a token for the current session (Better Auth `/api/auth/token`, or `auth.api` server-side), sends it as `Authorization: Bearer`, and FastAPI checks it with PyJWT against the JWKS:
+  - pin the algorithm (EdDSA, Better Auth's default), and check signature, `exp`, `iss` and `aud`;
+  - JWKS URL from a setting (`AUTH_JWKS_URL`, natively `http://127.0.0.1:3000/api/auth/jwks`, in Compose `http://web:3000/api/auth/jwks`), fetched lazily and cached, refetched on an unknown `kid`;
+  - missing, invalid or expired token → `401`; no admin route ever answers without one.
+- **Builder**: token lifetime 15 minutes. The Next.js server fetches a fresh one when needed; the browser never holds it.
+
+### Admin API (FastAPI)
+
+New router `commercelab/api/routes/admin.py`, every route behind a `require_admin` dependency. Models in `api/models.py`, then `export_openapi`, as for every contract change. Money is a string, as everywhere else.
+
+| Route | Returns |
+|---|---|
+| `GET /admin/dashboard?category=&range=` | Everything layout A shows, in one response: headline figures with previous-period comparison, chart series, category mix, stock to watch, orders and payments card, and the latest orders for the feed |
+| `GET /admin/events` | SSE stream: an `activity` event (no payload beyond a sequence number) each time the shop's data changes, plus a heartbeat comment every 15 s |
+
+**Builder**: one dashboard endpoint, not one per panel. The page refetches once per change and every panel agrees on the same snapshot. If the page splits into layout B later, the endpoint can split with it.
+
+`category` is a category slug or absent (all). `range` is one of `today`, `7d`, `30d` (default), `90d`, `ytd`. Unknown values → `422`.
+
+### Where the figures are computed
+
+New module `commercelab/analytics/` (pandas and NumPy as new dependencies):
+
+- SQL loads the rows a request needs (order lines joined to orders and products for the window and the previous window; payments; refunds; current availability) into DataFrames.
+- pandas and NumPy compute every figure. Money stays exact: amounts are loaded as integer pence (or `Decimal`), never floats, and converted back to `Decimal` strings at the edge. **Builder**.
+- The VAT rule comes from `commercelab/domain/pricing.py`, not a second copy.
+- Results are cached in-process, keyed by `(category, range, data_version, London date)`. `data_version` increases on every `NOTIFY`, so ten open tabs cost one computation per change, and nothing stale survives a change. **Builder**.
+
+### Live updates
+
+- **Builder**: statement-level triggers on `orders`, `payments`, `refunds` and `inventory` call `pg_notify('shop_activity', '')`. Triggers cover every writer (checkout, reconcile, seed) without each remembering to. PostgreSQL delivers a notification only when the transaction commits and folds duplicates within one transaction, so a rolled-back checkout sends nothing and a seed sends one.
+- FastAPI holds **one** dedicated `LISTEN` connection per process (not from the pool), bumps `data_version`, and fans each change out to every open SSE stream.
+- Next.js route `GET /api/admin/events` checks the session, attaches the JWT and relays the stream unchanged. When the token expires, FastAPI closes the stream and the browser's `EventSource` reconnects, getting a fresh token.
+- **Builder**: the page refetches `/api/admin/dashboard` on each `activity` event, at most once a second, and once on reconnect, since events may have been missed while disconnected. The "Live · updated Ns ago" label reflects the last successful refetch; when the stream is down it says "Reconnecting…".
+
+## Metric definitions
+
+All in Python. Day boundaries are **Europe/London**; timestamps stay UTC in the database. **Builder**.
+
+- **Counted orders**: status `paid` or `fulfilled`, placed (`created_at`) in the window.
+- **Category filter**: a line counts if its product is in the category; an order counts if it has at least one such line. **Builder**, as agreed in the brainstorm.
+- **Revenue**: Σ `quantity × unit_price` of counted lines (VAT-inclusive, snapshot prices). Shown with an ex-VAT line beneath it.
+- **Orders**: distinct counted orders.
+- **Average order**: revenue ÷ orders. Under a category filter it reads "average spend on <category> per order".
+- **Gross margin %**: (revenue ex VAT − Σ `quantity × unit_cost`) ÷ revenue ex VAT. **Builder**: margin is measured against ex-VAT revenue, since VAT is not the shop's money. **Owner**: product costs stay as they are (`COST_RATIO` in `scripts/catalogue_content.py`, a share of the VAT-inclusive price), so overall margin is about 27% and monitors about 14%. The mockup's figures came from the older Docker database and are not a reference.
+- **Comparison**: the same figure over the preceding window of equal length, shown as % change (points for margin).
+- **Chart**: revenue per day with a 7-day rolling mean (pandas `rolling`). For `today`, revenue per hour, no rolling mean.
+- **Category mix**: revenue per category in the window; with a filter, the selected one is highlighted and the others stay visible.
+- **Stock to watch**: sold out (available 0, active products), low (available ≤ 5), or under 14 days of cover, where cover = available ÷ mean daily units sold over the last 28 days. At most 6 rows, worst first. Uses the `product_availability` view.
+- **Orders and payments**: paid and awaiting fulfilment (current count); payment failure rate (failed ÷ all attempts in the window); unknown payments to reconcile (current count and amount); refunds as % of revenue in the window. Refunds under a category filter are allocated to lines by their share of the order total.
+- **Live orders**: the 8 most recent orders of any status (filtered by category if set), with line summaries ("Desk Mat ×2, USB-C Cable"), status, amount, delivery city and relative time. No names or emails.
+
+## Demo data
+
+**Owner**: the schema and data can change, and the Docker database is reseeded once.
+
+### Seed (`scripts/seed.py`)
+
+- **End date**: `--end-date`, default yesterday (London), at 23:59. Start is ten months earlier. Same `(seed, end date)` gives identical rows; tests pin an end date. This replaces "fixed dates" with "fixed for a given end date". AGENTS.md and the architecture doc need updating to match.
+- **Realistic patterns** (**Builder**, weights in one table at the top of the file):
+  - hour of day (quiet 01:00–06:00, peaks at lunch and 19:00–22:00) and day of week (heavier at weekends);
+  - steady growth (about 3% a month) with a November–December lift;
+  - product popularity skewed, so a few products carry most units;
+  - customers acquired every month; each customer's `created_at` is their first order; repeat buying follows a decaying probability, so many buy once and a loyal minority buy often;
+  - a delivery address on every order, from a list of UK cities and invented streets;
+  - order count around 2,500 over the ten months (**Builder**).
+- **Kept**: the existing scenarios (limited, low-stock, sold-out and discontinued products, mid-period repricing, pending, unknown and refunded orders), re-dated relative to the end date. The storefront's e2e tests depend on them.
+
+### No simulator
+
+**Owner**: no order simulator. The dashboard moves when someone checks out in the storefront.
+
+### One-off reseed (`scripts/reseed_docker.sh`)
+
+**Owner**: a one-off shell script. The Compose database's port is not published and the container has no image cache, so:
+
+1. Refuse unless run from the repo root with Compose up, and ask for a typed confirmation: it **replaces all data in the Compose database**.
+2. Run `scripts.reset_db` natively against the native `commercelab` database (new schema plus seed, images from `.cache/images`).
+3. `pg_dump -Fc` it to a file outside the repo.
+4. Stop `web` and `api`; in the `db` container drop and recreate the `public` schema; `pg_restore --single-transaction --exit-on-error`, ownership mapped to the Compose user.
+5. Verify row counts match the native source.
+6. Start `api` and `web`, then run `create-admin` against the Compose stack.
+
+`scripts/check_shop_schema.py` must also require the new auth tables, or the API won't start after a partial restore.
+
+## Configuration
+
+New settings, all in `.env.example` and `compose.yaml`:
+`BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` (web); `DATABASE_URL` (web, auth tables only); `AUTH_JWKS_URL`, `AUTH_ISSUER`, `AUTH_AUDIENCE` (api).
+
+## Testing
+
+Test first, as everywhere in this repo.
+
+- **Metrics** (`tests/analytics/`): small hand-built datasets with exact expected pence for each definition above, including category filtering of mixed orders, refund allocation, empty windows (no division by zero), London day boundaries across the clock change, and the comparison window. Property: revenue under each category filter sums to revenue under "All".
+- **Auth**: valid token → 200; missing, expired, wrong signature, wrong algorithm (`none`, HS256), wrong issuer or audience → 401; JWKS refetch on unknown `kid`. Mutation-check `require_admin` by removing it and watching tests fail.
+- **Public contract**: no public route's schema gains `unit_cost` or margin (extend the existing check).
+- **Notify**: a committed checkout produces one notification; a rolled-back one produces none. These need committed transactions, like the race tests.
+- **Seed**: deterministic for a pinned `(seed, end date)`; invariants (`assert_all_hold`) pass; the scenarios still hold; pattern sanity (night hours quieter than evening).
+- **e2e** (Playwright): sign in; dashboard renders; place an order in the shop in a second page and see the feed and revenue update within 5 s; category filter changes the figures; signed-out `/admin` redirects; FastAPI `/admin/dashboard` without a token is 401.
+
+## Left to the builder
+
+Chart library (draws only; data arrives ready); component structure within layout A; exact JWKS cache lifetime; how the SSE relay is implemented in Next.js route handlers; the address and name word lists; seed weight values within the patterns above.
+
+## Docs to update when built
+
+`docs/architecture.md` (§7 frontend DB access, new admin and analytics sections, §8 scripts, §11 "Not built yet"), `AGENTS.md` (determinism rule, commands, where things are), `README.md` (admin sign-in, reseed).
