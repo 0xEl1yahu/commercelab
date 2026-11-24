@@ -143,7 +143,7 @@ All in Python. Day boundaries are **Europe/London**; timestamps stay UTC in the 
 - **Revenue**: Σ `quantity × unit_price` of counted lines (VAT-inclusive, snapshot prices). Shown with an ex-VAT line beneath it.
 - **Orders**: distinct counted orders.
 - **Average order**: revenue ÷ orders. Under a category filter it reads "average spend on <category> per order".
-- **Gross margin %**: (revenue ex VAT − Σ `quantity × unit_cost`) ÷ revenue ex VAT. **Builder**: margin is measured against ex-VAT revenue, since VAT is not the shop's money. **Owner**: product costs stay as they are (`COST_RATIO` in `scripts/catalogue_content.py`, a share of the VAT-inclusive price), so overall margin is about 27% and monitors about 14%. The mockup's figures came from the older Docker database and are not a reference.
+- **Gross margin %**: (revenue ex VAT − Σ `quantity × unit_cost`) ÷ revenue ex VAT. **Builder**: margin is measured against ex-VAT revenue, since VAT is not the shop's money. **Owner**: product costs stay as they are (`COST_RATIO` in `scripts/catalogue_content.py`, a share of the VAT-inclusive price), so overall margin is about 19% after the catalogue expansion (laptops, at 0.80 of the VAT-inclusive price, make about 4% and are over 40% of revenue; monitors about 14%). **Owner** (24 Nov): left as is. The mockup's figures came from the older Docker database and are not a reference.
 - **Comparison**: the same figure over the preceding window of equal length, shown as % change (points for margin).
 - **Chart**: revenue per day with a 7-day rolling mean (pandas `rolling`). For `today`, revenue per hour, no rolling mean.
 - **Category mix**: revenue per category in the window; with a filter, the selected one is highlighted and the others stay visible.

@@ -1,0 +1,758 @@
+[
+  {
+    "slug": "halden-quill-low-profile-wireless-keyboard",
+    "position": 1,
+    "file": "assets/product-photos/halden-quill-low-profile-wireless-keyboard-1.webp",
+    "alt": "Halden Quill Low Profile Wireless Keyboard"
+  },
+  {
+    "slug": "halden-quill-low-profile-wireless-keyboard",
+    "position": 2,
+    "file": "assets/product-photos/halden-quill-low-profile-wireless-keyboard-2.webp",
+    "alt": "Halden Quill Low Profile Wireless Keyboard, side view"
+  },
+  {
+    "slug": "halden-quill-low-profile-wireless-keyboard",
+    "position": 3,
+    "file": "assets/product-photos/halden-quill-low-profile-wireless-keyboard-3.webp",
+    "alt": "Halden Quill Low Profile Wireless Keyboard, in use on a desk"
+  },
+  {
+    "slug": "halden-k4-full-size-low-profile-keyboard",
+    "position": 1,
+    "file": "assets/product-photos/halden-k4-full-size-low-profile-keyboard-1.webp",
+    "alt": "Halden K4 Full Size Low Profile Keyboard"
+  },
+  {
+    "slug": "halden-s1-split-ergonomic-keyboard",
+    "position": 1,
+    "file": "assets/product-photos/halden-s1-split-ergonomic-keyboard-1.webp",
+    "alt": "Halden S1 Split Ergonomic Keyboard"
+  },
+  {
+    "slug": "marlow-slim-2-wireless-keyboard",
+    "position": 1,
+    "file": "assets/product-photos/marlow-slim-2-wireless-keyboard-1.webp",
+    "alt": "Marlow Slim 2 Wireless Keyboard"
+  },
+  {
+    "slug": "marlow-qt87-quiet-tenkeyless-keyboard",
+    "position": 1,
+    "file": "assets/product-photos/marlow-qt87-quiet-tenkeyless-keyboard-1.webp",
+    "alt": "Marlow QT87 Quiet Tenkeyless Keyboard"
+  },
+  {
+    "slug": "marlow-np1-wireless-numeric-keypad",
+    "position": 1,
+    "file": "assets/product-photos/marlow-np1-wireless-numeric-keypad-1.webp",
+    "alt": "Marlow NP1 Wireless Numeric Keypad"
+  },
+  {
+    "slug": "tessel-t75-mechanical-keyboard",
+    "position": 1,
+    "file": "assets/product-photos/tessel-t75-mechanical-keyboard-1.webp",
+    "alt": "Tessel T75 Mechanical Keyboard"
+  },
+  {
+    "slug": "tessel-t75-mechanical-keyboard",
+    "position": 2,
+    "file": "assets/product-photos/tessel-t75-mechanical-keyboard-2.webp",
+    "alt": "Tessel T75 Mechanical Keyboard, side view"
+  },
+  {
+    "slug": "tessel-t75-mechanical-keyboard",
+    "position": 3,
+    "file": "assets/product-photos/tessel-t75-mechanical-keyboard-3.webp",
+    "alt": "Tessel T75 Mechanical Keyboard, in use on a desk"
+  },
+  {
+    "slug": "tessel-t100-full-size-mechanical-keyboard",
+    "position": 1,
+    "file": "assets/product-photos/tessel-t100-full-size-mechanical-keyboard-1.webp",
+    "alt": "Tessel T100 Full Size Mechanical Keyboard"
+  },
+  {
+    "slug": "tessel-fold-travel-bluetooth-keyboard",
+    "position": 1,
+    "file": "assets/product-photos/tessel-fold-travel-bluetooth-keyboard-1.webp",
+    "alt": "Tessel Fold Travel Bluetooth Keyboard"
+  },
+  {
+    "slug": "kestrel-arcus-silent-wireless-mouse",
+    "position": 1,
+    "file": "assets/product-photos/kestrel-arcus-silent-wireless-mouse-1.webp",
+    "alt": "Kestrel Arcus Silent Wireless Mouse"
+  },
+  {
+    "slug": "kestrel-v3-vertical-ergonomic-mouse",
+    "position": 1,
+    "file": "assets/product-photos/kestrel-v3-vertical-ergonomic-mouse-1.webp",
+    "alt": "Kestrel V3 Vertical Ergonomic Mouse"
+  },
+  {
+    "slug": "kestrel-p5-precision-wireless-mouse",
+    "position": 1,
+    "file": "assets/product-photos/kestrel-p5-precision-wireless-mouse-1.webp",
+    "alt": "Kestrel P5 Precision Wireless Mouse"
+  },
+  {
+    "slug": "kestrel-p5-precision-wireless-mouse",
+    "position": 2,
+    "file": "assets/product-photos/kestrel-p5-precision-wireless-mouse-2.webp",
+    "alt": "Kestrel P5 Precision Wireless Mouse, side view"
+  },
+  {
+    "slug": "kestrel-p5-precision-wireless-mouse",
+    "position": 3,
+    "file": "assets/product-photos/kestrel-p5-precision-wireless-mouse-3.webp",
+    "alt": "Kestrel P5 Precision Wireless Mouse, in use on a desk"
+  },
+  {
+    "slug": "kestrel-tb2-wireless-trackball",
+    "position": 1,
+    "file": "assets/product-photos/kestrel-tb2-wireless-trackball-1.webp",
+    "alt": "Kestrel TB2 Wireless Trackball"
+  },
+  {
+    "slug": "kestrel-glide-compact-travel-mouse",
+    "position": 1,
+    "file": "assets/product-photos/kestrel-glide-compact-travel-mouse-1.webp",
+    "alt": "Kestrel Glide Compact Travel Mouse"
+  },
+  {
+    "slug": "marlow-m2-quiet-click-mouse",
+    "position": 1,
+    "file": "assets/product-photos/marlow-m2-quiet-click-mouse-1.webp",
+    "alt": "Marlow M2 Quiet Click Mouse"
+  },
+  {
+    "slug": "marlow-w1-wired-office-mouse",
+    "position": 1,
+    "file": "assets/product-photos/marlow-w1-wired-office-mouse-1.webp",
+    "alt": "Marlow W1 Wired Office Mouse"
+  },
+  {
+    "slug": "marlow-l1-left-handed-ergonomic-mouse",
+    "position": 1,
+    "file": "assets/product-photos/marlow-l1-left-handed-ergonomic-mouse-1.webp",
+    "alt": "Marlow L1 Left Handed Ergonomic Mouse"
+  },
+  {
+    "slug": "marlow-pad-1-wireless-glass-trackpad",
+    "position": 1,
+    "file": "assets/product-photos/marlow-pad-1-wireless-glass-trackpad-1.webp",
+    "alt": "Marlow Pad 1 Wireless Glass Trackpad"
+  },
+  {
+    "slug": "aster-f24-24-inch-full-hd-monitor",
+    "position": 1,
+    "file": "assets/product-photos/aster-f24-24-inch-full-hd-monitor-1.webp",
+    "alt": "Aster F24 24-inch Full HD Monitor"
+  },
+  {
+    "slug": "aster-q27-27-inch-qhd-monitor",
+    "position": 1,
+    "file": "assets/product-photos/aster-q27-27-inch-qhd-monitor-1.webp",
+    "alt": "Aster Q27 27-inch QHD Monitor"
+  },
+  {
+    "slug": "aster-u27-27-inch-4k-usb-c-monitor",
+    "position": 1,
+    "file": "assets/product-photos/aster-u27-27-inch-4k-usb-c-monitor-1.webp",
+    "alt": "Aster U27 27-inch 4K USB-C Monitor"
+  },
+  {
+    "slug": "aster-u27-27-inch-4k-usb-c-monitor",
+    "position": 2,
+    "file": "assets/product-photos/aster-u27-27-inch-4k-usb-c-monitor-2.webp",
+    "alt": "Aster U27 27-inch 4K USB-C Monitor, side view"
+  },
+  {
+    "slug": "aster-u27-27-inch-4k-usb-c-monitor",
+    "position": 3,
+    "file": "assets/product-photos/aster-u27-27-inch-4k-usb-c-monitor-3.webp",
+    "alt": "Aster U27 27-inch 4K USB-C Monitor, in use on a desk"
+  },
+  {
+    "slug": "aster-u32-32-inch-4k-monitor",
+    "position": 1,
+    "file": "assets/product-photos/aster-u32-32-inch-4k-monitor-1.webp",
+    "alt": "Aster U32 32-inch 4K Monitor"
+  },
+  {
+    "slug": "aster-w34-34-inch-curved-ultrawide-monitor",
+    "position": 1,
+    "file": "assets/product-photos/aster-w34-34-inch-curved-ultrawide-monitor-1.webp",
+    "alt": "Aster W34 34-inch Curved Ultrawide Monitor"
+  },
+  {
+    "slug": "aster-p16-16-inch-portable-usb-c-monitor",
+    "position": 1,
+    "file": "assets/product-photos/aster-p16-16-inch-portable-usb-c-monitor-1.webp",
+    "alt": "Aster P16 16-inch Portable USB-C Monitor"
+  },
+  {
+    "slug": "tessel-arm-1-single-monitor-arm",
+    "position": 1,
+    "file": "assets/product-photos/tessel-arm-1-single-monitor-arm-1.webp",
+    "alt": "Tessel Arm 1 Single Monitor Arm"
+  },
+  {
+    "slug": "tessel-arm-1-single-monitor-arm",
+    "position": 2,
+    "file": "assets/product-photos/tessel-arm-1-single-monitor-arm-2.webp",
+    "alt": "Tessel Arm 1 Single Monitor Arm, side view"
+  },
+  {
+    "slug": "tessel-arm-1-single-monitor-arm",
+    "position": 3,
+    "file": "assets/product-photos/tessel-arm-1-single-monitor-arm-3.webp",
+    "alt": "Tessel Arm 1 Single Monitor Arm, in use on a desk"
+  },
+  {
+    "slug": "tessel-arm-2-dual-monitor-arm",
+    "position": 1,
+    "file": "assets/product-photos/tessel-arm-2-dual-monitor-arm-1.webp",
+    "alt": "Tessel Arm 2 Dual Monitor Arm"
+  },
+  {
+    "slug": "tessel-arm-hd-heavy-duty-monitor-arm",
+    "position": 1,
+    "file": "assets/product-photos/tessel-arm-hd-heavy-duty-monitor-arm-1.webp",
+    "alt": "Tessel Arm HD Heavy Duty Monitor Arm"
+  },
+  {
+    "slug": "orrin-h1-wireless-headset",
+    "position": 1,
+    "file": "assets/product-photos/orrin-h1-wireless-headset-1.webp",
+    "alt": "Orrin H1 Wireless Headset"
+  },
+  {
+    "slug": "orrin-h1-wireless-headset",
+    "position": 2,
+    "file": "assets/product-photos/orrin-h1-wireless-headset-2.webp",
+    "alt": "Orrin H1 Wireless Headset, side view"
+  },
+  {
+    "slug": "orrin-h1-wireless-headset",
+    "position": 3,
+    "file": "assets/product-photos/orrin-h1-wireless-headset-3.webp",
+    "alt": "Orrin H1 Wireless Headset, in use on a desk"
+  },
+  {
+    "slug": "orrin-h3-noise-cancelling-headphones",
+    "position": 1,
+    "file": "assets/product-photos/orrin-h3-noise-cancelling-headphones-1.webp",
+    "alt": "Orrin H3 Noise Cancelling Headphones"
+  },
+  {
+    "slug": "orrin-h3-noise-cancelling-headphones",
+    "position": 2,
+    "file": "assets/product-photos/orrin-h3-noise-cancelling-headphones-2.webp",
+    "alt": "Orrin H3 Noise Cancelling Headphones, side view"
+  },
+  {
+    "slug": "orrin-h3-noise-cancelling-headphones",
+    "position": 3,
+    "file": "assets/product-photos/orrin-h3-noise-cancelling-headphones-3.webp",
+    "alt": "Orrin H3 Noise Cancelling Headphones, in use on a desk"
+  },
+  {
+    "slug": "orrin-e2-wireless-earbuds",
+    "position": 1,
+    "file": "assets/product-photos/orrin-e2-wireless-earbuds-1.webp",
+    "alt": "Orrin E2 Wireless Earbuds"
+  },
+  {
+    "slug": "orrin-s2-desktop-speakers",
+    "position": 1,
+    "file": "assets/product-photos/orrin-s2-desktop-speakers-1.webp",
+    "alt": "Orrin S2 Desktop Speakers"
+  },
+  {
+    "slug": "orrin-c1-usb-conference-speakerphone",
+    "position": 1,
+    "file": "assets/product-photos/orrin-c1-usb-conference-speakerphone-1.webp",
+    "alt": "Orrin C1 USB Conference Speakerphone"
+  },
+  {
+    "slug": "marlow-h2-usb-office-headset",
+    "position": 1,
+    "file": "assets/product-photos/marlow-h2-usb-office-headset-1.webp",
+    "alt": "Marlow H2 USB Office Headset"
+  },
+  {
+    "slug": "marlow-h2-mono-usb-headset",
+    "position": 1,
+    "file": "assets/product-photos/marlow-h2-mono-usb-headset-1.webp",
+    "alt": "Marlow H2 Mono USB Headset"
+  },
+  {
+    "slug": "marlow-mic-1-usb-condenser-microphone",
+    "position": 1,
+    "file": "assets/product-photos/marlow-mic-1-usb-condenser-microphone-1.webp",
+    "alt": "Marlow Mic 1 USB Condenser Microphone"
+  },
+  {
+    "slug": "marlow-bar-1-monitor-soundbar",
+    "position": 1,
+    "file": "assets/product-photos/marlow-bar-1-monitor-soundbar-1.webp",
+    "alt": "Marlow Bar 1 Monitor Soundbar"
+  },
+  {
+    "slug": "lumi-arc-led-desk-lamp",
+    "position": 1,
+    "file": "assets/product-photos/lumi-arc-led-desk-lamp-1.webp",
+    "alt": "Lumi Arc LED Desk Lamp"
+  },
+  {
+    "slug": "lumi-beam-monitor-light-bar",
+    "position": 1,
+    "file": "assets/product-photos/lumi-beam-monitor-light-bar-1.webp",
+    "alt": "Lumi Beam Monitor Light Bar"
+  },
+  {
+    "slug": "lumi-beam-monitor-light-bar",
+    "position": 2,
+    "file": "assets/product-photos/lumi-beam-monitor-light-bar-2.webp",
+    "alt": "Lumi Beam Monitor Light Bar, side view"
+  },
+  {
+    "slug": "lumi-beam-monitor-light-bar",
+    "position": 3,
+    "file": "assets/product-photos/lumi-beam-monitor-light-bar-3.webp",
+    "alt": "Lumi Beam Monitor Light Bar, in use on a desk"
+  },
+  {
+    "slug": "lumi-c1-1080p-webcam",
+    "position": 1,
+    "file": "assets/product-photos/lumi-c1-1080p-webcam-1.webp",
+    "alt": "Lumi C1 1080p Webcam"
+  },
+  {
+    "slug": "halden-field-felt-desk-mat",
+    "position": 1,
+    "file": "assets/product-photos/halden-field-felt-desk-mat-1.webp",
+    "alt": "Halden Field Felt Desk Mat"
+  },
+  {
+    "slug": "halden-field-leather-desk-mat",
+    "position": 1,
+    "file": "assets/product-photos/halden-field-leather-desk-mat-1.webp",
+    "alt": "Halden Field Leather Desk Mat"
+  },
+  {
+    "slug": "halden-rest-memory-foam-wrist-rest",
+    "position": 1,
+    "file": "assets/product-photos/halden-rest-memory-foam-wrist-rest-1.webp",
+    "alt": "Halden Rest Memory Foam Wrist Rest"
+  },
+  {
+    "slug": "tessel-ls1-aluminium-laptop-stand",
+    "position": 1,
+    "file": "assets/product-photos/tessel-ls1-aluminium-laptop-stand-1.webp",
+    "alt": "Tessel LS1 Aluminium Laptop Stand"
+  },
+  {
+    "slug": "tessel-vs1-vertical-laptop-stand",
+    "position": 1,
+    "file": "assets/product-photos/tessel-vs1-vertical-laptop-stand-1.webp",
+    "alt": "Tessel VS1 Vertical Laptop Stand"
+  },
+  {
+    "slug": "tessel-dr1-standing-desk-converter",
+    "position": 1,
+    "file": "assets/product-photos/tessel-dr1-standing-desk-converter-1.webp",
+    "alt": "Tessel DR1 Standing Desk Converter"
+  },
+  {
+    "slug": "corda-d12-usb-c-docking-station",
+    "position": 1,
+    "file": "assets/product-photos/corda-d12-usb-c-docking-station-1.webp",
+    "alt": "Corda D12 USB-C Docking Station"
+  },
+  {
+    "slug": "corda-d12-usb-c-docking-station",
+    "position": 2,
+    "file": "assets/product-photos/corda-d12-usb-c-docking-station-2.webp",
+    "alt": "Corda D12 USB-C Docking Station, side view"
+  },
+  {
+    "slug": "corda-d12-usb-c-docking-station",
+    "position": 3,
+    "file": "assets/product-photos/corda-d12-usb-c-docking-station-3.webp",
+    "alt": "Corda D12 USB-C Docking Station, in use on a desk"
+  },
+  {
+    "slug": "corda-h7-7-port-usb-hub",
+    "position": 1,
+    "file": "assets/product-photos/corda-h7-7-port-usb-hub-1.webp",
+    "alt": "Corda H7 7-Port USB Hub"
+  },
+  {
+    "slug": "corda-c2-usb-c-cable-2m",
+    "position": 1,
+    "file": "assets/product-photos/corda-c2-usb-c-cable-2m-1.webp",
+    "alt": "Corda C2 USB-C Cable 2m"
+  },
+  {
+    "slug": "corda-hd2-hdmi-2-1-cable-2m",
+    "position": 1,
+    "file": "assets/product-photos/corda-hd2-hdmi-2-1-cable-2m-1.webp",
+    "alt": "Corda HD2 HDMI 2.1 Cable 2m"
+  },
+  {
+    "slug": "corda-dp2-displayport-cable-2m",
+    "position": 1,
+    "file": "assets/product-photos/corda-dp2-displayport-cable-2m-1.webp",
+    "alt": "Corda DP2 DisplayPort Cable 2m"
+  },
+  {
+    "slug": "marlow-t4-travel-usb-c-hub",
+    "position": 1,
+    "file": "assets/product-photos/marlow-t4-travel-usb-c-hub-1.webp",
+    "alt": "Marlow T4 Travel USB-C Hub"
+  },
+  {
+    "slug": "marlow-p65-65w-usb-c-charger",
+    "position": 1,
+    "file": "assets/product-photos/marlow-p65-65w-usb-c-charger-1.webp",
+    "alt": "Marlow P65 65W USB-C Charger"
+  },
+  {
+    "slug": "marlow-e1-usb-c-ethernet-adapter",
+    "position": 1,
+    "file": "assets/product-photos/marlow-e1-usb-c-ethernet-adapter-1.webp",
+    "alt": "Marlow E1 USB-C Ethernet Adapter"
+  },
+  {
+    "slug": "marlow-a1-usb-c-to-usb-a-adapter",
+    "position": 1,
+    "file": "assets/product-photos/marlow-a1-usb-c-to-usb-a-adapter-1.webp",
+    "alt": "Marlow A1 USB-C to USB-A Adapter"
+  },
+  {
+    "slug": "fennick-k1-wired-keyboard",
+    "position": 1,
+    "file": "assets/product-photos/fennick-k1-wired-keyboard-1.webp",
+    "alt": "Fennick K1 Wired Keyboard"
+  },
+  {
+    "slug": "fennick-km2-wireless-keyboard-and-mouse-set",
+    "position": 1,
+    "file": "assets/product-photos/fennick-km2-wireless-keyboard-and-mouse-set-1.webp",
+    "alt": "Fennick KM2 Wireless Keyboard and Mouse Set"
+  },
+  {
+    "slug": "varden-studio-wireless-keyboard",
+    "position": 1,
+    "file": "assets/product-photos/varden-studio-wireless-keyboard-1.webp",
+    "alt": "Varden Studio Wireless Keyboard"
+  },
+  {
+    "slug": "fennick-m1-wired-mouse",
+    "position": 1,
+    "file": "assets/product-photos/fennick-m1-wired-mouse-1.webp",
+    "alt": "Fennick M1 Wired Mouse"
+  },
+  {
+    "slug": "fennick-m3-wireless-mouse",
+    "position": 1,
+    "file": "assets/product-photos/fennick-m3-wireless-mouse-1.webp",
+    "alt": "Fennick M3 Wireless Mouse"
+  },
+  {
+    "slug": "varden-studio-wireless-mouse",
+    "position": 1,
+    "file": "assets/product-photos/varden-studio-wireless-mouse-1.webp",
+    "alt": "Varden Studio Wireless Mouse"
+  },
+  {
+    "slug": "aster-f22-22-inch-full-hd-monitor",
+    "position": 1,
+    "file": "assets/product-photos/aster-f22-22-inch-full-hd-monitor-1.webp",
+    "alt": "Aster F22 22-inch Full HD Monitor"
+  },
+  {
+    "slug": "aster-o32-32-inch-4k-oled-monitor",
+    "position": 1,
+    "file": "assets/product-photos/aster-o32-32-inch-4k-oled-monitor-1.webp",
+    "alt": "Aster O32 32-inch 4K OLED Monitor"
+  },
+  {
+    "slug": "varden-studio-27-5k-display",
+    "position": 1,
+    "file": "assets/product-photos/varden-studio-27-5k-display-1.webp",
+    "alt": "Varden Studio 27 5K Display"
+  },
+  {
+    "slug": "solvig-nc7-noise-cancelling-headphones",
+    "position": 1,
+    "file": "assets/product-photos/solvig-nc7-noise-cancelling-headphones-1.webp",
+    "alt": "Solvig NC7 Noise Cancelling Headphones"
+  },
+  {
+    "slug": "solvig-st2-wireless-desktop-speaker",
+    "position": 1,
+    "file": "assets/product-photos/solvig-st2-wireless-desktop-speaker-1.webp",
+    "alt": "Solvig ST2 Wireless Desktop Speaker"
+  },
+  {
+    "slug": "solvig-eb1-wired-earbuds",
+    "position": 1,
+    "file": "assets/product-photos/solvig-eb1-wired-earbuds-1.webp",
+    "alt": "Solvig EB1 Wired Earbuds"
+  },
+  {
+    "slug": "wrenley-lift-140-electric-standing-desk",
+    "position": 1,
+    "file": "assets/product-photos/wrenley-lift-140-electric-standing-desk-1.webp",
+    "alt": "Wrenley Lift 140 Electric Standing Desk"
+  },
+  {
+    "slug": "wrenley-riser-monitor-stand",
+    "position": 1,
+    "file": "assets/product-photos/wrenley-riser-monitor-stand-1.webp",
+    "alt": "Wrenley Riser Monitor Stand"
+  },
+  {
+    "slug": "wrenley-rocker-adjustable-footrest",
+    "position": 1,
+    "file": "assets/product-photos/wrenley-rocker-adjustable-footrest-1.webp",
+    "alt": "Wrenley Rocker Adjustable Footrest"
+  },
+  {
+    "slug": "fennick-ca1-usb-a-to-usb-c-cable-1m",
+    "position": 1,
+    "file": "assets/product-photos/fennick-ca1-usb-a-to-usb-c-cable-1m-1.webp",
+    "alt": "Fennick CA1 USB-A to USB-C Cable 1m"
+  },
+  {
+    "slug": "fennick-cat-6-ethernet-cable-5m",
+    "position": 1,
+    "file": "assets/product-photos/fennick-cat-6-ethernet-cable-5m-1.webp",
+    "alt": "Fennick Cat 6 Ethernet Cable 5m"
+  },
+  {
+    "slug": "corda-d16-usb4-docking-station",
+    "position": 1,
+    "file": "assets/product-photos/corda-d16-usb4-docking-station-1.webp",
+    "alt": "Corda D16 USB4 Docking Station"
+  },
+  {
+    "slug": "fennick-l11-11-6-inch-laptop",
+    "position": 1,
+    "file": "assets/product-photos/fennick-l11-11-6-inch-laptop-1.webp",
+    "alt": "Fennick L11 11.6-inch Laptop"
+  },
+  {
+    "slug": "fennick-l14-14-inch-laptop",
+    "position": 1,
+    "file": "assets/product-photos/fennick-l14-14-inch-laptop-1.webp",
+    "alt": "Fennick L14 14-inch Laptop"
+  },
+  {
+    "slug": "fennick-l15-15-6-inch-laptop",
+    "position": 1,
+    "file": "assets/product-photos/fennick-l15-15-6-inch-laptop-1.webp",
+    "alt": "Fennick L15 15.6-inch Laptop"
+  },
+  {
+    "slug": "fennick-l15-plus-15-6-inch-laptop",
+    "position": 1,
+    "file": "assets/product-photos/fennick-l15-plus-15-6-inch-laptop-1.webp",
+    "alt": "Fennick L15 Plus 15.6-inch Laptop"
+  },
+  {
+    "slug": "fennick-x13-business-laptop",
+    "position": 1,
+    "file": "assets/product-photos/fennick-x13-business-laptop-1.webp",
+    "alt": "Fennick X13 Business Laptop"
+  },
+  {
+    "slug": "fennick-x14-business-laptop",
+    "position": 1,
+    "file": "assets/product-photos/fennick-x14-business-laptop-1.webp",
+    "alt": "Fennick X14 Business Laptop"
+  },
+  {
+    "slug": "varden-go-12-laptop",
+    "position": 1,
+    "file": "assets/product-photos/varden-go-12-laptop-1.webp",
+    "alt": "Varden Go 12 Laptop"
+  },
+  {
+    "slug": "varden-slate-13-laptop",
+    "position": 1,
+    "file": "assets/product-photos/varden-slate-13-laptop-1.webp",
+    "alt": "Varden Slate 13 Laptop"
+  },
+  {
+    "slug": "varden-flip-14-convertible-laptop",
+    "position": 1,
+    "file": "assets/product-photos/varden-flip-14-convertible-laptop-1.webp",
+    "alt": "Varden Flip 14 Convertible Laptop"
+  },
+  {
+    "slug": "varden-slate-15-laptop",
+    "position": 1,
+    "file": "assets/product-photos/varden-slate-15-laptop-1.webp",
+    "alt": "Varden Slate 15 Laptop"
+  },
+  {
+    "slug": "varden-pro-14-laptop",
+    "position": 1,
+    "file": "assets/product-photos/varden-pro-14-laptop-1.webp",
+    "alt": "Varden Pro 14 Laptop"
+  },
+  {
+    "slug": "varden-pro-16-laptop",
+    "position": 1,
+    "file": "assets/product-photos/varden-pro-16-laptop-1.webp",
+    "alt": "Varden Pro 16 Laptop"
+  },
+  {
+    "slug": "wolden-p2-inkjet-all-in-one-printer",
+    "position": 1,
+    "file": "assets/product-photos/wolden-p2-inkjet-all-in-one-printer-1.webp",
+    "alt": "Wolden P2 Inkjet All-in-One Printer"
+  },
+  {
+    "slug": "wolden-p3-ink-tank-all-in-one-printer",
+    "position": 1,
+    "file": "assets/product-photos/wolden-p3-ink-tank-all-in-one-printer-1.webp",
+    "alt": "Wolden P3 Ink Tank All-in-One Printer"
+  },
+  {
+    "slug": "wolden-l1-mono-laser-printer",
+    "position": 1,
+    "file": "assets/product-photos/wolden-l1-mono-laser-printer-1.webp",
+    "alt": "Wolden L1 Mono Laser Printer"
+  },
+  {
+    "slug": "wolden-l4-colour-laser-all-in-one-printer",
+    "position": 1,
+    "file": "assets/product-photos/wolden-l4-colour-laser-all-in-one-printer-1.webp",
+    "alt": "Wolden L4 Colour Laser All-in-One Printer"
+  },
+  {
+    "slug": "wolden-l8-office-colour-laser-printer",
+    "position": 1,
+    "file": "assets/product-photos/wolden-l8-office-colour-laser-printer-1.webp",
+    "alt": "Wolden L8 Office Colour Laser Printer"
+  },
+  {
+    "slug": "wolden-p2-black-ink-cartridge",
+    "position": 1,
+    "file": "assets/product-photos/wolden-p2-black-ink-cartridge-1.webp",
+    "alt": "Wolden P2 Black Ink Cartridge"
+  },
+  {
+    "slug": "wolden-p2-colour-ink-cartridge",
+    "position": 1,
+    "file": "assets/product-photos/wolden-p2-colour-ink-cartridge-1.webp",
+    "alt": "Wolden P2 Colour Ink Cartridge"
+  },
+  {
+    "slug": "wolden-p3-colour-ink-bottle-set",
+    "position": 1,
+    "file": "assets/product-photos/wolden-p3-colour-ink-bottle-set-1.webp",
+    "alt": "Wolden P3 Colour Ink Bottle Set"
+  },
+  {
+    "slug": "wolden-l1-black-toner-cartridge",
+    "position": 1,
+    "file": "assets/product-photos/wolden-l1-black-toner-cartridge-1.webp",
+    "alt": "Wolden L1 Black Toner Cartridge"
+  },
+  {
+    "slug": "marlow-ds1-document-scanner",
+    "position": 1,
+    "file": "assets/product-photos/marlow-ds1-document-scanner-1.webp",
+    "alt": "Marlow DS1 Document Scanner"
+  },
+  {
+    "slug": "marlow-ps1-portable-scanner",
+    "position": 1,
+    "file": "assets/product-photos/marlow-ps1-portable-scanner-1.webp",
+    "alt": "Marlow PS1 Portable Scanner"
+  },
+  {
+    "slug": "marlow-lp1-label-printer",
+    "position": 1,
+    "file": "assets/product-photos/marlow-lp1-label-printer-1.webp",
+    "alt": "Marlow LP1 Label Printer"
+  },
+  {
+    "slug": "kelda-r5-wi-fi-6-router",
+    "position": 1,
+    "file": "assets/product-photos/kelda-r5-wi-fi-6-router-1.webp",
+    "alt": "Kelda R5 Wi-Fi 6 Router"
+  },
+  {
+    "slug": "kelda-r7-wi-fi-7-router",
+    "position": 1,
+    "file": "assets/product-photos/kelda-r7-wi-fi-7-router-1.webp",
+    "alt": "Kelda R7 Wi-Fi 7 Router"
+  },
+  {
+    "slug": "kelda-m6-mesh-wi-fi-3-pack",
+    "position": 1,
+    "file": "assets/product-photos/kelda-m6-mesh-wi-fi-3-pack-1.webp",
+    "alt": "Kelda M6 Mesh Wi-Fi 3-Pack"
+  },
+  {
+    "slug": "kelda-m6-mesh-add-on-point",
+    "position": 1,
+    "file": "assets/product-photos/kelda-m6-mesh-add-on-point-1.webp",
+    "alt": "Kelda M6 Mesh Add-on Point"
+  },
+  {
+    "slug": "kelda-m7-mesh-wi-fi-7-3-pack",
+    "position": 1,
+    "file": "assets/product-photos/kelda-m7-mesh-wi-fi-7-3-pack-1.webp",
+    "alt": "Kelda M7 Mesh Wi-Fi 7 3-Pack"
+  },
+  {
+    "slug": "kelda-ap6-ceiling-access-point",
+    "position": 1,
+    "file": "assets/product-photos/kelda-ap6-ceiling-access-point-1.webp",
+    "alt": "Kelda AP6 Ceiling Access Point"
+  },
+  {
+    "slug": "kelda-x1-wi-fi-range-extender",
+    "position": 1,
+    "file": "assets/product-photos/kelda-x1-wi-fi-range-extender-1.webp",
+    "alt": "Kelda X1 Wi-Fi Range Extender"
+  },
+  {
+    "slug": "kelda-pl2-powerline-adapter-kit",
+    "position": 1,
+    "file": "assets/product-photos/kelda-pl2-powerline-adapter-kit-1.webp",
+    "alt": "Kelda PL2 Powerline Adapter Kit"
+  },
+  {
+    "slug": "corda-s5-5-port-gigabit-switch",
+    "position": 1,
+    "file": "assets/product-photos/corda-s5-5-port-gigabit-switch-1.webp",
+    "alt": "Corda S5 5-Port Gigabit Switch"
+  },
+  {
+    "slug": "corda-s8-8-port-gigabit-switch",
+    "position": 1,
+    "file": "assets/product-photos/corda-s8-8-port-gigabit-switch-1.webp",
+    "alt": "Corda S8 8-Port Gigabit Switch"
+  },
+  {
+    "slug": "corda-s16p-16-port-poe-switch",
+    "position": 1,
+    "file": "assets/product-photos/corda-s16p-16-port-poe-switch-1.webp",
+    "alt": "Corda S16P 16-Port PoE Switch"
+  },
+  {
+    "slug": "corda-s24-24-port-managed-switch",
+    "position": 1,
+    "file": "assets/product-photos/corda-s24-24-port-managed-switch-1.webp",
+    "alt": "Corda S24 24-Port Managed Switch"
+  }
+]
