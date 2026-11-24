@@ -139,6 +139,7 @@ printf 'Empty schema blocked API startup and kept web stopped.\n'
 # schema script only to the newly created scratch database.
 printf 'Creating the seed-42 fixture in %s.\n' "$scratch_db"
 compose exec -T db createdb -U commercelab -- "$scratch_db"
+sql "$scratch_db" <"$repo_root/commercelab/data/roles.sql"
 sql "$scratch_db" <"$repo_root/commercelab/data/db.sql"
 compose run --rm --no-deps -T --entrypoint python \
     --volume "$repo_root/scripts:/app/scripts:ro" \
