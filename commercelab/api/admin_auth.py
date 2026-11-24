@@ -55,16 +55,19 @@ class TokenVerifier:
         audience: str,
         fetch_jwks: Callable[[], dict],
         min_refetch_seconds: float = 30.0,
+        initial_backoff_seconds: float = 5.0,
         clock: Callable[[], float] = time.monotonic,
     ):
         self._issuer = issuer
         self._audience = audience
         self._fetch_jwks = fetch_jwks
         self._min_refetch = min_refetch_seconds
+        self._backoff = initial_backoff_seconds
         self._clock = clock
         self._lock = threading.Lock()
         self._keys: dict[str, jwt.PyJWK] | None = None  # replaced whole, never mutated
         self._last_refetch: float | None = None
+        self._last_attempt: float | None = None  # failed initial loads only matter
 
     def verify(self, token: str) -> AdminPrincipal:
         try:
@@ -97,16 +100,28 @@ class TokenVerifier:
         return AdminPrincipal(sub, datetime.fromtimestamp(claims["exp"], tz=UTC))
 
     def _key_for(self, kid: str) -> jwt.PyJWK:
+        # Known kid: no lock, so verification never waits on a fetch in flight.
+        # `_keys` is replaced whole, so this read is safe.
+        keys = self._keys
+        if keys is not None and kid in keys:
+            return keys[kid]
         with self._lock:
-            if self._keys is None:
-                self._load()  # first use: not rate-limited
+            keys = self._keys  # another thread may have just loaded it
+            if keys is not None and kid in keys:
+                return keys[kid]
+            now = self._clock()
+            if keys is None:
+                # Nothing cached yet: every attempt counts, so a failing JWKS
+                # endpoint costs one fetch per backoff, however many tokens arrive.
+                if self._last_attempt is not None and now - self._last_attempt < self._backoff:
+                    raise InvalidAdminToken("JWKS unavailable, backing off")
+                self._last_attempt = now
+            else:
+                if self._last_refetch is not None and now - self._last_refetch < self._min_refetch:
+                    raise InvalidAdminToken("unknown kid")
+                self._last_refetch = now  # a failed attempt counts too
+            self._load()
             key = self._keys.get(kid)
-            if key is None:
-                now = self._clock()
-                if self._last_refetch is None or now - self._last_refetch >= self._min_refetch:
-                    self._last_refetch = now  # a failed attempt counts too
-                    self._load()
-                    key = self._keys.get(kid)
         if key is None:
             raise InvalidAdminToken("unknown kid")
         return key

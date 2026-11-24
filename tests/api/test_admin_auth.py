@@ -1,6 +1,7 @@
 """Tests for api/admin_auth.py: verifying Better Auth JWTs (EdDSA, via JWKS)."""
 
 import base64
+import threading
 import time
 
 import jwt
@@ -193,6 +194,56 @@ def test_unknown_kid_does_not_refetch_more_than_every_30s(key):
     with pytest.raises(InvalidAdminToken):
         v.verify(bad)
     assert fetcher.calls == 3
+
+
+def test_failing_first_load_is_rate_limited(key):
+    now = [1000.0]
+    calls = []
+
+    def down():
+        calls.append(1)
+        raise OSError("down")
+
+    v = TokenVerifier(issuer=ISSUER, audience=AUDIENCE, fetch_jwks=down, clock=lambda: now[0])
+    forged = sign(_claims(), key, kid="anything")
+    for _ in range(50):
+        with pytest.raises(InvalidAdminToken):
+            v.verify(forged)
+    assert len(calls) == 1
+    now[0] += 6
+    with pytest.raises(InvalidAdminToken):
+        v.verify(forged)
+    assert len(calls) == 2
+
+
+def test_known_kid_does_not_wait_for_a_refetch_in_flight(key):
+    entered, release = threading.Event(), threading.Event()
+    calls = []
+
+    def fetch():
+        calls.append(1)
+        if len(calls) > 1:
+            entered.set()
+            release.wait(5)
+        return {"keys": [_public_jwk(key, "k1")]}
+
+    v = TokenVerifier(issuer=ISSUER, audience=AUDIENCE, fetch_jwks=fetch)
+    v.verify(sign(_claims(), key))
+    slow = threading.Thread(
+        target=lambda: pytest.raises(
+            InvalidAdminToken, v.verify, sign(_claims(), key, kid="unknown")
+        )
+    )
+    slow.start()
+    assert entered.wait(5)
+    done = []
+    fast = threading.Thread(target=lambda: done.append(v.verify(sign(_claims(), key))))
+    fast.start()
+    fast.join(2)
+    finished = not fast.is_alive()
+    release.set()
+    slow.join(5)
+    assert finished and done[0].user_id == "user-1"
 
 
 def _app(verifier) -> TestClient:
