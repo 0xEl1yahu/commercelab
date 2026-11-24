@@ -10,6 +10,7 @@ TABLES = {
     "categories", "products", "images", "product_images", "collections",
     "collection_products", "customers", "orders", "order_items", "order_addresses",
     "inventory", "reservations", "stock_movements", "payments", "refunds",
+    "user", "session", "account", "verification", "jwks",
 }
 
 

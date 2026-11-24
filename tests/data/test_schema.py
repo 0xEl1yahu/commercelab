@@ -180,6 +180,7 @@ def test_every_table_exists(conn):
         "categories", "products", "images", "product_images", "collections",
         "collection_products", "customers", "orders", "order_items", "order_addresses",
         "inventory", "reservations", "stock_movements", "payments", "refunds",
+        "user", "session", "account", "verification", "jwks",
     }
 
 
@@ -305,3 +306,14 @@ def test_order_items_require_name_and_sku(conn, base, missing):
             [base["order_id"], second_product, values["product_name"], values["sku"]],
         )
     assert raised.value.diag.column_name == missing
+
+
+def test_auth_tables_exist(conn):
+    rows = conn.execute("SELECT relname FROM pg_class WHERE relkind='r' AND relname = ANY(%s)",
+                        [["user", "session", "account", "verification", "jwks"]]).fetchall()
+    assert {r[0] for r in rows} == {"user", "session", "account", "verification", "jwks"}
+
+
+def test_user_has_username_column(conn):
+    assert conn.execute("SELECT 1 FROM information_schema.columns "
+                        "WHERE table_name='user' AND column_name='username'").fetchone()
