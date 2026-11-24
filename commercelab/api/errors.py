@@ -4,12 +4,13 @@ Domain modules raise their own exceptions and know nothing about HTTP; this
 module decides what each one means to a client:
   404  the thing in the URL doesn't exist
   409  the request conflicts with the current state (stock, an earlier request)
-  422  the body refers to something invalid
+  422  the body or query refers to something invalid
 """
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
+from commercelab.analytics.dashboard import UnknownCategory
 from commercelab.api.models import InsufficientStockOut
 from commercelab.domain import catalogue, images, inventory, orders
 
@@ -21,6 +22,7 @@ STATUS_FOR = {
     orders.IdempotencyConflict: 409,
     orders.ProductUnavailable: 422,
     orders.CustomerNotFound: 422,
+    UnknownCategory: 422,
 }
 
 

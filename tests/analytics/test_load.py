@@ -1,5 +1,7 @@
 from datetime import UTC, datetime, timedelta
 
+import pandas as pd
+
 from commercelab.analytics import load
 
 START = datetime(2025, 1, 1, tzinfo=UTC)
@@ -64,3 +66,13 @@ def test_loaders_never_read_customer_data():
     source = inspect.getsource(load)
     for word in ("customers", "email", "phone"):
         assert word not in source.lower()
+
+
+def test_lines_for_orders_are_those_orders_lines_whatever_their_date(conn, seeded):
+    lines = load.load_lines(conn, START, END)
+    ids = [int(i) for i in lines["order_id"].unique()[[0, 5, -1]]]
+    by_id = load.load_lines_for_orders(conn, ids)
+    expected = lines[lines["order_id"].isin(ids)].reset_index(drop=True)
+    pd.testing.assert_frame_equal(by_id, expected)
+    empty = load.load_lines_for_orders(conn, [])
+    assert list(empty.columns) == list(lines.columns) and len(empty) == 0

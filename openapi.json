@@ -265,6 +265,35 @@
         "title": "CategoryOut",
         "type": "object"
       },
+      "CategoryShareOut": {
+        "properties": {
+          "revenue": {
+            "description": "GBP, tax-inclusive. Serialised as a string, e.g. \"97.90\".",
+            "title": "Revenue",
+            "type": "string"
+          },
+          "selected": {
+            "title": "Selected",
+            "type": "boolean"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "title",
+          "revenue",
+          "selected"
+        ],
+        "title": "CategoryShareOut",
+        "type": "object"
+      },
       "CheckoutItem": {
         "properties": {
           "product_id": {
@@ -394,6 +423,144 @@
         "title": "ContactIn",
         "type": "object"
       },
+      "CountFigureOut": {
+        "properties": {
+          "change_percent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "One decimal place, as a string, e.g. \"4.0\". Null when undefined.",
+            "title": "Change Percent"
+          },
+          "current": {
+            "title": "Current",
+            "type": "integer"
+          },
+          "previous": {
+            "title": "Previous",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "current",
+          "previous",
+          "change_percent"
+        ],
+        "title": "CountFigureOut",
+        "type": "object"
+      },
+      "DashboardOut": {
+        "description": "Everything the dashboard shows, from one consistent read.",
+        "properties": {
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/CategoryShareOut"
+            },
+            "title": "Categories",
+            "type": "array"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The category slug filtered on, or null for all.",
+            "title": "Category"
+          },
+          "data_version": {
+            "description": "The activity version this snapshot was built at.",
+            "title": "Data Version",
+            "type": "integer"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "headline": {
+            "$ref": "#/components/schemas/HeadlineOut"
+          },
+          "latest_orders": {
+            "items": {
+              "$ref": "#/components/schemas/LatestOrderOut"
+            },
+            "title": "Latest Orders",
+            "type": "array"
+          },
+          "payments": {
+            "$ref": "#/components/schemas/PaymentsCardOut"
+          },
+          "range": {
+            "enum": [
+              "today",
+              "7d",
+              "30d",
+              "90d",
+              "ytd"
+            ],
+            "title": "Range",
+            "type": "string"
+          },
+          "series": {
+            "items": {
+              "$ref": "#/components/schemas/SeriesPointOut"
+            },
+            "title": "Series",
+            "type": "array"
+          },
+          "series_unit": {
+            "enum": [
+              "hour",
+              "day"
+            ],
+            "title": "Series Unit",
+            "type": "string"
+          },
+          "stock": {
+            "items": {
+              "$ref": "#/components/schemas/StockRowOut"
+            },
+            "title": "Stock",
+            "type": "array"
+          },
+          "window_end": {
+            "format": "date-time",
+            "title": "Window End",
+            "type": "string"
+          },
+          "window_start": {
+            "format": "date-time",
+            "title": "Window Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "generated_at",
+          "data_version",
+          "category",
+          "range",
+          "window_start",
+          "window_end",
+          "series_unit",
+          "headline",
+          "series",
+          "categories",
+          "stock",
+          "payments",
+          "latest_orders"
+        ],
+        "title": "DashboardOut",
+        "type": "object"
+      },
       "ErrorOut": {
         "properties": {
           "detail": {
@@ -461,6 +628,37 @@
           }
         },
         "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "HeadlineOut": {
+        "properties": {
+          "average_order": {
+            "$ref": "#/components/schemas/MoneyFigureOut"
+          },
+          "margin_percent": {
+            "$ref": "#/components/schemas/PercentFigureOut",
+            "description": "Gross margin on revenue ex VAT."
+          },
+          "orders": {
+            "$ref": "#/components/schemas/CountFigureOut"
+          },
+          "revenue": {
+            "$ref": "#/components/schemas/MoneyFigureOut"
+          },
+          "revenue_ex_vat": {
+            "description": "The current window's revenue without VAT.",
+            "title": "Revenue Ex Vat",
+            "type": "string"
+          }
+        },
+        "required": [
+          "revenue",
+          "revenue_ex_vat",
+          "orders",
+          "average_order",
+          "margin_percent"
+        ],
+        "title": "HeadlineOut",
         "type": "object"
       },
       "Health": {
@@ -534,6 +732,81 @@
           "available"
         ],
         "title": "InsufficientStockOut",
+        "type": "object"
+      },
+      "LatestLineOut": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "quantity"
+        ],
+        "title": "LatestLineOut",
+        "type": "object"
+      },
+      "LatestOrderOut": {
+        "description": "A feed entry. No customer name, email, phone or street.",
+        "properties": {
+          "amount": {
+            "description": "GBP, tax-inclusive. Serialised as a string, e.g. \"97.90\".",
+            "title": "Amount",
+            "type": "string"
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/LatestLineOut"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "placed_at": {
+            "format": "date-time",
+            "title": "Placed At",
+            "type": "string"
+          },
+          "reference": {
+            "title": "Reference",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "paid",
+              "fulfilled",
+              "cancelled"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reference",
+          "placed_at",
+          "status",
+          "amount",
+          "city",
+          "lines"
+        ],
+        "title": "LatestOrderOut",
         "type": "object"
       },
       "ListingCardOut": {
@@ -624,6 +897,39 @@
           "comparison_spec"
         ],
         "title": "ListingCardOut",
+        "type": "object"
+      },
+      "MoneyFigureOut": {
+        "properties": {
+          "change_percent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "One decimal place, as a string, e.g. \"4.0\". Null when undefined.",
+            "title": "Change Percent"
+          },
+          "current": {
+            "description": "GBP, tax-inclusive. Serialised as a string, e.g. \"97.90\".",
+            "title": "Current",
+            "type": "string"
+          },
+          "previous": {
+            "description": "The same figure over the previous window. GBP, tax-inclusive. Serialised as a string, e.g. \"97.90\".",
+            "title": "Previous",
+            "type": "string"
+          }
+        },
+        "required": [
+          "current",
+          "previous",
+          "change_percent"
+        ],
+        "title": "MoneyFigureOut",
         "type": "object"
       },
       "OrderItemOut": {
@@ -766,6 +1072,105 @@
           "address"
         ],
         "title": "OrderOut",
+        "type": "object"
+      },
+      "PaymentsCardOut": {
+        "properties": {
+          "awaiting_fulfilment": {
+            "description": "Orders paid and not yet fulfilled, now.",
+            "title": "Awaiting Fulfilment",
+            "type": "integer"
+          },
+          "failure_rate_percent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "One decimal place, as a string, e.g. \"4.0\". Null when undefined.",
+            "title": "Failure Rate Percent"
+          },
+          "refund_percent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "One decimal place, as a string, e.g. \"4.0\". Null when undefined.",
+            "title": "Refund Percent"
+          },
+          "unknown_amount": {
+            "description": "GBP, tax-inclusive. Serialised as a string, e.g. \"97.90\".",
+            "title": "Unknown Amount",
+            "type": "string"
+          },
+          "unknown_count": {
+            "description": "Orders whose payment needs reconciling, now.",
+            "title": "Unknown Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "awaiting_fulfilment",
+          "failure_rate_percent",
+          "unknown_count",
+          "unknown_amount",
+          "refund_percent"
+        ],
+        "title": "PaymentsCardOut",
+        "type": "object"
+      },
+      "PercentFigureOut": {
+        "properties": {
+          "change_points": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "current - previous, in points. One decimal place, as a string, e.g. \"4.0\". Null when undefined.",
+            "title": "Change Points"
+          },
+          "current": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "One decimal place, as a string, e.g. \"4.0\". Null when undefined.",
+            "title": "Current"
+          },
+          "previous": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "One decimal place, as a string, e.g. \"4.0\". Null when undefined.",
+            "title": "Previous"
+          }
+        },
+        "required": [
+          "current",
+          "previous",
+          "change_points"
+        ],
+        "title": "PercentFigureOut",
         "type": "object"
       },
       "ProductCardOut": {
@@ -1022,6 +1427,40 @@
         "title": "QuoteItem",
         "type": "object"
       },
+      "SeriesPointOut": {
+        "properties": {
+          "at": {
+            "description": "Start of the hour, or London midnight of the day.",
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "revenue": {
+            "description": "GBP, tax-inclusive. Serialised as a string, e.g. \"97.90\".",
+            "title": "Revenue",
+            "type": "string"
+          },
+          "rolling_mean": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Trailing 7-day mean; null for hours.",
+            "title": "Rolling Mean"
+          }
+        },
+        "required": [
+          "at",
+          "revenue",
+          "rolling_mean"
+        ],
+        "title": "SeriesPointOut",
+        "type": "object"
+      },
       "SpecOut": {
         "properties": {
           "label": {
@@ -1038,6 +1477,52 @@
           "value"
         ],
         "title": "SpecOut",
+        "type": "object"
+      },
+      "StockRowOut": {
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "integer"
+          },
+          "days_cover": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Whole days of cover at the last 28 days' rate.",
+            "title": "Days Cover"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "sold_out",
+              "low",
+              "short_cover"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "slug",
+          "available",
+          "status",
+          "days_cover"
+        ],
+        "title": "StockRowOut",
         "type": "object"
       },
       "ValidationError": {
@@ -1088,6 +1573,167 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/admin/dashboard": {
+      "get": {
+        "description": "Every figure the dashboard shows, from one read. Refetch on each activity event.",
+        "operationId": "dashboard_admin_dashboard_get",
+        "parameters": [
+          {
+            "description": "A category slug; absent for all.",
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A category slug; absent for all.",
+              "title": "Category"
+            }
+          },
+          {
+            "in": "query",
+            "name": "range",
+            "required": false,
+            "schema": {
+              "default": "30d",
+              "enum": [
+                "today",
+                "7d",
+                "30d",
+                "90d",
+                "ytd"
+              ],
+              "title": "Range",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "No valid admin token"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorOut"
+                    },
+                    {
+                      "$ref": "#/components/schemas/HTTPValidationError"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Invalid request: a string detail (ErrorOut) or a validation list"
+          }
+        },
+        "summary": "Dashboard",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/events": {
+      "get": {
+        "operationId": "events_admin_events_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Server-sent events: `event: activity` with the data version, first at once and then on every change; `: ping` every 15 s. Ends when the token expires."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "No valid admin token"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Events",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/cart/quote": {
       "post": {
         "description": "Price the browser's cart: current prices, clamped quantities, VAT and total.\n\nNever a 422 for a stale or oversized cart: unknown or discontinued ids come\nback in `removed`, and quantities above what can be bought are clamped\n(`limited: true`). Reserves nothing.",

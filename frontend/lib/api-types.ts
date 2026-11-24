@@ -4,6 +4,43 @@
  */
 
 export interface paths {
+    "/admin/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Dashboard
+         * @description Every figure the dashboard shows, from one read. Refetch on each activity event.
+         */
+        get: operations["dashboard_admin_dashboard_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Events */
+        get: operations["events_admin_events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/cart/quote": {
         parameters: {
             query?: never;
@@ -336,6 +373,20 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** CategoryShareOut */
+        CategoryShareOut: {
+            /**
+             * Revenue
+             * @description GBP, tax-inclusive. Serialised as a string, e.g. "97.90".
+             */
+            revenue: string;
+            /** Selected */
+            selected: boolean;
+            /** Slug */
+            slug: string;
+            /** Title */
+            title: string;
+        };
         /** CheckoutItem */
         CheckoutItem: {
             /** Product Id */
@@ -383,6 +434,69 @@ export interface components {
             /** Phone */
             phone: string;
         };
+        /** CountFigureOut */
+        CountFigureOut: {
+            /**
+             * Change Percent
+             * @description One decimal place, as a string, e.g. "4.0". Null when undefined.
+             */
+            change_percent: string | null;
+            /** Current */
+            current: number;
+            /** Previous */
+            previous: number;
+        };
+        /**
+         * DashboardOut
+         * @description Everything the dashboard shows, from one consistent read.
+         */
+        DashboardOut: {
+            /** Categories */
+            categories: components["schemas"]["CategoryShareOut"][];
+            /**
+             * Category
+             * @description The category slug filtered on, or null for all.
+             */
+            category: string | null;
+            /**
+             * Data Version
+             * @description The activity version this snapshot was built at.
+             */
+            data_version: number;
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            headline: components["schemas"]["HeadlineOut"];
+            /** Latest Orders */
+            latest_orders: components["schemas"]["LatestOrderOut"][];
+            payments: components["schemas"]["PaymentsCardOut"];
+            /**
+             * Range
+             * @enum {string}
+             */
+            range: "today" | "7d" | "30d" | "90d" | "ytd";
+            /** Series */
+            series: components["schemas"]["SeriesPointOut"][];
+            /**
+             * Series Unit
+             * @enum {string}
+             */
+            series_unit: "hour" | "day";
+            /** Stock */
+            stock: components["schemas"]["StockRowOut"][];
+            /**
+             * Window End
+             * Format: date-time
+             */
+            window_end: string;
+            /**
+             * Window Start
+             * Format: date-time
+             */
+            window_start: string;
+        };
         /** ErrorOut */
         ErrorOut: {
             /** Detail */
@@ -410,6 +524,19 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** HeadlineOut */
+        HeadlineOut: {
+            average_order: components["schemas"]["MoneyFigureOut"];
+            /** @description Gross margin on revenue ex VAT. */
+            margin_percent: components["schemas"]["PercentFigureOut"];
+            orders: components["schemas"]["CountFigureOut"];
+            revenue: components["schemas"]["MoneyFigureOut"];
+            /**
+             * Revenue Ex Vat
+             * @description The current window's revenue without VAT.
+             */
+            revenue_ex_vat: string;
         };
         /** Health */
         Health: {
@@ -445,6 +572,40 @@ export interface components {
             /** Requested */
             requested: number;
         };
+        /** LatestLineOut */
+        LatestLineOut: {
+            /** Name */
+            name: string;
+            /** Quantity */
+            quantity: number;
+        };
+        /**
+         * LatestOrderOut
+         * @description A feed entry. No customer name, email, phone or street.
+         */
+        LatestOrderOut: {
+            /**
+             * Amount
+             * @description GBP, tax-inclusive. Serialised as a string, e.g. "97.90".
+             */
+            amount: string;
+            /** City */
+            city: string | null;
+            /** Lines */
+            lines: components["schemas"]["LatestLineOut"][];
+            /**
+             * Placed At
+             * Format: date-time
+             */
+            placed_at: string;
+            /** Reference */
+            reference: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "paid" | "fulfilled" | "cancelled";
+        };
         /** ListingCardOut */
         ListingCardOut: {
             /** Brand */
@@ -477,6 +638,24 @@ export interface components {
              * @enum {string}
              */
             stock_status: "in_stock" | "low_stock" | "out_of_stock";
+        };
+        /** MoneyFigureOut */
+        MoneyFigureOut: {
+            /**
+             * Change Percent
+             * @description One decimal place, as a string, e.g. "4.0". Null when undefined.
+             */
+            change_percent: string | null;
+            /**
+             * Current
+             * @description GBP, tax-inclusive. Serialised as a string, e.g. "97.90".
+             */
+            current: string;
+            /**
+             * Previous
+             * @description The same figure over the previous window. GBP, tax-inclusive. Serialised as a string, e.g. "97.90".
+             */
+            previous: string;
         };
         /** OrderItemOut */
         OrderItemOut: {
@@ -545,6 +724,52 @@ export interface components {
             total: string;
             /** Vat Included */
             vat_included: string;
+        };
+        /** PaymentsCardOut */
+        PaymentsCardOut: {
+            /**
+             * Awaiting Fulfilment
+             * @description Orders paid and not yet fulfilled, now.
+             */
+            awaiting_fulfilment: number;
+            /**
+             * Failure Rate Percent
+             * @description One decimal place, as a string, e.g. "4.0". Null when undefined.
+             */
+            failure_rate_percent: string | null;
+            /**
+             * Refund Percent
+             * @description One decimal place, as a string, e.g. "4.0". Null when undefined.
+             */
+            refund_percent: string | null;
+            /**
+             * Unknown Amount
+             * @description GBP, tax-inclusive. Serialised as a string, e.g. "97.90".
+             */
+            unknown_amount: string;
+            /**
+             * Unknown Count
+             * @description Orders whose payment needs reconciling, now.
+             */
+            unknown_count: number;
+        };
+        /** PercentFigureOut */
+        PercentFigureOut: {
+            /**
+             * Change Points
+             * @description current - previous, in points. One decimal place, as a string, e.g. "4.0". Null when undefined.
+             */
+            change_points: string | null;
+            /**
+             * Current
+             * @description One decimal place, as a string, e.g. "4.0". Null when undefined.
+             */
+            current: string | null;
+            /**
+             * Previous
+             * @description One decimal place, as a string, e.g. "4.0". Null when undefined.
+             */
+            previous: string | null;
         };
         /**
          * ProductCardOut
@@ -658,12 +883,50 @@ export interface components {
             /** Quantity */
             quantity: number;
         };
+        /** SeriesPointOut */
+        SeriesPointOut: {
+            /**
+             * At
+             * Format: date-time
+             * @description Start of the hour, or London midnight of the day.
+             */
+            at: string;
+            /**
+             * Revenue
+             * @description GBP, tax-inclusive. Serialised as a string, e.g. "97.90".
+             */
+            revenue: string;
+            /**
+             * Rolling Mean
+             * @description Trailing 7-day mean; null for hours.
+             */
+            rolling_mean: string | null;
+        };
         /** SpecOut */
         SpecOut: {
             /** Label */
             label: string;
             /** Value */
             value: string;
+        };
+        /** StockRowOut */
+        StockRowOut: {
+            /** Available */
+            available: number;
+            /**
+             * Days Cover
+             * @description Whole days of cover at the last 28 days' rate.
+             */
+            days_cover: number | null;
+            /** Name */
+            name: string;
+            /** Slug */
+            slug: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "sold_out" | "low" | "short_cover";
         };
         /** ValidationError */
         ValidationError: {
@@ -687,6 +950,90 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    dashboard_admin_dashboard_get: {
+        parameters: {
+            query?: {
+                /** @description A category slug; absent for all. */
+                category?: string | null;
+                range?: "today" | "7d" | "30d" | "90d" | "ytd";
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardOut"];
+                };
+            };
+            /** @description No valid admin token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Invalid request: a string detail (ErrorOut) or a validation list */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"] | components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    events_admin_events_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Server-sent events: `event: activity` with the data version, first at once and then on every change; `: ping` every 15 s. Ends when the token expires. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": string;
+                };
+            };
+            /** @description No valid admin token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     quote_cart_quote_post: {
         parameters: {
             query?: never;

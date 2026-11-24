@@ -2,6 +2,7 @@
 
 This file assembles the app and nothing more:
   - opens the connection pool at startup and closes it at shutdown
+  - starts the activity listener (one LISTEN connection) and stops it at shutdown
   - registers the domain-exception -> HTTP mapping (api/errors.py)
   - includes the routers (api/routes/)
 
@@ -18,8 +19,19 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from commercelab.analytics.dashboard import DashboardCache
+from commercelab.analytics.live import ActivityHub
 from commercelab.api import errors
-from commercelab.api.routes import cart, collections, health, images, orders, products
+from commercelab.api.routes import (
+    admin,
+    cart,
+    collections,
+    health,
+    images,
+    orders,
+    products,
+)
+from commercelab.config import settings
 from commercelab.data import db
 
 
@@ -28,7 +40,10 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     # Everything before `yield` runs once at startup, everything after at shutdown.
     db.open_pool()
     try:
-        yield
+        app.state.activity = ActivityHub()
+        app.state.dashboard_cache = DashboardCache()
+        async with app.state.activity.listening(settings.database_url):
+            yield
     finally:
         db.close_pool()
 
@@ -36,6 +51,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 app = FastAPI(title="CommerceLab", version="0.1.0", lifespan=lifespan)
 errors.register(app)
 for router in (
-    health.router, products.router, collections.router, cart.router, orders.router, images.router
+    health.router, products.router, collections.router, cart.router, orders.router, images.router,
+    admin.router,
 ):
     app.include_router(router)

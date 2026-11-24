@@ -42,28 +42,38 @@ LINE_COLUMNS = [
 ]
 
 
-def load_lines(conn: psycopg.Connection, start: datetime, end: datetime) -> pd.DataFrame:
-    """Every order line of every order placed in [start, end), whatever its status."""
-    rows = _rows(
-        conn,
-        """
-        SELECT o.id, o.created_at, o.status, oi.product_id, p.category, oi.quantity,
-               (oi.quantity * oi.unit_price * 100)::bigint,
-               (oi.quantity * oi.unit_cost * 100)::bigint,
-               (o.total * 100)::bigint
-          FROM orders o
-          JOIN order_items oi ON oi.order_id = o.id
-          JOIN products p ON p.id = oi.product_id
-         WHERE o.created_at >= %s AND o.created_at < %s
-         ORDER BY o.id, oi.product_id
-        """,
-        (start, end),
-    )
+_LINES_SQL = """
+    SELECT o.id, o.created_at, o.status, oi.product_id, p.category, oi.quantity,
+           (oi.quantity * oi.unit_price * 100)::bigint,
+           (oi.quantity * oi.unit_cost * 100)::bigint,
+           (o.total * 100)::bigint
+      FROM orders o
+      JOIN order_items oi ON oi.order_id = o.id
+      JOIN products p ON p.id = oi.product_id
+     WHERE {where}
+     ORDER BY o.id, oi.product_id
+"""
+
+
+def _lines_frame(rows: list) -> pd.DataFrame:
     return _frame(
         rows, LINE_COLUMNS,
         ints=("order_id", "product_id", "quantity", "line_pence", "cost_pence", "order_total_pence"),
         times=("created_at",),
     )
+
+
+def load_lines(conn: psycopg.Connection, start: datetime, end: datetime) -> pd.DataFrame:
+    """Every order line of every order placed in [start, end), whatever its status."""
+    sql = _LINES_SQL.format(where="o.created_at >= %s AND o.created_at < %s")
+    return _lines_frame(_rows(conn, sql, (start, end)))
+
+
+def load_lines_for_orders(conn: psycopg.Connection, order_ids: list[int]) -> pd.DataFrame:
+    """Every line of the given orders, whenever they were placed. Same columns as load_lines."""
+    if not order_ids:
+        return _lines_frame([])
+    return _lines_frame(_rows(conn, _LINES_SQL.format(where="o.id = ANY(%s)"), (order_ids,)))
 
 
 def load_payments(conn: psycopg.Connection, start: datetime, end: datetime) -> pd.DataFrame:

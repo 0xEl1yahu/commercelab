@@ -19,6 +19,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from commercelab.analytics.windows import Range
 from commercelab.domain.cart import MAX_LINE_QUANTITY
 from commercelab.domain.catalogue import StockStatus
 
@@ -227,6 +228,103 @@ class OrderOut(BaseModel):
     total: Decimal
     vat_included: Decimal
     address: AddressOut | None = Field(description="Null for orders placed without one.")
+
+
+# --- admin dashboard ----------------------------------------------------------------
+# Behind sign-in (GET /admin/...). These are the only schemas that carry margin.
+# Percentages are strings with one decimal place ("4.0"), null when there is
+# nothing to divide by (no revenue, no attempts, no previous period).
+
+PERCENT = 'One decimal place, as a string, e.g. "4.0". Null when undefined.'
+
+
+class MoneyFigureOut(BaseModel):
+    current: Decimal = Field(description=GBP)
+    previous: Decimal = Field(description="The same figure over the previous window. " + GBP)
+    change_percent: Decimal | None = Field(description=PERCENT)
+
+
+class CountFigureOut(BaseModel):
+    current: int
+    previous: int
+    change_percent: Decimal | None = Field(description=PERCENT)
+
+
+class PercentFigureOut(BaseModel):
+    current: Decimal | None = Field(description=PERCENT)
+    previous: Decimal | None = Field(description=PERCENT)
+    change_points: Decimal | None = Field(description="current - previous, in points. " + PERCENT)
+
+
+class HeadlineOut(BaseModel):
+    revenue: MoneyFigureOut
+    revenue_ex_vat: Decimal = Field(description="The current window's revenue without VAT.")
+    orders: CountFigureOut
+    average_order: MoneyFigureOut
+    margin_percent: PercentFigureOut = Field(description="Gross margin on revenue ex VAT.")
+
+
+class SeriesPointOut(BaseModel):
+    at: datetime = Field(description="Start of the hour, or London midnight of the day.")
+    revenue: Decimal = Field(description=GBP)
+    rolling_mean: Decimal | None = Field(description="Trailing 7-day mean; null for hours.")
+
+
+class CategoryShareOut(BaseModel):
+    slug: str
+    title: str
+    revenue: Decimal = Field(description=GBP)
+    selected: bool
+
+
+class StockRowOut(BaseModel):
+    name: str
+    slug: str
+    available: int
+    status: Literal["sold_out", "low", "short_cover"]
+    days_cover: int | None = Field(description="Whole days of cover at the last 28 days' rate.")
+
+
+class PaymentsCardOut(BaseModel):
+    awaiting_fulfilment: int = Field(description="Orders paid and not yet fulfilled, now.")
+    failure_rate_percent: Decimal | None = Field(description=PERCENT)
+    unknown_count: int = Field(description="Orders whose payment needs reconciling, now.")
+    unknown_amount: Decimal = Field(description=GBP)
+    refund_percent: Decimal | None = Field(description=PERCENT)
+
+
+class LatestLineOut(BaseModel):
+    name: str
+    quantity: int
+
+
+class LatestOrderOut(BaseModel):
+    """A feed entry. No customer name, email, phone or street."""
+
+    reference: str
+    placed_at: datetime
+    status: Literal["pending", "paid", "fulfilled", "cancelled"]
+    amount: Decimal = Field(description=GBP)
+    city: str | None
+    lines: list[LatestLineOut]
+
+
+class DashboardOut(BaseModel):
+    """Everything the dashboard shows, from one consistent read."""
+
+    generated_at: datetime
+    data_version: int = Field(description="The activity version this snapshot was built at.")
+    category: str | None = Field(description="The category slug filtered on, or null for all.")
+    range: Range
+    window_start: datetime
+    window_end: datetime
+    series_unit: Literal["hour", "day"]
+    headline: HeadlineOut
+    series: list[SeriesPointOut]
+    categories: list[CategoryShareOut]
+    stock: list[StockRowOut]
+    payments: PaymentsCardOut
+    latest_orders: list[LatestOrderOut]
 
 
 # --- errors and health --------------------------------------------------------------
