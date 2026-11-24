@@ -1,14 +1,18 @@
 "use client";
 
+import { useRouter } from "next/navigation";
+
 import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
 
 export default function AdminError({ reset }: { error: Error; reset: () => void }) {
+  const router = useRouter();
+
   async function signOut() {
     try {
       await authClient.signOut();
     } finally {
-      window.location.href = "/admin/sign-in"; // full load: drops client state
+      router.replace("/admin/sign-in");
     }
   }
 
