@@ -4,7 +4,7 @@ CommerceLab is a learning project: an e-commerce system for an invented
 computer, IT and office-equipment shop, built so it **feels completely real**.
 
 - **Backend:** Python FastAPI, with PostgreSQL as the single source of truth.
-- **Storefront and admin dashboard:** Next.js, in `frontend/`. Built on the `admin/dashboard` branch, awaiting the owner's merge. Staff sign in with Better Auth; the dashboard reads FastAPI's `/admin/*`.
+- **Storefront and admin dashboard:** Next.js, in `frontend/`. Built and merged into `main`. Staff sign in with Better Auth; the dashboard reads FastAPI's `/admin/*`.
 - **Analytics:** `commercelab/analytics/` (pandas) feeds the dashboard. DuckDB is later.
 
 The owner cares most about the design; the backend exists to give the design
@@ -109,8 +109,8 @@ How the code is written:
 - **Shared invariants** (`assert_all_hold`) run after any test that changes stock, orders or payments.
 
 What the owner decides:
-- **Approval points:** the spec, the plans, the product-photo contact sheet, and any merge into `main`.
-- **Commits and pushes happen only when the owner asks.** Branch before committing on `main`. Agents never merge into `main`.
+- **Approval points:** the spec, the plans, the product-photo contact sheet, and when a finished branch goes into `main`.
+- **Commits, pushes and merges happen when the owner asks.** Branch before committing on `main`. Once the owner says to merge, an agent merges the branch into `main` locally, after the full test gate passes on the merged result.
 - **A contract problem** (schema, `api/models.py`, `openapi.json`) is fixed at the source and never worked around.
 
 ## History: how the storefront was built
