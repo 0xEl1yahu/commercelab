@@ -18,3 +18,12 @@ export type Order = Schemas["OrderOut"];
 export type CheckoutRequest = Schemas["CheckoutRequest"];
 export type InsufficientStock = Schemas["InsufficientStockOut"];
 export type Image = Schemas["ImageOut"];
+
+// The admin dashboard (GET /admin/dashboard, via /api/admin/dashboard).
+export type Dashboard = Schemas["DashboardOut"];
+export type DashboardRange = Dashboard["range"];
+export type SeriesPoint = Schemas["SeriesPointOut"];
+export type CategoryShare = Schemas["CategoryShareOut"];
+export type StockRow = Schemas["StockRowOut"];
+export type PaymentsCard = Schemas["PaymentsCardOut"];
+export type LatestOrder = Schemas["LatestOrderOut"];

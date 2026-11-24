@@ -1,0 +1,95 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+
+import { Button } from "@/components/ui/button";
+import { formatAge } from "@/lib/admin-format";
+import { authClient } from "@/lib/auth-client";
+import { cn } from "@/lib/utils";
+
+import type { LiveStatus } from "./use-live-dashboard";
+import { useNow } from "./use-now";
+
+type Props = { status: LiveStatus; updatedAt: Date; username: string };
+
+/** The admin bar: name, live state, who is signed in, and Sign out. */
+export function AdminHeader({ status, updatedAt, username }: Props) {
+  const router = useRouter();
+
+  async function signOut() {
+    try {
+      await authClient.signOut();
+    } finally {
+      router.replace("/admin/sign-in");
+    }
+  }
+
+  return (
+    <header className="sticky top-0 z-40 border-b border-line bg-white/85 backdrop-blur-xl backdrop-saturate-150">
+      <div className="shop-container flex h-13 items-center gap-3 md:gap-4">
+        <Link href="/admin" className="shrink-0 text-callout font-semibold tracking-tight text-ink">
+          CommerceLab<span className="ml-1.5 font-medium text-muted">Admin</span>
+        </Link>
+        <LiveLabel status={status} updatedAt={updatedAt} className="ml-auto" />
+        <div className="flex items-center gap-2" title={`Signed in as ${username}`}>
+          <span
+            aria-hidden="true"
+            className="grid size-7 place-items-center rounded-full bg-surface text-caption font-semibold text-ink-2 uppercase"
+          >
+            {username.slice(0, 2)}
+          </span>
+          <span className="text-footnote text-ink-2 max-md:sr-only">
+            <span className="sr-only">Signed in as </span>
+            {username}
+          </span>
+        </div>
+        <Button type="button" variant="ghost" size="sm" onClick={signOut} className="-mr-2 text-ink-2">
+          Sign out
+        </Button>
+      </div>
+    </header>
+  );
+}
+
+function LiveLabel({ status, updatedAt, className }: { status: LiveStatus; updatedAt: Date; className?: string }) {
+  const now = useNow();
+  const live = status === "live";
+  const age = now ? formatAge(Math.max(0, now.getTime() - updatedAt.getTime())) : null;
+
+  return (
+    <div className={cn("flex items-center gap-2 text-caption text-muted", className)}>
+      <span aria-hidden="true" className="relative flex size-2">
+        {live ? (
+          // One soft ripple each time new figures arrive.
+          <span
+            key={updatedAt.getTime()}
+            className="absolute inset-0 animate-ping rounded-full bg-ok/60"
+            style={{ animationIterationCount: 1 }}
+          />
+        ) : null}
+        <span
+          className={cn(
+            "relative size-2 rounded-full transition-colors",
+            live ? "bg-ok ring-3 ring-ok/20" : "bg-low ring-3 ring-low/20",
+          )}
+        />
+      </span>
+      {/* The visible text ticks every second, so it is not a live region. The status
+          line below changes only when the connection drops, and that is announced. */}
+      <span className="tabular-nums whitespace-nowrap">
+        {live ? (
+          <>
+            Live
+            {age ? <span className="max-sm:hidden"> · updated {age}</span> : null}
+          </>
+        ) : (
+          "Reconnecting…"
+        )}
+      </span>
+      <span role="status" className="sr-only">
+        {live ? "" : "Live updates paused. Reconnecting."}
+      </span>
+    </div>
+  );
+}

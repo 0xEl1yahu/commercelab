@@ -24,21 +24,35 @@ export async function requireSession() {
 export type Session = Awaited<ReturnType<typeof requireSession>>;
 
 /**
+ * The current session's JWT (15 minutes), or null when there is no session. Never
+ * redirects, so route handlers can answer a plain 401; any other failure is thrown.
+ */
+export async function sessionToken(requestHeaders: Headers): Promise<string | null> {
+  try {
+    const { token } = await getAuth().api.getToken({ headers: requestHeaders });
+    return token || null;
+  } catch (error) {
+    if (error instanceof APIError && Number(error.statusCode) === 401) return null;
+    throw error;
+  }
+}
+
+/**
  * A fresh JWT for the current session (15 minutes). Redirects to sign-in only when
  * there is no session; any other failure is thrown, so a signed-in user is never
  * bounced between /admin and /admin/sign-in.
  */
 export async function adminToken(): Promise<string> {
-  const requestHeaders = await headers();
-  let token: string | undefined;
-  try {
-    ({ token } = await getAuth().api.getToken({ headers: requestHeaders }));
-  } catch (error) {
-    if (error instanceof APIError && Number(error.statusCode) === 401) redirect(SIGN_IN);
-    throw error;
-  }
+  const token = await sessionToken(await headers());
   if (!token) redirect(SIGN_IN);
   return token;
+}
+
+/** A plain backend request with the bearer token, for the relays in app/api/admin/*. */
+export function adminFetchRaw(path: string, token: string, init: RequestInit = {}): Promise<Response> {
+  const requestHeaders = new Headers(init.headers);
+  requestHeaders.set("authorization", `Bearer ${token}`);
+  return apiFetchRaw(path, { ...init, headers: requestHeaders });
 }
 
 function withQuery(path: string, query?: Query): string {
