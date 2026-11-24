@@ -23,3 +23,6 @@ frontend/playwright-report/
 # Claude Code local state
 .claude/settings.local.json
 .claude/worktrees/
+
+# Old stock-photo download cache (retired; photos now live in assets/product-photos/)
+.cache/
