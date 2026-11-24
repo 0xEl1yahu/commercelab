@@ -79,11 +79,11 @@ test("on mobile the quiet desk row scrolls sideways", async ({ page }) => {
   expect(scrollWidth).toBeGreaterThan(clientWidth);
 });
 
-test("category strip links to all six categories", async ({ page }) => {
+test("category strip links to all nine categories", async ({ page }) => {
   await page.goto("/");
   const strip = page.getByRole("region", { name: "Shop by category" });
   const links = strip.getByRole("link");
-  await expect(links).toHaveCount(6);
+  await expect(links).toHaveCount(9);
   const expected = [
     ["Keyboards", "/c/keyboards", "Low-profile, mechanical and compact."],
     ["Mice", "/c/mice", "Quiet, ergonomic and precise."],
@@ -91,6 +91,9 @@ test("category strip links to all six categories", async ({ page }) => {
     ["Audio", "/c/audio", "Headsets, speakers and microphones for calls."],
     ["Desk", "/c/desk", "Lamps, stands, mats and webcams."],
     ["Cables & docks", "/c/cables", "Docks, hubs and the cables between them."],
+    ["Laptops", "/c/laptops", "Everyday, business and pro laptops."],
+    ["Printers & ink", "/c/printers", "Printers, scanners and the ink to go with them."],
+    ["Networking", "/c/networking", "Routers, mesh Wi-Fi and switches."],
   ] as const;
   for (const [i, [title, href, description]] of expected.entries()) {
     await expect(links.nth(i)).toHaveAttribute("href", href);

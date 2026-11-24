@@ -107,5 +107,5 @@ merged and nothing is frozen. The full account is in
 ## Conventions
 
 - **Tone of shop copy:** short, plain and confident. It promises only what the system does, so no confirmation emails and no delivery dates.
-- **Brands are invented:** Halden, Marlow, Tessel, Kestrel, Aster, Orrin, Corda and Lumi. Stock photos come from Unsplash or Pexels, with their licence and credit recorded, and no visible real logos.
+- **Brands are invented:** Halden, Marlow, Tessel, Kestrel, Aster, Orrin, Corda, Lumi, Varden, Fennick, Solvig, Wrenley, Wolden and Kelda. A new name is web-searched first to make sure it isn't a real electronics or office brand. Stock photos come from Unsplash or Pexels, with their licence and credit recorded, and no visible real logos.
 - **Research tools:** Firecrawl is for design research only. Use WebSearch and WebFetch for docs and facts, and `npm view` for package versions.

@@ -60,7 +60,7 @@ def test_database_matches_the_plan(conn, seeded):
     products, customers, data = seeded
     planned = {"products": len(products), "customers": len(customers),
                **{t: len(data[t]) for t in TABLES if t in data}}
-    assert planned["categories"] == 6
+    assert planned["categories"] == 9
     actual = {t: conn.execute(f"SELECT count(*) FROM {t}").fetchone()[0] for t in TABLES}
     assert actual == planned
 
@@ -198,6 +198,56 @@ def test_every_order_has_a_delivery_address(plan):
     assert len({a["city"] for a in addresses}) >= 15
 
 
+def end_stock(plan) -> dict[str, int]:
+    """Each product's available stock (on hand less reserved) at the end, by sku."""
+    products, _, data = plan
+    sku = {p["id"]: p["sku"] for p in products}
+    return {sku[row["product_id"]]: row["on_hand"] - row["reserved"] for row in data["inventory"]}
+
+
+def test_end_stock_is_varied(plan):
+    products, _, _ = plan
+    ordinary = {p["sku"] for p in products if p["active"]} - seed.SCENARIO_SKUS
+    available = [n for sku, n in end_stock(plan).items() if sku in ordinary]
+    assert sum(1 for n in available if n == 0) >= 3
+    assert sum(1 for n in available if 1 <= n <= 5) >= 5
+    assert sum(1 for n in available if n > 150) >= 5
+
+
+def test_scenario_products_keep_their_stock(plan):
+    stock = end_stock(plan)
+    assert stock[seed.LIMITED_SKU] == 2
+    assert stock[seed.SOLD_OUT_SKU] == 0
+    assert [stock[sku] for sku in seed.LOW_STOCK_SKUS] == [4, 5]
+
+
+def test_run_out_products_have_no_restock_in_last_21_days(plan):
+    products, _, data = plan
+    assert len(seed.RUN_OUT_SKUS) >= 3
+    assert not set(seed.RUN_OUT_SKUS) & seed.SCENARIO_SKUS
+    run_out = {p["id"] for p in products if p["sku"] in seed.RUN_OUT_SKUS}
+    assert len(run_out) == len(seed.RUN_OUT_SKUS)
+    cutoff = seed.timeline(END_DATE).end - timedelta(days=21)
+    late = [m for m in data["stock_movements"] if m["product_id"] in run_out
+            and m["reason"] == "restock" and m["created_at"] >= cutoff]
+    assert late == []
+    # ...and they still sold in those weeks, until they ran out.
+    assert any(m["product_id"] in run_out and m["reason"] == "sale" and m["created_at"] >= cutoff
+               for m in data["stock_movements"])
+
+
+# The run-out products' last units are the edge case, and where they fall depends on
+# the dates, so this checks several end dates rather than only the pinned one.
+@pytest.mark.parametrize("days_earlier", [0, 3, 6, 9, 12, 15, 18, 21])
+def test_no_sale_takes_stock_below_zero_or_orders_nothing(days_earlier):
+    _, _, data = seed.generate(42, END_DATE - timedelta(days=days_earlier))
+    assert all(item["quantity"] > 0 for item in data["order_items"])
+    level = Counter()
+    for move in sorted(data["stock_movements"], key=lambda m: m["created_at"]):
+        level[move["product_id"]] += move["quantity_delta"]
+        assert level[move["product_id"]] >= 0, move
+
+
 def test_top_fifth_of_products_carry_over_40_percent_of_units(plan):
     units = Counter()
     for item in plan[2]["order_items"]:
@@ -274,25 +324,27 @@ def _active(conn):
     return conn.execute("SELECT sku, category, brand FROM products WHERE active").fetchall()
 
 
-def test_54_active_products_9_per_category_plus_one_discontinued(conn, seeded):
+def test_10_to_14_active_products_per_category_plus_one_discontinued(conn, seeded):
     rows = conn.execute(
         "SELECT category, count(*) FROM products WHERE active GROUP BY category").fetchall()
-    assert len(rows) == 6 and {n for _, n in rows} == {9}
-    assert conn.execute("SELECT count(*) FROM products").fetchone()[0] == 55
+    assert len(rows) == 9 and all(10 <= n <= 14 for _, n in rows)
+    total, active = conn.execute(
+        "SELECT count(*), count(*) FILTER (WHERE active) FROM products").fetchone()
+    assert total == len(catalogue_data.PRODUCTS) and active == total - 1
 
 
 def test_every_category_has_at_least_two_active_brands(conn, seeded):
     rows = conn.execute("""SELECT category, count(DISTINCT brand) FROM products
                            WHERE active GROUP BY category""").fetchall()
-    assert len(rows) == 6 and all(n >= 2 for _, n in rows)
+    assert len(rows) == 9 and all(n >= 2 for _, n in rows)
 
 
 def test_every_product_has_content(conn, seeded):
     rows = conn.execute("SELECT sku, category, description, specs, price FROM products").fetchall()
-    assert len(rows) == 55
+    assert len(rows) == len(catalogue_data.PRODUCTS)
     for sku, category, description, specs, price in rows:
         assert description.strip(), sku
-        assert 3 <= len(specs) <= 5, sku
+        assert 3 <= len(specs) <= 6, sku
         labels = [s["label"] for s in specs]
         assert all(s["label"].strip() and s["value"].strip() for s in specs), sku
         allowed = ARM_LABELS if sku in ARM_SKUS else LABELS[category]
@@ -306,7 +358,8 @@ def test_prices_are_in_range_and_spread_within_categories(conn, seeded):
             "SELECT price FROM products WHERE category = %s", [category])}
         assert len(prices) >= 6, category
     low, high = conn.execute("SELECT min(price), max(price) FROM products").fetchone()
-    assert low >= 9 and high <= 499
+    # From a £6 cable to a £2,499 laptop, which a reprice could lift by 10%.
+    assert low >= 5 and high <= 2_750
     # The seed reprices a few products by 10% after the content prices are set.
     for sku, expected in [(seed.catalogue_data.SPOTLIGHT_SKU, "119.00"),
                           (seed.LIMITED_SKU, "149.00"), (seed.SOLD_OUT_SKU, "64.00")]:
@@ -378,7 +431,7 @@ def test_order_items_carry_the_product_name_and_sku(conn, seeded):
 
 def test_brands_are_the_invented_set(conn, seeded):
     brands = {r[0] for r in conn.execute("SELECT DISTINCT brand FROM products")}
-    assert brands == {"Halden", "Marlow", "Tessel", "Kestrel", "Aster", "Orrin", "Lumi", "Corda"}
+    assert brands == set(catalogue_data.BRANDS)
 
 
 def test_product_images_match_the_manifest(conn, seeded):

@@ -26,6 +26,13 @@ def active_rows():
     return [row for row in cd.PRODUCTS if row[0] != cd.DISCONTINUED_SKU]
 
 
+def photographed_rows():
+    """The active products the manifest has photos for. Products added with the
+    catalogue expansion have none yet; the storefront shows its fallback tile."""
+    manifest = load_manifest()
+    return [row for row in active_rows() if row[1] in manifest]
+
+
 def highlighted_skus() -> set[str]:
     return {sku for slug, _, _, skus in cd.COLLECTIONS if slug in ("spotlight", "featured") for sku in skus}
 
@@ -48,8 +55,10 @@ needs_cache = pytest.mark.skipif(
 
 def test_manifest_covers_every_active_product_with_the_right_count():
     manifest = load_manifest()
-    expected = {slug: expected_count(sku) for sku, slug, *_ in active_rows()}
-    assert len(expected) == 54
+    original = {row[1] for row in cd.PRODUCTS[:55] if row[0] != cd.DISCONTINUED_SKU}
+    assert len(original) == 54
+    assert original <= set(manifest)  # the original catalogue is fully photographed
+    expected = {slug: expected_count(sku) for sku, slug, *_ in photographed_rows()}
     assert {slug: len(images) for slug, images in manifest.items()} == expected
 
 
@@ -58,7 +67,7 @@ def test_alt_text_is_brand_and_name_with_a_suffix_for_later_positions():
     suffixes = {1: "", 2: ", side view", 3: ", in use"}
     # A product with an image-count override keeps its hero and its "in use" photo.
     two_photo_suffixes = {1: "", 2: ", in use"}
-    for sku, slug, name, brand, _ in active_rows():
+    for sku, slug, name, brand, _ in photographed_rows():
         table = two_photo_suffixes if cd.IMAGE_COUNT_OVERRIDES.get(sku) == 2 else suffixes
         for image in manifest[slug]:
             assert image.alt == f"{brand} {name}{table[image.position]}", (slug, image.position)
@@ -96,7 +105,7 @@ def test_keys_are_unique_and_well_formed():
             assert SHA256.match(image.sha256), (slug, image.position)
             keys.append(image.sha256)
     # every image is a distinct photo, so every key is unique across the whole manifest
-    assert len(set(keys)) == len(keys) == sum(expected_count(sku) for sku, *_ in active_rows())
+    assert len(set(keys)) == len(keys) == sum(expected_count(sku) for sku, *_ in photographed_rows())
 
 
 @needs_cache

@@ -16,13 +16,14 @@ import { expect, test, type Page, type Request } from "@playwright/test";
 
 import { CART_STORAGE_KEY, type CartLine } from "../lib/cart";
 import { formatGBP } from "../lib/money";
-import type { Order, ProductCard, ProductPage } from "../lib/types";
+import type { Order, ProductCard } from "../lib/types";
 import {
   LIMITED_SKU,
   SOLD_OUT_SKU,
   SPOTLIGHT_SKU,
   TEST_CUSTOMER,
   apiUrl,
+  allProducts,
   catalogueIds,
   placeOrderViaApi,
   resetDatabase,
@@ -87,11 +88,6 @@ const parsed = (body: string | null) => JSON.parse(body ?? "null") as unknown;
 const LOW_STOCK_SKUS = { keyboard: "KS-ARC-WHT", lamp: "LM-ARC-LAMP" } as const;
 
 type APIRequest = import("@playwright/test").APIRequestContext;
-
-async function allProducts(request: APIRequest) {
-  const res = await request.get(apiUrl("/products"), { params: { limit: 100 } });
-  return ((await res.json()) as ProductPage).items;
-}
 
 async function lowStockProduct(request: APIRequest, which: keyof typeof LOW_STOCK_SKUS) {
   const sku = LOW_STOCK_SKUS[which];

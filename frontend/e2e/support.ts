@@ -98,6 +98,18 @@ export async function placeOrderViaApi(
 
 export type ProductRef = { id: number; slug: string };
 
+/** Every active product, in the listing's default order, 100 (the page limit) at a time. */
+export async function allProducts(request: APIRequestContext): Promise<ProductCard[]> {
+  const items: ProductCard[] = [];
+  for (;;) {
+    const res = await request.get(apiUrl("/products"), { params: { limit: 100, offset: items.length } });
+    if (!res.ok()) throw new Error(`GET /products gave ${res.status()}`);
+    const page = (await res.json()) as ProductPage;
+    items.push(...page.items);
+    if (page.items.length === 0 || items.length >= page.total) return items;
+  }
+}
+
 /** The scenario products' ids and slugs in the current database, found by sku. */
 export async function catalogueIds(
   request: APIRequestContext,
@@ -106,9 +118,7 @@ export async function catalogueIds(
   if (!spotlightRes.ok()) throw new Error(`GET /collections/spotlight gave ${spotlightRes.status()}`);
   const spotlightCollection = (await spotlightRes.json()) as CollectionDetail;
 
-  const productsRes = await request.get(apiUrl("/products"), { params: { limit: 100 } });
-  if (!productsRes.ok()) throw new Error(`GET /products gave ${productsRes.status()}`);
-  const { items } = (await productsRes.json()) as ProductPage;
+  const items = await allProducts(request);
 
   const bySku = (sku: string, from: ProductCard[]): ProductRef => {
     const product = from.find((p) => p.sku === sku);

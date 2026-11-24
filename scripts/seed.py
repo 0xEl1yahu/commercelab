@@ -24,6 +24,9 @@ What it simulates (the ten months up to the end date, 23:59 London):
     stock movements that are consistent with that state
   - occasional failed payment attempts before a success, a few 'unknown'
     payments on recent orders, and partial/full refunds on old orders
+  - stock that varies by product: each one's profile (deep, standard, lean, slow)
+    sets its opening stock and restocks, and a few products are not restocked in
+    the last weeks, so they sell out by themselves
   - one limited product (catalogue_data.LIMITED_SKU) with exactly 2 in stock,
     two low-stock products and one sold-out product, for the design exercise
 
@@ -53,7 +56,7 @@ from commercelab.data import db
 from commercelab.domain.customers import DeliveryAddress
 from commercelab.domain.orders import request_hash
 from scripts import catalogue_data, image_manifest
-from scripts.catalogue_content import CONTENT
+from scripts.catalogue_content import CONTENT, STOCK_PROFILE
 from scripts.catalogue_data import (
     DISCONTINUED_SKU,
     LIMITED_SKU,
@@ -64,7 +67,7 @@ from scripts.catalogue_data import (
 # --- PATTERNS: every weight that shapes the order history ---------------------------
 # Orders on a London day: a Poisson draw with mean
 #   BASE_PER_DAY * GROWTH ** months_since_start * WEEKDAY[weekday] * SEASON.get(month, 1)
-# Seed 42 ending 2026-11-23 gives 2,569 orders from 1,009 customers.
+# Seed 42 ending 2026-11-23 gives 2,544 orders from 1,005 customers.
 BASE_PER_DAY = 6.3
 GROWTH = 1.04                                    # about 4% more orders each month
 WEEKDAY = (0.90, 0.88, 0.92, 0.96, 1.04, 1.32, 1.24)   # Monday .. Sunday
@@ -73,7 +76,10 @@ HOUR = (                                         # London hour of day, 00 .. 23
     1.0, 0.4, 0.2, 0.15, 0.15, 0.25, 0.6, 1.5, 2.5, 3.0, 3.5, 4.0,
     5.0, 4.8, 3.6, 3.2, 3.2, 3.6, 4.4, 5.6, 6.2, 6.0, 4.6, 2.4,
 )
-POPULARITY_EXPONENT = 0.8      # product weight = 1 / rank ** this, over a shuffled ranking
+POPULARITY_EXPONENT = 0.8      # product weight = 1 / rank ** this, over the ranking below
+# The ranking runs through the stock profiles in this order (best sellers first),
+# shuffled within each profile, with the RUN_OUT_SKUS leading theirs.
+POPULARITY_ORDER = ("deep", "lean", "standard", "slow")
 LINES = {1: 50, 2: 30, 3: 15, 4: 5}              # distinct products per order
 QUANTITY = {1: 70, 2: 22, 3: 8}                  # units per line
 P_NEW = 0.4                    # chance an order comes from a new customer
@@ -81,6 +87,20 @@ P_ONE_TIME = 0.45              # new customers who never come back (loyalty 0)
 LOYALTY_ALPHA = 1.5            # everyone else: loyalty = rng.paretovariate(LOYALTY_ALPHA),
 LOYALTY_CAP = 8.0              # capped here, so no one customer places hundreds of orders
 RECENCY_DAYS = 60              # repeat weight = loyalty * exp(-days since last order / this)
+
+# Stock, by each product's profile (catalogue_content.STOCK_PROFILE):
+#   profile: (opening stock range, restock batch range, restock trigger)
+# A sale that would leave fewer than `trigger` available first books one batch.
+STOCK_PROFILES = {
+    "deep": ((180, 320), (150, 250), 60),       # never below 60
+    "standard": ((40, 120), (50, 150), 10),
+    "lean": ((8, 20), (3, 8), 0),               # a few at a time, restocked only when short
+    "slow": ((6, 14), (4, 10), 0),
+}
+# Products not restocked in the last RUN_OUT_DAYS, so they sell out by themselves.
+# All lean, and the best sellers of their profile (see popularity()).
+RUN_OUT_DAYS = 21
+RUN_OUT_SKUS = ("SV-NC7-BLK", "KD-AP6-WHT", "WD-P3-BLK", "MR-PAD1-GRY")
 
 PENNY = Decimal("0.01")
 LONDON = ZoneInfo("Europe/London")
@@ -276,10 +296,21 @@ def order_times(rng: random.Random, t: Timeline) -> list[datetime]:
 
 
 def popularity(rng: random.Random, sellable: list[dict]) -> list[float]:
-    """Each product's weight: 1 / rank ** POPULARITY_EXPONENT, over a shuffled ranking."""
-    ranks = list(range(1, len(sellable) + 1))
-    rng.shuffle(ranks)
-    return [1 / rank ** POPULARITY_EXPONENT for rank in ranks]
+    """Each product's weight: 1 / rank ** POPULARITY_EXPONENT.
+
+    The ranking puts deep-stocked products first and slow ones last (POPULARITY_ORDER),
+    shuffled within each profile, so the best sellers are the cheap, well-stocked ones.
+    """
+    order = list(range(len(sellable)))
+    rng.shuffle(order)
+    # A stable sort: the shuffle survives within each profile. The run-out products
+    # lead their profile: popular lines whose deliveries stopped.
+    order.sort(key=lambda i: (POPULARITY_ORDER.index(STOCK_PROFILE[sellable[i]["sku"]]),
+                              sellable[i]["sku"] not in RUN_OUT_SKUS))
+    weights = [0.0] * len(sellable)
+    for rank, i in enumerate(order, start=1):
+        weights[i] = 1 / rank ** POPULARITY_EXPONENT
+    return weights
 
 
 def pick_products(rng: random.Random, sellable: list[dict], weights: list[float],
@@ -383,23 +414,40 @@ def simulate(rng: random.Random, t: Timeline,
                  "restock", t.opening_stock_date)
         elif product["sku"] == SOLD_OUT_SKU:
             pass  # nothing on hand, and no movement to say otherwise
-        else:
-            move(product["id"], rng.randint(40, 120), "restock", t.opening_stock_date)
+        elif product["active"]:
+            opening = STOCK_PROFILES[STOCK_PROFILE[product["sku"]]][0]
+            move(product["id"], rng.randint(*opening), "restock", t.opening_stock_date)
 
     # The scenario products and the discontinued one are never ordered.
     sellable = [p for p in products if p["active"] and p["sku"] not in UNORDERED_SKUS]
     weights = popularity(rng, sellable)
+    run_out_from = t.end - timedelta(days=RUN_OUT_DAYS)
+    run_out_ids = {p["id"] for p in sellable if p["sku"] in RUN_OUT_SKUS}
+
+    def available(product_id: int) -> int:
+        return on_hand[product_id] - reserved[product_id]
+
+    def frozen(product_id: int, at: datetime) -> bool:
+        """No more restocks: a run-out product in its last weeks."""
+        return product_id in run_out_ids and at >= run_out_from
 
     for order_id, placed_at in enumerate(order_times(rng, t), start=1):
         customer_id = customer_for(placed_at)
         address = homes[customer_id]
+        # A product that has run out for good can't be ordered.
+        pool = [(p, w) for p, w in zip(sellable, weights, strict=True)
+                if not (frozen(p["id"], placed_at) and available(p["id"]) == 0)]
         n_lines = rng.choices(list(LINES), weights=list(LINES.values()))[0]
-        items = [{
-            "order_id": order_id, "product_id": p["id"],
-            "quantity": rng.choices(list(QUANTITY), weights=list(QUANTITY.values()))[0],
-            "unit_price": price_at(p, placed_at, t.reprice_date), "unit_cost": p["unit_cost"],
-            "product_name": p["name"], "sku": p["sku"],
-        } for p in pick_products(rng, sellable, weights, n_lines)]
+        items = []
+        for p in pick_products(rng, [p for p, _ in pool], [w for _, w in pool], n_lines):
+            quantity = rng.choices(list(QUANTITY), weights=list(QUANTITY.values()))[0]
+            if frozen(p["id"], placed_at):
+                quantity = min(quantity, available(p["id"]))  # the last few, as many as are left
+            items.append({
+                "order_id": order_id, "product_id": p["id"], "quantity": quantity,
+                "unit_price": price_at(p, placed_at, t.reprice_date), "unit_cost": p["unit_cost"],
+                "product_name": p["name"], "sku": p["sku"],
+            })
         total = money(sum(i["quantity"] * i["unit_price"] for i in items))
         status = pick_status(rng, placed_at, t.end)
         lines = sorted((i["product_id"], i["quantity"]) for i in items)
@@ -413,12 +461,14 @@ def simulate(rng: random.Random, t: Timeline,
         data["order_items"].extend(items)
         data["order_addresses"].append({"order_id": order_id, **dataclasses.asdict(address)})
 
-        # Every checkout reserves stock; restock first if it would run short.
+        # Every checkout reserves stock. A sale that would take stock below the
+        # product's restock trigger books a restock first (never for a frozen run-out).
         reservation_status = {"pending": "active", "cancelled": "released"}.get(status, "committed")
         for item in items:
             pid, qty = item["product_id"], item["quantity"]
-            if on_hand[pid] - reserved[pid] < qty:
-                move(pid, rng.randint(50, 150), "restock", placed_at - timedelta(hours=1))
+            _, batch, trigger = STOCK_PROFILES[STOCK_PROFILE[item["sku"]]]
+            while not frozen(pid, placed_at) and available(pid) - qty < trigger:
+                move(pid, rng.randint(*batch), "restock", placed_at - timedelta(hours=1))
             data["reservations"].append({
                 "order_id": order_id, "product_id": pid, "quantity": qty,
                 "status": reservation_status, "expires_at": None, "created_at": placed_at,

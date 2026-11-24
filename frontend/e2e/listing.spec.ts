@@ -3,8 +3,8 @@ import { expect, test, type Page } from "@playwright/test";
 import type { ProductDetail } from "../lib/types";
 import { apiUrl, resetDatabase, withSparseProduct } from "./support";
 
-// The seeded keyboards: nine active products, three each from Halden, Marlow and
-// Tessel, and one of them (Marlow's Slim 2) sold out.
+// The seeded keyboards: twelve active products, three each from Halden, Marlow and
+// Tessel, two from Fennick and one from Varden, and one of them (Marlow's Slim 2) sold out.
 const SOLD_OUT_KEYBOARD = "Slim 2 Wireless Keyboard";
 
 test.beforeAll(() => {
@@ -21,24 +21,24 @@ async function tilePrices(page: Page): Promise<number[]> {
   return texts.map((t) => Number(t.replace(/[£,]/g, "")));
 }
 
-test("keyboards shows 9 results, 8 on page 1 and 1 on page 2", async ({ page }) => {
+test("keyboards shows 12 results, 8 on page 1 and 4 on page 2", async ({ page }) => {
   await page.goto("/c/keyboards");
   await expect(page.getByRole("heading", { level: 1, name: "Keyboards" })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toContainText("Home›Keyboards");
   await expect(page.getByText("Free delivery on every order.")).toBeVisible();
-  await expect(count(page)).toHaveText("9 results");
+  await expect(count(page)).toHaveText("12 results");
   await expect(tiles(page)).toHaveCount(8);
-  await expect(page.getByText("Showing 1–8 of 9")).toBeVisible();
+  await expect(page.getByText("Showing 1–8 of 12")).toBeVisible();
 
   const pager = page.getByRole("navigation", { name: "Pages" });
   await expect(pager.getByRole("link", { name: "Page 1" })).toHaveAttribute("aria-current", "page");
   await pager.getByRole("link", { name: "Page 2" }).click();
 
   await expect(page).toHaveURL(/\/c\/keyboards\?page=2$/);
-  await expect(tiles(page)).toHaveCount(1);
-  await expect(page.getByText("Showing 9–9 of 9")).toBeVisible();
+  await expect(tiles(page)).toHaveCount(4);
+  await expect(page.getByText("Showing 9–12 of 12")).toBeVisible();
   await expect(pager.getByRole("link", { name: "Page 2" })).toHaveAttribute("aria-current", "page");
-  await expect(count(page)).toHaveText("9 results");
+  await expect(count(page)).toHaveText("12 results");
 });
 
 test("brand filter narrows results and adds a removable pill", async ({ page }) => {
@@ -68,13 +68,13 @@ test("brand filter narrows results and adds a removable pill", async ({ page }) 
   await expect(pill).toHaveCount(0);
 
   await page.getByRole("link", { name: "Remove Tessel filter" }).click();
-  await expect(count(page)).toHaveText("9 results");
+  await expect(count(page)).toHaveText("12 results");
   await expect(page).toHaveURL(/\/c\/keyboards$/);
 });
 
 test("a filter change goes back to page 1", async ({ page }) => {
   await page.goto("/c/keyboards?page=2");
-  await expect(tiles(page)).toHaveCount(1);
+  await expect(tiles(page)).toHaveCount(4);
   await page.getByRole("button", { name: "Brand" }).click();
   await page.getByRole("menuitemcheckbox", { name: "Marlow" }).click();
   await expect(count(page)).toHaveText("3 results");
@@ -90,13 +90,13 @@ test("in stock only hides the sold-out keyboard", async ({ page }) => {
   await page.getByRole("switch", { name: "In stock only" }).click();
 
   await expect(page).toHaveURL(/in_stock=1/);
-  await expect(count(page)).toHaveText("8 results");
+  await expect(count(page)).toHaveText("11 results");
   await expect(page.getByRole("link", { name: new RegExp(SOLD_OUT_KEYBOARD) })).toHaveCount(0);
   await expect(page.getByText("Out of stock")).toHaveCount(0);
   await expect(page.getByRole("switch", { name: "In stock only" })).toBeChecked();
 
   await page.getByRole("switch", { name: "In stock only" }).click();
-  await expect(count(page)).toHaveText("9 results");
+  await expect(count(page)).toHaveText("12 results");
   await expect(page).toHaveURL(/\/c\/keyboards\?sort=name$/);
 });
 
@@ -117,7 +117,7 @@ test("sorting by price low to high orders the tiles", async ({ page }) => {
   await expect.poll(async () => (await tilePrices(page))[0]).not.toBe(asc[0]);
   const desc = await tilePrices(page);
   expect(desc).toEqual([...desc].sort((a, b) => b - a));
-  // The dearest of all nine leads the descending list.
+  // The dearest of all twelve leads the descending list.
   expect(desc[0]).toBeGreaterThanOrEqual(asc[asc.length - 1]);
 });
 
@@ -160,7 +160,7 @@ test("the price popover filters by a range and shows it as a pill", async ({ pag
 
   await page.getByRole("link", { name: /^Remove price filter/ }).click();
   await expect(page).toHaveURL(/\/c\/keyboards$/);
-  await expect(count(page)).toHaveText("9 results");
+  await expect(count(page)).toHaveText("12 results");
 });
 
 test("a change made while the price slider settles is kept", async ({ page }) => {
@@ -186,9 +186,9 @@ test("a shared filtered URL opens already filtered, and back undoes a filter", a
 
   await page.goto("/c/keyboards");
   await page.getByRole("switch", { name: "In stock only" }).click();
-  await expect(count(page)).toHaveText("8 results");
+  await expect(count(page)).toHaveText("11 results");
   await page.goBack();
-  await expect(count(page)).toHaveText("9 results");
+  await expect(count(page)).toHaveText("12 results");
   await expect(page.getByRole("switch", { name: "In stock only" })).not.toBeChecked();
 });
 
@@ -197,7 +197,7 @@ test("page 99 shows an empty state with a link to page 1", async ({ page }) => {
   expect(res?.status()).toBe(200);
   await expect(page.getByText("Nothing on this page.")).toBeVisible();
   await expect(tiles(page)).toHaveCount(0);
-  await expect(count(page)).toHaveText("9 results");
+  await expect(count(page)).toHaveText("12 results");
   await page.getByRole("link", { name: "Go to page 1" }).click();
   await expect(page).toHaveURL(/\/c\/keyboards$/);
   await expect(tiles(page)).toHaveCount(8);
@@ -208,7 +208,7 @@ test("a filter with no matches says so and offers to clear it", async ({ page })
   await expect(count(page)).toHaveText("0 results");
   await expect(page.getByText("No products match these filters.")).toBeVisible();
   await page.getByRole("link", { name: "Clear filters" }).first().click();
-  await expect(count(page)).toHaveText("9 results");
+  await expect(count(page)).toHaveText("12 results");
 });
 
 test("unknown category shows the 404 page", async ({ page }) => {
@@ -251,7 +251,7 @@ test("reversed and malformed price params still render", async ({ page }) => {
   await expect(page.getByText("No products match these filters.")).toBeVisible();
 
   await page.goto("/c/keyboards?min=Infinity");
-  await expect(count(page)).toHaveText("9 results");
+  await expect(count(page)).toHaveText("12 results");
   await expect(page.getByRole("link", { name: /^Remove price filter/ })).toHaveCount(0);
 });
 

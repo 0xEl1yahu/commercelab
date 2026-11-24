@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { apiGet } from "@/lib/api";
 import type { Category } from "@/lib/types";
 
-// The six categories in nav order. Used only if the backend can't be asked, so the
+// The nine categories in nav order. Used only if the backend can't be asked, so the
 // 404 page never needs the backend to render.
 const FALLBACK: { slug: string; title: string }[] = [
   { slug: "keyboards", title: "Keyboards" },
@@ -14,6 +14,9 @@ const FALLBACK: { slug: string; title: string }[] = [
   { slug: "audio", title: "Audio" },
   { slug: "desk", title: "Desk" },
   { slug: "cables", title: "Cables & docks" },
+  { slug: "laptops", title: "Laptops" },
+  { slug: "printers", title: "Printers & ink" },
+  { slug: "networking", title: "Networking" },
 ];
 
 async function loadCategories(): Promise<{ slug: string; title: string }[]> {

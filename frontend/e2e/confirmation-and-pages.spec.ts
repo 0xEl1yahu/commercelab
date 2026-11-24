@@ -99,7 +99,7 @@ test("unknown token shows the 404 page", async ({ page }) => {
   await expect(main.getByRole("heading", { level: 1 })).toHaveText("We couldn't find that page.");
   await expect(main.getByRole("link", { name: "Home", exact: true })).toHaveAttribute("href", "/");
   const categories = main.getByRole("navigation", { name: "Shop by category" }).getByRole("link");
-  await expect(categories).toHaveText(["Keyboards", "Mice", "Monitors", "Audio", "Desk", "Cables & docks"]);
+  await expect(categories).toHaveText(["Keyboards", "Mice", "Monitors", "Audio", "Desk", "Cables & docks", "Laptops", "Printers & ink", "Networking"]);
   await expect(categories.first()).toHaveAttribute("href", "/c/keyboards");
 });
 

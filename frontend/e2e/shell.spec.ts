@@ -8,12 +8,12 @@ test.beforeAll(() => {
   resetDatabase();
 });
 
-test("header lists the six categories in order", async ({ page }) => {
+test("header lists the nine categories in order", async ({ page }) => {
   await page.goto("/");
   const links = page.getByRole("navigation", { name: "Categories" }).getByRole("link");
-  await expect(links).toHaveText(["Keyboards", "Mice", "Monitors", "Audio", "Desk", "Cables & docks"]);
+  await expect(links).toHaveText(["Keyboards", "Mice", "Monitors", "Audio", "Desk", "Cables & docks", "Laptops", "Printers & ink", "Networking"]);
   await expect(links.first()).toHaveAttribute("href", "/c/keyboards");
-  await expect(links.last()).toHaveAttribute("href", "/c/cables");
+  await expect(links.last()).toHaveAttribute("href", "/c/networking");
   await expect(page.getByRole("link", { name: "CommerceLab" })).toHaveAttribute("href", "/");
   await expect(page.getByRole("button", { name: /^Bag/ })).toBeVisible();
 });
