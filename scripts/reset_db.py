@@ -1,6 +1,7 @@
 """Reset a dev or end-to-end database to the seed-42 demo data.
 
-    uv run python -m scripts.reset_db
+    uv run python -m scripts.reset_db                          # history ending yesterday (London)
+    uv run python -m scripts.reset_db --end-date 2026-11-23    # a fixed end date
 
 Checks that every manifest image is cached, then creates the database if it is
 missing, creates the roles (roles.sql), applies commercelab/data/db.sql (which drops and recreates
@@ -15,6 +16,7 @@ test suite rebuilds itself.
 
 import argparse
 import sys
+from datetime import date
 from pathlib import Path
 
 from psycopg import conninfo
@@ -43,7 +45,10 @@ def apply_schema(conn) -> None:
 
 
 def main(argv: list[str] | None = None) -> None:
-    argparse.ArgumentParser(description="Reset a dev or e2e database to the demo data.").parse_args(argv)
+    parser = argparse.ArgumentParser(description="Reset a dev or e2e database to the demo data.")
+    parser.add_argument("--end-date", type=date.fromisoformat, default=None,
+                        help="last day of the history, YYYY-MM-DD (default: yesterday in London)")
+    args = parser.parse_args(argv)
 
     dbname = conninfo.conninfo_to_dict(settings.database_url).get("dbname") or ""
     if settings.app_env != "demo" or not allowed(dbname):
@@ -65,7 +70,8 @@ def main(argv: list[str] | None = None) -> None:
     with db.connect() as conn:
         apply_schema(conn)
 
-    products, customers, data = seed.generate(SEED)
+    end_date = args.end_date or seed.default_end_date()
+    products, customers, data = seed.generate(SEED, end_date)
     with db.connect() as conn, conn.transaction():
         try:
             seed.write(conn, products, customers, data,
@@ -73,7 +79,7 @@ def main(argv: list[str] | None = None) -> None:
         except FileNotFoundError as exc:  # narrow backstop: the up-front check should have caught it
             sys.exit(str(exc))
 
-    print(f"Reset {dbname}: schema applied, seeded (seed={SEED})")
+    print(f"Reset {dbname}: schema applied, seeded (seed={SEED}, ending {end_date})")
 
 
 if __name__ == "__main__":

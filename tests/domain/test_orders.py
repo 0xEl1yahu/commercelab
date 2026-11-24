@@ -161,16 +161,30 @@ def test_guest_checkout_uses_the_customer_with_that_email_and_is_retry_safe(conn
     assert_invariants(conn)
 
 
-def test_seeded_order_without_address_reads_back_with_none(conn, seeded):
+def test_seeded_order_reads_back_with_its_address(conn, seeded):
+    order_id, customer_name, city = conn.execute(
+        "SELECT o.id, c.name, a.city FROM orders o JOIN customers c ON c.id = o.customer_id "
+        "JOIN order_addresses a ON a.order_id = o.id ORDER BY o.id LIMIT 1"
+    ).fetchone()
+    order = orders.get_order(conn, order_id)
+
+    assert order["address"]["city"] == city
+    assert order["address"]["country"] == "GB"
+    assert order["customer_name"] == customer_name
+    assert orders.get_order_by_token(conn, order["token"]) == order
+
+
+def test_order_without_address_reads_back_with_none(conn, seeded):
+    """Orders placed before addresses existed have none; the customer's name stands in."""
     order_id, customer_name = conn.execute(
         "SELECT o.id, c.name FROM orders o JOIN customers c ON c.id = o.customer_id "
         "ORDER BY o.id LIMIT 1"
     ).fetchone()
+    conn.execute("DELETE FROM order_addresses WHERE order_id = %s", [order_id])
     order = orders.get_order(conn, order_id)
 
     assert order["address"] is None
     assert order["customer_name"] == customer_name
-    assert orders.get_order_by_token(conn, order["token"]) == order
 
 
 # --- payment outcomes -------------------------------------------------------------

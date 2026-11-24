@@ -154,7 +154,7 @@ from scripts import seed
 with connect(os.environ["DATABASE_URL"]) as conn, conn.transaction():
     if conn.execute("SELECT current_database()").fetchone() != (os.environ["SMOKE_SOURCE_DB"],):
         raise SystemExit("Refusing to seed outside the scratch database")
-    seed.write(conn, *seed.generate(42))
+    seed.write(conn, *seed.generate(42, seed.default_end_date()))
 PY
 
 compose exec -T db pg_dump -U commercelab --format=custom --dbname="$scratch_db" \

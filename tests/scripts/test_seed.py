@@ -1,6 +1,11 @@
 """Tests for scripts/seed.py: reproducibility, safety and data invariants."""
 
 import hashlib
+import math
+import re
+from collections import Counter, defaultdict
+from datetime import UTC, date, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 import psycopg
 import pytest
@@ -8,10 +13,13 @@ import pytest
 from commercelab.config import settings
 from scripts import catalogue_data, image_manifest, seed
 from scripts.catalogue_content import ARM_LABELS, ARM_SKUS, CONTENT, LABELS
+from tests.conftest import SEED_END_DATE as END_DATE
 from tests.support.invariants import INVARIANTS, violations
 
+LONDON = ZoneInfo("Europe/London")
+
 TABLES = [
-    "products", "customers", "orders", "order_items", "inventory",
+    "products", "customers", "orders", "order_items", "order_addresses", "inventory",
     "reservations", "stock_movements", "payments", "refunds",
     "categories", "collections", "collection_products", "product_images",
 ]
@@ -27,18 +35,24 @@ def snapshot(conn: psycopg.Connection) -> dict[str, list[tuple]]:
 
 # --- reproducibility -----------------------------------------------------------
 
-def test_same_seed_generates_identical_data():
-    assert seed.generate(42) == seed.generate(42)
+def test_same_seed_and_end_date_generate_identical_data():
+    assert seed.generate(42, END_DATE) == seed.generate(42, END_DATE)
 
 
 def test_different_seed_generates_different_data():
-    assert seed.generate(42) != seed.generate(7)
+    assert seed.generate(42, END_DATE) != seed.generate(7, END_DATE)
+
+
+def test_different_end_date_shifts_history():
+    a = seed.generate(42, END_DATE)[2]
+    b = seed.generate(42, END_DATE - timedelta(days=1))[2]
+    assert max(o["created_at"] for o in a["orders"]) > max(o["created_at"] for o in b["orders"])
 
 
 def test_seeding_twice_writes_identical_tables(conn):
-    seed.write(conn, *seed.generate(42))
+    seed.write(conn, *seed.generate(42, END_DATE))
     first = snapshot(conn)
-    seed.write(conn, *seed.generate(42))  # TRUNCATE ... RESTART IDENTITY, then reload
+    seed.write(conn, *seed.generate(42, END_DATE))  # TRUNCATE ... RESTART IDENTITY, then reload
     assert snapshot(conn) == first
 
 
@@ -49,8 +63,148 @@ def test_database_matches_the_plan(conn, seeded):
     assert planned["categories"] == 6
     actual = {t: conn.execute(f"SELECT count(*) FROM {t}").fetchone()[0] for t in TABLES}
     assert actual == planned
-    assert actual["orders"] == seed.N_ORDERS
-    assert actual["customers"] == seed.N_CUSTOMERS
+
+
+# --- the end date and the timeline -----------------------------------------------
+
+def test_timeline_runs_ten_months_to_the_end_date_in_london():
+    t = seed.timeline(END_DATE)
+    assert t.start == datetime(2026, 1, 23, tzinfo=LONDON)
+    assert t.end == datetime(2026, 11, 23, 23, 59, tzinfo=LONDON)
+    assert t.catalogue_date < t.opening_stock_date < t.start < t.reprice_date < t.end
+    assert all(d.tzinfo is UTC for d in t)
+
+
+def test_timeline_clamps_a_missing_day_of_the_month():
+    assert seed.timeline(date(2026, 12, 31)).start == datetime(2026, 2, 28, tzinfo=LONDON)
+
+
+def test_default_end_date_is_yesterday_in_london():
+    assert seed.default_end_date(datetime(2026, 11, 24, 0, 30, tzinfo=UTC)) == date(2026, 11, 23)
+    # 00:30 BST on 2 July: already the next day in London.
+    assert seed.default_end_date(datetime(2026, 7, 1, 23, 30, tzinfo=UTC)) == date(2026, 7, 1)
+
+
+# --- a history that looks like a real shop's ---------------------------------------
+# These run on the in-memory plan, generated once for the module.
+
+@pytest.fixture(scope="module")
+def plan():
+    return seed.generate(42, END_DATE)
+
+
+def london(when: datetime) -> datetime:
+    return when.astimezone(LONDON)
+
+
+def test_history_spans_ten_months_ending_on_end_date(plan):
+    _, _, data = plan
+    t = seed.timeline(END_DATE)
+    times = [o["created_at"] for o in data["orders"]]
+    assert all(t.start <= when <= t.end for when in times)
+    assert london(min(times)).date() == t.start.astimezone(LONDON).date()
+    assert london(max(times)).date() == END_DATE
+
+
+def test_order_count_is_about_2500(plan):
+    assert 2_200 <= len(plan[2]["orders"]) <= 2_800
+
+
+def test_orders_are_numbered_in_time_order(plan):
+    times = [o["created_at"] for o in plan[2]["orders"]]
+    assert times == sorted(times)
+
+
+def test_nights_are_quieter_than_evenings(plan):
+    hours = Counter(london(o["created_at"]).hour for o in plan[2]["orders"])
+    night = sum(hours[h] for h in range(1, 7))
+    evening = sum(hours[h] for h in range(19, 23))
+    assert night * 2 < evening
+
+
+def test_weekends_are_busier_than_weekdays(plan):
+    days = Counter(london(o["created_at"]).weekday() for o in plan[2]["orders"])
+    assert min(days[5], days[6]) > max(days[d] for d in range(5))
+
+
+def full_months(end_date: date) -> list[tuple[int, int]]:
+    """The calendar months wholly inside the timeline, in order."""
+    t = seed.timeline(end_date)
+    first, last = t.start.astimezone(LONDON).date(), end_date
+    months = []
+    year, month = first.year, first.month
+    while (year, month) <= (last.year, last.month):
+        months.append((year, month))
+        year, month = (year + 1, 1) if month == 12 else (year, month + 1)
+    if first.day != 1:
+        months = months[1:]
+    if (last + timedelta(days=1)).month == last.month:
+        months = months[:-1]
+    return months
+
+
+def test_later_months_sell_more_than_earlier_months(plan):
+    per_month = Counter((london(o["created_at"]).year, london(o["created_at"]).month)
+                        for o in plan[2]["orders"])
+    months = full_months(END_DATE)
+    assert len(months) >= 6
+    early = sum(per_month[m] for m in months[:3])
+    late = sum(per_month[m] for m in months[-3:])
+    assert late >= early * 1.15
+
+
+def test_customer_created_at_is_their_first_order(plan):
+    _, customers, data = plan
+    first_order: dict[int, datetime] = {}
+    for order in data["orders"]:
+        first_order.setdefault(order["customer_id"], order["created_at"])
+    assert {c["id"]: c["created_at"] for c in customers} == first_order
+
+
+def test_every_month_brings_new_customers(plan):
+    _, customers, data = plan
+    order_months = {london(o["created_at"]).strftime("%Y-%m") for o in data["orders"]}
+    joined = Counter(london(c["created_at"]).strftime("%Y-%m") for c in customers)
+    assert set(joined) == order_months
+    assert all(joined[m] >= 20 for m in order_months)
+
+
+def test_at_least_30_percent_of_customers_buy_once(plan):
+    _, customers, data = plan
+    per_customer = Counter(o["customer_id"] for o in data["orders"])
+    once = sum(1 for c in customers if per_customer[c["id"]] == 1)
+    assert once >= 0.30 * len(customers)
+    # ...and a loyal minority buy often.
+    assert max(per_customer.values()) >= 10
+
+
+UK_POSTCODE = re.compile(r"^[A-Z]{1,2}[0-9][A-Z0-9]? [0-9][A-Z]{2}$")
+
+
+def test_every_order_has_a_delivery_address(plan):
+    _, customers, data = plan
+    addresses = data["order_addresses"]
+    assert [a["order_id"] for a in addresses] == [o["id"] for o in data["orders"]]
+    names = {c["id"]: c["name"] for c in customers}
+    homes = defaultdict(set)
+    for order, address in zip(data["orders"], addresses, strict=True):
+        assert address["country"] == "GB"
+        assert UK_POSTCODE.match(address["postcode"]), address["postcode"]
+        assert re.fullmatch(r"07700 900\d{3}", address["phone"]), address["phone"]
+        assert address["line1"] and address["city"]
+        assert address["name"] == names[order["customer_id"]]
+        homes[order["customer_id"]].add((address["line1"], address["city"], address["postcode"]))
+    assert all(len(home) == 1 for home in homes.values())  # a customer's home stays put
+    assert len({a["city"] for a in addresses}) >= 15
+
+
+def test_top_fifth_of_products_carry_over_40_percent_of_units(plan):
+    units = Counter()
+    for item in plan[2]["order_items"]:
+        units[item["product_id"]] += item["quantity"]
+    ranked = sorted(units.values(), reverse=True)
+    top = ranked[:math.ceil(len(ranked) / 5)]
+    assert sum(top) > 0.40 * sum(ranked)
 
 
 # --- safety ----------------------------------------------------------------------
@@ -76,13 +230,13 @@ def test_seeded_data_satisfies_invariant(conn, seeded, name):
 
 
 def test_items_ordered_after_the_reprice_use_the_current_price(conn, seeded):
-    """Seed-specific: the seed reprices products on seed.REPRICE_DATE."""
+    """Seed-specific: the seed reprices products on timeline(end_date).reprice_date."""
     stale = conn.execute("""
         SELECT count(*) FROM order_items i
         JOIN orders o ON o.id = i.order_id
         JOIN products p ON p.id = i.product_id
         WHERE o.created_at >= %s AND i.unit_price <> p.price
-    """, [seed.REPRICE_DATE]).fetchone()[0]
+    """, [seed.timeline(END_DATE).reprice_date]).fetchone()[0]
     assert stale == 0
 
 
@@ -110,6 +264,8 @@ def test_every_order_state_is_represented(conn, seeded):
     payment_statuses = {row[0] for row in conn.execute("SELECT DISTINCT status FROM payments")}
     assert statuses == {"pending", "paid", "fulfilled", "cancelled"}
     assert {"succeeded", "failed", "unknown"} <= payment_statuses
+    refund_reasons = {row[0] for row in conn.execute("SELECT DISTINCT reason FROM refunds")}
+    assert {"order returned", "item returned", "goodwill"} <= refund_reasons
 
 
 # --- catalogue content ----------------------------------------------------------
@@ -254,7 +410,7 @@ def test_real_image_bytes_keep_the_manifest_key(conn, monkeypatch):
         source_url="https://x/y", licence="Unsplash License", credit="A. Photographer",
         alt="alt text")
     monkeypatch.setattr(image_manifest, "load_manifest", lambda: {slug: [entry]})
-    seed.write(conn, *seed.generate(42), image_bytes=lambda key: blob)
+    seed.write(conn, *seed.generate(42, END_DATE), image_bytes=lambda key: blob)
     assert conn.execute("SELECT sha256, data FROM images").fetchall() == [(sha, blob)]
     assert conn.execute("SELECT image_sha256 FROM product_images").fetchall() == [(sha,)]
 
@@ -272,7 +428,7 @@ def test_placeholder_keys_for_a_shared_photo(conn, monkeypatch):
     manifest = {slugs[0]: [entry(shared), entry(other, 2)], slugs[1]: [entry(shared)]}
     monkeypatch.setattr(image_manifest, "load_manifest", lambda: manifest)
 
-    seed.write(conn, *seed.generate(42))  # image_bytes=None: placeholder mode
+    seed.write(conn, *seed.generate(42, END_DATE))  # image_bytes=None: placeholder mode
 
     expected = {sha: hashlib.sha256(b"placeholder:" + sha.encode()).hexdigest()
                 for sha in (shared, other)}

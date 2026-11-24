@@ -2,16 +2,23 @@
 
 Run from the repo root, after commercelab/data/db.sql has created the schema:
 
-    uv run python -m scripts.seed            # seed 42
-    uv run python -m scripts.seed --seed 7   # a different, equally reproducible dataset
+    uv run python -m scripts.seed                          # seed 42, ending yesterday
+    uv run python -m scripts.seed --end-date 2026-11-23    # a fixed end date
+    uv run python -m scripts.seed --seed 7                 # a different dataset
 
-Same seed -> identical rows: every random choice comes from one seeded RNG and
-every timestamp is computed from fixed dates (never now()).
+Same (seed, end date) -> identical rows: every random choice comes from one
+seeded RNG and every timestamp is computed from the end date. Only the default
+end date (yesterday in London) reads the clock.
 
 It wipes all tables first and refuses to run unless APP_ENV=demo.
 
-What it simulates (Jan-Oct 2026):
-  - a catalogue with a mid-year price rise on a few products, so old order
+What it simulates (the ten months up to the end date, 23:59 London):
+  - a shop's order history, shaped by the PATTERNS below: quiet nights, busy
+    lunchtimes and evenings, heavier weekends, steady growth with a
+    November-December lift, a few products carrying most of the units
+  - customers who join with their first order; many buy once, a loyal minority
+    buy often; every order has a UK delivery address (the customer's home)
+  - a catalogue with a mid-period price rise on a few products, so old order
     items carry the old price (the "product repriced" invariant)
   - orders in every lifecycle state, each with reservations, payments and
     stock movements that are consistent with that state
@@ -26,19 +33,25 @@ photos from scripts/image_manifest.json.
 """
 
 import argparse
+import calendar
+import dataclasses
 import hashlib
-import json
+import math
 import random
 import sys
 from collections.abc import Callable
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from decimal import ROUND_HALF_UP, Decimal
+from typing import NamedTuple
+from zoneinfo import ZoneInfo
 
 import psycopg
 from psycopg.types.json import Jsonb
 
 from commercelab.config import settings
 from commercelab.data import db
+from commercelab.domain.customers import DeliveryAddress
+from commercelab.domain.orders import request_hash
 from scripts import catalogue_data, image_manifest
 from scripts.catalogue_content import CONTENT
 from scripts.catalogue_data import (
@@ -48,16 +61,32 @@ from scripts.catalogue_data import (
     SOLD_OUT_SKU,
 )
 
+# --- PATTERNS: every weight that shapes the order history ---------------------------
+# Orders on a London day: a Poisson draw with mean
+#   BASE_PER_DAY * GROWTH ** months_since_start * WEEKDAY[weekday] * SEASON.get(month, 1)
+# Seed 42 ending 2026-11-23 gives 2,569 orders from 1,009 customers.
+BASE_PER_DAY = 6.3
+GROWTH = 1.04                                    # about 4% more orders each month
+WEEKDAY = (0.90, 0.88, 0.92, 0.96, 1.04, 1.32, 1.24)   # Monday .. Sunday
+SEASON = {11: 1.25, 12: 1.45}                    # the November-December lift
+HOUR = (                                         # London hour of day, 00 .. 23
+    1.0, 0.4, 0.2, 0.15, 0.15, 0.25, 0.6, 1.5, 2.5, 3.0, 3.5, 4.0,
+    5.0, 4.8, 3.6, 3.2, 3.2, 3.6, 4.4, 5.6, 6.2, 6.0, 4.6, 2.4,
+)
+POPULARITY_EXPONENT = 0.8      # product weight = 1 / rank ** this, over a shuffled ranking
+LINES = {1: 50, 2: 30, 3: 15, 4: 5}              # distinct products per order
+QUANTITY = {1: 70, 2: 22, 3: 8}                  # units per line
+P_NEW = 0.4                    # chance an order comes from a new customer
+P_ONE_TIME = 0.45              # new customers who never come back (loyalty 0)
+LOYALTY_ALPHA = 1.5            # everyone else: loyalty = rng.paretovariate(LOYALTY_ALPHA),
+LOYALTY_CAP = 8.0              # capped here, so no one customer places hundreds of orders
+RECENCY_DAYS = 60              # repeat weight = loyalty * exp(-days since last order / this)
+
 PENNY = Decimal("0.01")
+LONDON = ZoneInfo("Europe/London")
 
-CATALOGUE_DATE = datetime(2025, 12, 1, tzinfo=UTC)
-OPENING_STOCK_DATE = datetime(2025, 12, 15, tzinfo=UTC)
-START = datetime(2026, 1, 1, tzinfo=UTC)
-REPRICE_DATE = datetime(2026, 7, 1, tzinfo=UTC)
-END = datetime(2026, 10, 31, 23, 59, tzinfo=UTC)  # the simulated "now"
-
-N_CUSTOMERS = 200
-N_ORDERS = 1500
+HISTORY_MONTHS = 10
+REPRICE_AFTER_MONTHS = 6
 N_REPRICED = 5
 
 # Products the simulation never orders, so their stock stays as the scenarios need.
@@ -77,6 +106,64 @@ LAST_NAMES = [
     "Adams", "Begum", "Clarke", "Davies", "Evans", "Fraser", "Green", "Hughes",
     "Iqbal", "Jones", "Khan", "Lewis", "Morgan", "Nash", "Owen", "Patel",
 ]
+# (city, postcode area, weight): where customers live, roughly by population.
+CITIES = [
+    ("London", "SE", 14), ("London", "N", 10), ("London", "E", 8), ("Birmingham", "B", 7),
+    ("Manchester", "M", 7), ("Leeds", "LS", 5), ("Glasgow", "G", 5), ("Liverpool", "L", 4),
+    ("Bristol", "BS", 4), ("Sheffield", "S", 4), ("Edinburgh", "EH", 4), ("Cardiff", "CF", 3),
+    ("Leicester", "LE", 3), ("Nottingham", "NG", 3), ("Newcastle upon Tyne", "NE", 3),
+    ("Brighton", "BN", 2), ("Southampton", "SO", 2), ("Belfast", "BT", 2), ("Oxford", "OX", 2),
+    ("Cambridge", "CB", 2), ("York", "YO", 1), ("Norwich", "NR", 1), ("Exeter", "EX", 1),
+    ("Aberdeen", "AB", 1), ("Bath", "BA", 1), ("Swansea", "SA", 1),
+]
+STREET_NAMES = [
+    "Alder", "Bramble", "Copper", "Dovecote", "Elm", "Fennel", "Granary", "Harbour", "Ivy",
+    "Juniper", "Kiln", "Linden", "Maltings", "Netherfield", "Orchard", "Pippin", "Quarry",
+    "Rowan", "Saddler", "Tannery", "Upland", "Vine", "Weaver", "Yew",
+]
+STREET_KINDS = ["Street", "Road", "Lane", "Avenue", "Close", "Way", "Terrace", "Grove"]
+# The second half of a UK postcode never uses C, I, K, M, O or V.
+INWARD_LETTERS = "ABDEFGHJLNPQRSTUWXYZ"
+
+
+class Timeline(NamedTuple):
+    """The simulated period. Every field is an aware UTC datetime."""
+
+    start: datetime              # London midnight, HISTORY_MONTHS before the end date
+    end: datetime                # the end date, 23:59 London: the simulated "now"
+    catalogue_date: datetime     # products created
+    opening_stock_date: datetime
+    reprice_date: datetime       # a few products' prices rise from here
+
+
+def add_months(day: date, months: int) -> date:
+    """The same day of the month, `months` later (or earlier), clamped to the month's end."""
+    index = day.year * 12 + day.month - 1 + months
+    year, month = divmod(index, 12)
+    month += 1
+    return date(year, month, min(day.day, calendar.monthrange(year, month)[1]))
+
+
+def london_midnight(day: date) -> datetime:
+    return datetime.combine(day, time(), tzinfo=LONDON).astimezone(UTC)
+
+
+def timeline(end_date: date) -> Timeline:
+    first_day = add_months(end_date, -HISTORY_MONTHS)
+    start = london_midnight(first_day)
+    return Timeline(
+        start=start,
+        end=datetime.combine(end_date, time(23, 59), tzinfo=LONDON).astimezone(UTC),
+        catalogue_date=start - timedelta(days=31),
+        opening_stock_date=start - timedelta(days=17),
+        reprice_date=london_midnight(add_months(first_day, REPRICE_AFTER_MONTHS)),
+    )
+
+
+def default_end_date(now: datetime | None = None) -> date:
+    """Yesterday, in London."""
+    now = now or datetime.now(UTC)
+    return now.astimezone(LONDON).date() - timedelta(days=1)
 
 
 def money(value) -> Decimal:
@@ -84,7 +171,7 @@ def money(value) -> Decimal:
     return Decimal(value).quantize(PENNY, rounding=ROUND_HALF_UP)
 
 
-# --- catalogue and customers -------------------------------------------------
+# --- catalogue -------------------------------------------------------------------
 
 def build_categories() -> list[dict]:
     return [
@@ -93,7 +180,7 @@ def build_categories() -> list[dict]:
     ]
 
 
-def build_products(rng: random.Random) -> list[dict]:
+def build_products(rng: random.Random, t: Timeline) -> list[dict]:
     products = []
     for product_id, (sku, slug, name, brand, category) in enumerate(
         catalogue_data.PRODUCTS, start=1
@@ -106,11 +193,12 @@ def build_products(rng: random.Random) -> list[dict]:
             "price": money(content["price"]), "unit_cost": money(content["unit_cost"]),
             # Discontinued: deactivated, never deleted.
             "active": sku != DISCONTINUED_SKU,
-            "created_at": END - timedelta(days=1) if sku == LIMITED_SKU else CATALOGUE_DATE,
+            # The limited product is the newest, so it leads "featured" (newest first).
+            "created_at": t.end - timedelta(days=1) if sku == LIMITED_SKU else t.catalogue_date,
             "price_before_reprice": None,
         })
 
-    # A 10% price rise on a few products from REPRICE_DATE. products.price holds
+    # A 10% price rise on a few products from t.reprice_date. products.price holds
     # the current price; earlier order items keep the old one. The new price is
     # rounded to whole pounds, like every catalogue price, so a shopper sees
     # £384.00 rather than an odd-looking £383.90.
@@ -122,8 +210,8 @@ def build_products(rng: random.Random) -> list[dict]:
     return products
 
 
-def price_at(product: dict, when: datetime) -> Decimal:
-    if product["price_before_reprice"] is not None and when < REPRICE_DATE:
+def price_at(product: dict, when: datetime, reprice_date: datetime) -> Decimal:
+    if product["price_before_reprice"] is not None and when < reprice_date:
         return product["price_before_reprice"]
     return product["price"]
 
@@ -156,24 +244,83 @@ def build_images(products: list[dict]) -> tuple[list[dict], list[dict]]:
     return list(images.values()), gallery
 
 
-def build_customers(rng: random.Random) -> list[dict]:
-    customers = []
-    for customer_id in range(1, N_CUSTOMERS + 1):
-        first, last = rng.choice(FIRST_NAMES), rng.choice(LAST_NAMES)
-        customers.append({
-            "id": customer_id,
-            "name": f"{first} {last}",
-            # The id suffix keeps emails unique even when names repeat.
-            "email": f"{first}.{last}{customer_id}@example.com".lower(),
-            "created_at": START - timedelta(days=rng.randint(1, 200)),
-        })
-    return customers
-
-
 # --- order simulation ----------------------------------------------------------
 
-def pick_status(rng: random.Random, placed_at: datetime) -> str:
-    age = END - placed_at
+def poisson(rng: random.Random, mean: float) -> int:
+    """A Poisson draw by Knuth's method: fine for the small daily means here."""
+    limit, k, p = math.exp(-mean), 0, rng.random()
+    while p > limit:
+        k += 1
+        p *= rng.random()
+    return k
+
+
+def order_times(rng: random.Random, t: Timeline) -> list[datetime]:
+    """Every order's placed-at time (UTC, sorted), day by London day, shaped by PATTERNS."""
+    first_day, last_day = t.start.astimezone(LONDON).date(), t.end.astimezone(LONDON).date()
+    hours = range(24)
+    times = []
+    day = first_day
+    while day <= last_day:
+        months_since_start = (day - first_day).days / 30.44
+        expected = (BASE_PER_DAY * GROWTH ** months_since_start * WEEKDAY[day.weekday()]
+                    * SEASON.get(day.month, 1))
+        for _ in range(poisson(rng, expected)):
+            hour = rng.choices(hours, weights=HOUR)[0]
+            local = datetime.combine(day, time(hour, rng.randrange(60), rng.randrange(60)),
+                                     tzinfo=LONDON)
+            # The last day stops at 23:59, the simulated "now".
+            times.append(min(local.astimezone(UTC), t.end))
+        day += timedelta(days=1)
+    return sorted(times)
+
+
+def popularity(rng: random.Random, sellable: list[dict]) -> list[float]:
+    """Each product's weight: 1 / rank ** POPULARITY_EXPONENT, over a shuffled ranking."""
+    ranks = list(range(1, len(sellable) + 1))
+    rng.shuffle(ranks)
+    return [1 / rank ** POPULARITY_EXPONENT for rank in ranks]
+
+
+def pick_products(rng: random.Random, sellable: list[dict], weights: list[float],
+                  n: int) -> list[dict]:
+    """n distinct products, each drawn by popularity from those not yet picked."""
+    pool, pool_weights, picked = list(sellable), list(weights), []
+    for _ in range(n):
+        i = rng.choices(range(len(pool)), weights=pool_weights)[0]
+        picked.append(pool.pop(i))
+        pool_weights.pop(i)
+    return picked
+
+
+def new_customer(rng: random.Random, customer_id: int,
+                 joined: datetime) -> tuple[dict, DeliveryAddress, float]:
+    """A customer joining with their first order: the row, their home, their loyalty."""
+    first, last = rng.choice(FIRST_NAMES), rng.choice(LAST_NAMES)
+    name = f"{first} {last}"
+    # 07700 900xxx is Ofcom's range reserved for drama: never a real number.
+    phone = f"07700 900{rng.randrange(1000):03d}"
+    city, area = rng.choices([(c, a) for c, a, _ in CITIES],
+                             weights=[w for _, _, w in CITIES])[0]
+    home = DeliveryAddress(
+        name=name, phone=phone,
+        line1=f"{rng.randint(1, 180)} {rng.choice(STREET_NAMES)} {rng.choice(STREET_KINDS)}",
+        city=city,
+        postcode=(f"{area}{rng.randint(1, 20)} "
+                  f"{rng.randint(0, 9)}{rng.choice(INWARD_LETTERS)}{rng.choice(INWARD_LETTERS)}"),
+    )
+    loyalty = (0.0 if rng.random() < P_ONE_TIME
+               else min(rng.paretovariate(LOYALTY_ALPHA), LOYALTY_CAP))
+    row = {
+        "id": customer_id, "name": name, "phone": phone, "created_at": joined,
+        # The id suffix keeps emails unique even when names repeat.
+        "email": f"{first}.{last}{customer_id}@example.com".lower(),
+    }
+    return row, home, loyalty
+
+
+def pick_status(rng: random.Random, placed_at: datetime, end: datetime) -> str:
+    age = end - placed_at
     if rng.random() < 0.07:
         return "cancelled"
     if age < timedelta(days=2):
@@ -183,17 +330,17 @@ def pick_status(rng: random.Random, placed_at: datetime) -> str:
     return "fulfilled"
 
 
-def request_hash(customer_id: int, items: list[dict]) -> str:
-    body = {"customer_id": customer_id,
-            "items": sorted([i["product_id"], i["quantity"]] for i in items)}
-    return hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()
-
-
-def simulate(rng: random.Random, products: list[dict], customers: list[dict]) -> dict:
+def simulate(rng: random.Random, t: Timeline,
+             products: list[dict]) -> tuple[list[dict], dict]:
+    """The order history and the customers it brings: (customers, data)."""
     on_hand = {p["id"]: 0 for p in products}
     reserved = {p["id"]: 0 for p in products}
-    data = {k: [] for k in
-            ("orders", "order_items", "reservations", "stock_movements", "payments", "refunds")}
+    data = {k: [] for k in ("orders", "order_items", "order_addresses", "reservations",
+                            "stock_movements", "payments", "refunds")}
+    customers: list[dict] = []
+    homes: dict[int, DeliveryAddress] = {}
+    # Returning-customer candidates: id -> (loyalty, last order time). Loyalty 0 never returns.
+    regulars: dict[int, tuple[float, datetime]] = {}
 
     def move(product_id, delta, reason, at, order_id=None):
         on_hand[product_id] += delta
@@ -211,41 +358,60 @@ def simulate(rng: random.Random, products: list[dict], customers: list[dict]) ->
         })
         return payment_id
 
+    def customer_for(placed_at: datetime) -> int:
+        """A new customer with p = P_NEW, else a returning one weighted by loyalty and recency."""
+        if regulars and rng.random() >= P_NEW:
+            ids = list(regulars)
+            weights = [loyalty * math.exp(-(placed_at - last).total_seconds() / 86_400
+                                          / RECENCY_DAYS)
+                       for loyalty, last in regulars.values()]
+            customer_id = rng.choices(ids, weights=weights)[0]
+            regulars[customer_id] = (regulars[customer_id][0], placed_at)
+            return customer_id
+        row, home, loyalty = new_customer(rng, len(customers) + 1, placed_at)
+        customers.append(row)
+        homes[row["id"]] = home
+        if loyalty > 0:
+            regulars[row["id"]] = (loyalty, placed_at)
+        return row["id"]
+
     for product in products:
         if product["sku"] == LIMITED_SKU:
             move(product["id"], 2, "restock", product["created_at"])
         elif product["sku"] in LOW_STOCK_SKUS:
             move(product["id"], LOW_STOCK_OPENING[LOW_STOCK_SKUS.index(product["sku"])],
-                 "restock", OPENING_STOCK_DATE)
+                 "restock", t.opening_stock_date)
         elif product["sku"] == SOLD_OUT_SKU:
             pass  # nothing on hand, and no movement to say otherwise
         else:
-            move(product["id"], rng.randint(40, 120), "restock", OPENING_STOCK_DATE)
+            move(product["id"], rng.randint(40, 120), "restock", t.opening_stock_date)
 
     # The scenario products and the discontinued one are never ordered.
     sellable = [p for p in products if p["active"] and p["sku"] not in UNORDERED_SKUS]
-    span = int((END - START).total_seconds())
-    placed_times = sorted(START + timedelta(seconds=rng.randint(0, span)) for _ in range(N_ORDERS))
+    weights = popularity(rng, sellable)
 
-    for order_id, placed_at in enumerate(placed_times, start=1):
-        customer = rng.choice(customers)
-        n_lines = rng.choices([1, 2, 3, 4], weights=[50, 30, 15, 5])[0]
+    for order_id, placed_at in enumerate(order_times(rng, t), start=1):
+        customer_id = customer_for(placed_at)
+        address = homes[customer_id]
+        n_lines = rng.choices(list(LINES), weights=list(LINES.values()))[0]
         items = [{
             "order_id": order_id, "product_id": p["id"],
-            "quantity": rng.choices([1, 2, 3], weights=[70, 22, 8])[0],
-            "unit_price": price_at(p, placed_at), "unit_cost": p["unit_cost"],
+            "quantity": rng.choices(list(QUANTITY), weights=list(QUANTITY.values()))[0],
+            "unit_price": price_at(p, placed_at, t.reprice_date), "unit_cost": p["unit_cost"],
             "product_name": p["name"], "sku": p["sku"],
-        } for p in rng.sample(sellable, n_lines)]
+        } for p in pick_products(rng, sellable, weights, n_lines)]
         total = money(sum(i["quantity"] * i["unit_price"] for i in items))
-        status = pick_status(rng, placed_at)
+        status = pick_status(rng, placed_at, t.end)
+        lines = sorted((i["product_id"], i["quantity"]) for i in items)
 
         data["orders"].append({
-            "id": order_id, "customer_id": customer["id"], "status": status, "total": total,
+            "id": order_id, "customer_id": customer_id, "status": status, "total": total,
             "idempotency_key": f"seed-{order_id:06d}",
-            "request_hash": request_hash(customer["id"], items),
+            "request_hash": request_hash(customer_id, lines, address),
             "public_token": f"{rng.getrandbits(128):032x}", "created_at": placed_at,
         })
         data["order_items"].extend(items)
+        data["order_addresses"].append({"order_id": order_id, **dataclasses.asdict(address)})
 
         # Every checkout reserves stock; restock first if it would run short.
         reservation_status = {"pending": "active", "cancelled": "released"}.get(status, "committed")
@@ -274,7 +440,7 @@ def simulate(rng: random.Random, products: list[dict], customers: list[dict]) ->
                 move(item["product_id"], -item["quantity"], "sale", paid_at, order_id)
 
             refund_at = paid_at + timedelta(days=rng.randint(3, 20))
-            if status == "fulfilled" and refund_at < END and rng.random() < 0.04:
+            if status == "fulfilled" and refund_at < t.end and rng.random() < 0.04:
                 if len(items) > 1 and rng.random() < 0.5:   # refund one line
                     amount = money(items[0]["quantity"] * items[0]["unit_price"])
                     reason = "item returned"
@@ -289,9 +455,10 @@ def simulate(rng: random.Random, products: list[dict], customers: list[dict]) ->
                 })
 
     data["inventory"] = [{
-        "product_id": pid, "on_hand": on_hand[pid], "reserved": reserved[pid], "updated_at": END,
+        "product_id": pid, "on_hand": on_hand[pid], "reserved": reserved[pid],
+        "updated_at": t.end,
     } for pid in on_hand]
-    return data
+    return customers, data
 
 
 # --- writing ------------------------------------------------------------------
@@ -309,7 +476,7 @@ COLUMNS = {
     "product_images": ["product_id", "position", "image_sha256", "alt"],
     "collections": ["slug", "title", "description", "position"],
     "collection_products": ["collection_id", "product_id", "position"],
-    "customers": ["name", "email", "created_at"],
+    "customers": ["name", "email", "phone", "created_at"],
     "orders": ["customer_id", "status", "total", "idempotency_key", "request_hash",
                "public_token", "created_at"],
     "order_items": ["order_id", "product_id", "quantity", "unit_price", "unit_cost",
@@ -380,17 +547,20 @@ def write(conn: psycopg.Connection, products, customers, data, *,
         insert_rows(cur, "images", image_rows)
         insert_rows(cur, "product_images", gallery)
         insert_rows(cur, "customers", customers)
-        for table in ("orders", "order_items", "inventory", "reservations",
+        for table in ("orders", "order_items", "order_addresses", "inventory", "reservations",
                       "stock_movements", "payments", "refunds"):
             insert_rows(cur, table, data[table])
 
 
-def generate(seed: int) -> tuple[list[dict], list[dict], dict]:
-    """Build the whole dataset in memory. Pure: touches no database."""
+def generate(seed: int, end_date: date) -> tuple[list[dict], list[dict], dict]:
+    """Build the whole dataset in memory, its history ending on end_date (London).
+
+    Pure: touches no database and reads no clock.
+    """
     rng = random.Random(seed)
-    products = build_products(rng)
-    customers = build_customers(rng)
-    data = simulate(rng, products, customers)
+    t = timeline(end_date)
+    products = build_products(rng, t)
+    customers, data = simulate(rng, t, products)
     data["categories"] = build_categories()
     data["collections"], data["collection_products"] = build_collections(products)
     data["images"], data["product_images"] = build_images(products)
@@ -400,12 +570,15 @@ def generate(seed: int) -> tuple[list[dict], list[dict], dict]:
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description="Load deterministic demo data.")
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--end-date", type=date.fromisoformat, default=None,
+                        help="last day of the history, YYYY-MM-DD (default: yesterday in London)")
     args = parser.parse_args(argv)
 
     if settings.app_env != "demo":
         sys.exit(f"Refusing to seed: APP_ENV is {settings.app_env!r}, not 'demo'.")
 
-    products, customers, data = generate(args.seed)
+    end_date = args.end_date or default_end_date()
+    products, customers, data = generate(args.seed, end_date)
 
     # One transaction: commits on success, rolls back everything on any error,
     # so the database is never left half-seeded.
@@ -414,7 +587,7 @@ def main(argv: list[str] | None = None) -> None:
 
     counts = {"products": len(products), "customers": len(customers),
               **{t: len(data[t]) for t in COLUMNS if t in data}}
-    print(f"Seeded (seed={args.seed}): " + ", ".join(f"{n} {t}" for t, n in counts.items()))
+    print(f"Seeded (seed={args.seed}, ending {end_date}): " + ", ".join(f"{n} {t}" for t, n in counts.items()))
 
 
 if __name__ == "__main__":

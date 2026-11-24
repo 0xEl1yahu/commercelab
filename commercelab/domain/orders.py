@@ -428,7 +428,7 @@ def get_order(conn: psycopg.Connection, order_id: int) -> dict:
     """An order as the customer sees it: every OrderOut field, plus the internal `id`.
 
     No unit costs and no customer id. customer_name is the delivery address's
-    name, or the customer's for orders placed without an address (seeded ones).
+    name, or the customer's for an order with no address row.
     """
     with conn.cursor(row_factory=dict_row) as cur:
         order = cur.execute(

@@ -245,7 +245,7 @@ erDiagram
 | `products` (new columns) | `slug`, `brand`, `category`, `tagline`, `description`, `specs` (JSONB array with a CHECK) | The product page renders from one query |
 | `images`, `product_images` | Image bytes, their content type and licence/credit, and each product's ordered gallery | See below |
 | `order_items.product_name`, `sku` | Snapshots, beside the existing price and cost snapshots | Renaming or deleting-from-sale a product never rewrites a past order |
-| `order_addresses` | The delivery address as typed at checkout, one per order | Copied, not referenced, like prices: an order keeps what was true when it was placed. Seeded historical orders have none |
+| `order_addresses` | The delivery address as typed at checkout, one per order | Copied, not referenced, like prices: an order keeps what was true when it was placed. Seeded orders carry their customer's home address |
 | `orders.public_token` | A random 32-hex id with a UNIQUE constraint | The only way a customer reaches an order (section 6) |
 
 **Images are in PostgreSQL, content-addressed.** The primary key is the sha256

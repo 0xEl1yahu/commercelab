@@ -12,6 +12,7 @@ rather than opening their own. Tests that must prove a real commit use
 """
 
 import os
+from datetime import date
 from pathlib import Path
 
 import psycopg
@@ -27,6 +28,8 @@ TEST_DATABASE_URL = os.environ.get(
     "TEST_DATABASE_URL", "postgresql://localhost/commercelab_test"
 )
 SEED = 42
+# Tests pin the seed's end date, so the history never moves with the calendar.
+SEED_END_DATE = date(2026, 11, 23)
 
 
 @pytest.fixture(scope="session")
@@ -66,12 +69,12 @@ def conn(database_url: str):
 
 @pytest.fixture
 def seeded(conn):
-    """Load the seed-42 demo dataset into this test's transaction.
+    """Load the seed-42 demo dataset, ending on SEED_END_DATE, into this test's transaction.
 
     Returns the in-memory plan (products, customers, data) so tests can compare
     the database against what the seed intended to write.
     """
-    products, customers, data = seed.generate(SEED)
+    products, customers, data = seed.generate(SEED, SEED_END_DATE)
     seed.write(conn, products, customers, data)
     return products, customers, data
 

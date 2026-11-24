@@ -1,5 +1,6 @@
 """Tests for scripts/reset_db.py: the guards and the order of work, with no live database."""
 
+from datetime import date
 from types import SimpleNamespace
 
 import pytest
@@ -14,6 +15,7 @@ class Recorder:
     def __init__(self):
         self.events: list[str] = []
         self.seed_kwargs: dict = {}
+        self.generated: tuple | None = None
 
     def create_database_if_missing(self, url):
         self.events.append("create")
@@ -22,7 +24,8 @@ class Recorder:
         self.events.append("connect")
         return FakeConn(self)
 
-    def generate(self, seed):
+    def generate(self, seed, end_date):
+        self.generated = (seed, end_date)
         return [], [], {}
 
     def write(self, conn, products, customers, data, **kwargs):
@@ -116,6 +119,35 @@ def test_e2e_database_is_created_schema_applied_then_seeded_in_order(monkeypatch
     events = recorder.events
     assert events.index("create") < events.index("schema") < events.index("seed")
     assert recorder.seed_kwargs == {"image_bytes": reset_db.image_manifest.cached_bytes}
+
+
+def ready_to_reset(monkeypatch) -> Recorder:
+    recorder = Recorder()
+    monkeypatch.setattr(settings, "app_env", "demo")
+    monkeypatch.setattr(settings, "database_url", "postgresql://localhost/commercelab_e2e")
+    ready_manifest(monkeypatch)
+    monkeypatch.setattr(reset_db.db, "create_database_if_missing", recorder.create_database_if_missing)
+    monkeypatch.setattr(reset_db.db, "connect", recorder.connect)
+    monkeypatch.setattr(reset_db.seed, "generate", recorder.generate)
+    monkeypatch.setattr(reset_db.seed, "write", recorder.write)
+    return recorder
+
+
+def test_reset_db_passes_end_date(monkeypatch):
+    recorder = ready_to_reset(monkeypatch)
+
+    reset_db.main(["--end-date", "2026-11-23"])
+
+    assert recorder.generated == (42, date(2026, 11, 23))
+
+
+def test_reset_db_end_date_defaults_to_yesterday_in_london(monkeypatch):
+    recorder = ready_to_reset(monkeypatch)
+    monkeypatch.setattr(reset_db.seed, "default_end_date", lambda: date(2026, 3, 4))
+
+    reset_db.main([])
+
+    assert recorder.generated == (42, date(2026, 3, 4))
 
 
 def test_apply_schema_runs_roles_before_the_schema():
