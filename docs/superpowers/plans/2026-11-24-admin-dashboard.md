@@ -30,11 +30,11 @@
 
 ## Review Focus
 
-1. **A freshly seeded database has nothing "today".** The `today` range must render zeros and "—", never `NaN`, a 500 or a crashed chart. Covered: `test_empty_window_has_zero_figures_and_no_percentages` (Task 4), `formatChange(null)` (Task 9).
-2. **The session expires while the page is open.** A refetch or the stream gets 401, and the page must go to `/admin/sign-in`, not sit on stale figures labelled "Live". Covered: `useLiveDashboard` 401 test (Task 9), e2e `expired session redirects` (Task 10).
-3. **The LISTEN connection drops** (PostgreSQL restart, `pg_terminate_backend`). The hub must reconnect and bump the version, so open pages refetch what they missed. Covered: `test_hub_reconnects_and_bumps_after_connection_loss` (Task 6).
-4. **`reset_db` drops the `jwks` table**, so Better Auth signs with a new key the API has never seen. The verifier must refetch the JWKS on an unknown `kid`, not answer 401 forever. Covered: `test_unknown_kid_refetches_jwks_once` (Task 5).
-5. **A hand-typed URL** like `/admin?category=Monitors&range=week` must fall back to All / 30 days in the UI rather than show an error page. The API itself still 422s. Covered: `parseAdminParams` tests (Task 9).
+1. **A freshly seeded database has nothing "today".** The `today` range must render zeros and "—", never `NaN`, a 500 or a crashed chart. Covered: `test_empty_window_has_zero_figures_and_no_percentages` (Task 5), `formatChange(null)` (Task 10).
+2. **The session expires while the page is open.** A refetch or the stream gets 401, and the page must go to `/admin/sign-in`, not sit on stale figures labelled "Live". Covered: `useLiveDashboard` 401 test (Task 10), e2e `expired session redirects` (Task 11).
+3. **The LISTEN connection drops** (PostgreSQL restart, `pg_terminate_backend`). The hub must reconnect and bump the version, so open pages refetch what they missed. Covered: `test_hub_reconnects_and_bumps_after_connection_loss` (Task 7).
+4. **`reset_db` drops the `jwks` table**, so Better Auth signs with a new key the API has never seen. The verifier must refetch the JWKS on an unknown `kid`, not answer 401 forever. Covered: `test_unknown_kid_refetches_jwks_once` (Task 6).
+5. **A hand-typed URL** like `/admin?category=Monitors&range=week` must fall back to All / 30 days in the UI rather than show an error page. The API itself still 422s. Covered: `parseAdminParams` tests (Task 10).
 
 ---
 
@@ -85,7 +85,7 @@
 - Produces: tables `"user"` (with the username plugin's `username`, `displayUsername`), `session`, `account`, `verification`, `jwks`. The trigger function `notify_shop_activity()` sends `pg_notify('shop_activity', '')`. `createAuth(env: AuthEnv): Auth` where `AuthEnv = { databaseUrl: string; secret: string; baseUrl: string }`.
 
 - [ ] **Step 1: Install** `better-auth@1.7.28 pg@8.23.1` and dev `@types/pg@8.23.1` in `frontend/` (exact versions, `npm i -E`).
-- [ ] **Step 2: Write `createAuth(env)` in `frontend/lib/auth-config.ts`.** Use a `pg` `Pool`, `emailAndPassword: { enabled: true, disableSignUp: true }`, plugins `username()`, `jwt({ jwt: { expirationTime: "15m", issuer: env.baseUrl, audience: env.baseUrl } })`, `nextCookies()`. Relative imports only, so the Node script in Task 8 can load it. `lib/auth.ts` (`import "server-only"`) exports `auth = createAuth({ databaseUrl: process.env.DATABASE_URL, secret: process.env.BETTER_AUTH_SECRET, baseUrl: process.env.BETTER_AUTH_URL })`, failing loudly if any is unset.
+- [ ] **Step 2: Write `createAuth(env)` in `frontend/lib/auth-config.ts`.** Use a `pg` `Pool`, `emailAndPassword: { enabled: true, disableSignUp: true }`, plugins `username()`, `jwt({ jwt: { expirationTime: "15m", issuer: env.baseUrl, audience: env.baseUrl } })`, `nextCookies()`. Relative imports only, so the Node script in Task 9 can load it. `lib/auth.ts` (`import "server-only"`) exports `auth = createAuth({ databaseUrl: process.env.DATABASE_URL, secret: process.env.BETTER_AUTH_SECRET, baseUrl: process.env.BETTER_AUTH_URL })`, failing loudly if any is unset.
 - [ ] **Step 3: Generate the DDL** with the Better Auth CLI against `lib/auth-config.ts` (PostgreSQL dialect). Paste it into `db.sql` after `refunds`, with `DROP TABLE IF EXISTS jwks, verification, account, session, "user";` added to the drop block (children first). Commit the generated SQL unchanged apart from comments.
 - [ ] **Step 4: Write failing tests.**
 
@@ -132,7 +132,7 @@ def test_missing_auth_table_is_reported(...)  # drop "jwks" in a rolled-back con
 
 **Interfaces:**
 - Consumes: Task 1's auth tables and triggers.
-- Produces: the roles `commercelab_api` and `commercelab_auth` (cluster-wide; `LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE`, no password), created idempotently by `roles.sql`. Schema `auth` holds `"user"`, `session`, `account`, `verification`, `jwks`. `ALTER ROLE commercelab_auth SET search_path = auth`, so Better Auth's unqualified queries need no config change. `reset_db.apply_schema(conn)` runs `roles.sql` then `db.sql`; `conftest.database_url` and the reseed script (Task 11) do the same. Constants `API_ROLE = "commercelab_api"` and `AUTH_ROLE = "commercelab_auth"` live in `commercelab/data/db.py`.
+- Produces: the roles `commercelab_api` and `commercelab_auth` (cluster-wide; `LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE`, no password), created idempotently by `roles.sql`. Schema `auth` holds `"user"`, `session`, `account`, `verification`, `jwks`. `ALTER ROLE commercelab_auth SET search_path = auth`, so Better Auth's unqualified queries need no config change. `reset_db.apply_schema(conn)` runs `roles.sql` then `db.sql`; `conftest.database_url` and the reseed script (Task 13) do the same. Constants `API_ROLE = "commercelab_api"` and `AUTH_ROLE = "commercelab_auth"` live in `commercelab/data/db.py`.
 - Grants, all in `db.sql` after the tables (exactly the spec's "Database roles" table):
   - `commercelab_api`: `USAGE` on schema `public`; `SELECT, INSERT, UPDATE, DELETE` on all `public` tables; `SELECT` on `product_availability`; `USAGE, SELECT` on all `public` sequences. Nothing on schema `auth`.
   - `commercelab_auth`: `USAGE` on schema `auth`; `SELECT, INSERT, UPDATE, DELETE` on the five auth tables. Nothing on `public` tables.
@@ -227,7 +227,49 @@ address per order: the customer's home city and postcode (fixed per customer), a
 
 ---
 
-### Task 4: Analytics — windows, loading and metrics
+### Task 4: Catalogue expansion — brands, categories, price tiers, stock profiles
+
+**Files:**
+- Modify: `scripts/catalogue_data.py`, `scripts/catalogue_content.py`, `scripts/seed.py`, `AGENTS.md` (brand list only)
+- Test: `tests/scripts/test_catalogue_data.py`, `tests/scripts/test_seed.py`
+
+**Interfaces:**
+- Consumes: Task 3's `generate(seed, end_date)`, `PATTERNS`, popularity weights.
+- Produces: `CATEGORIES` with nine entries (`… cables, laptops, printers, networking`); `BRANDS: tuple[str, ...]` (14, the current eight first); about 110 `PRODUCTS`, all 55 current tuples unchanged; `CONTENT[sku]` for every SKU (price, unit_cost, tagline, description, specs); `LABELS` for the new categories (laptops: Screen, Processor, Memory, Storage, Battery, Weight; printers: Type, Print, Connection, Paper, Speed; networking: Type, Wi-Fi, Ports, Coverage, Speed). Also `COST_RATIO` additions per the spec, and `STOCK_PROFILE: dict[str, Literal["deep","standard","lean","slow"]]` covering every sellable SKU. In `seed.py`: `STOCK_PROFILES` in the `PATTERNS` block holds each profile's opening range, restock batch range and restock trigger. `RUN_OUT_SKUS` (3 or more) are not restocked in the final 21 days.
+
+- [ ] **Step 1: Write the failing tests.**
+
+```python
+def test_nine_categories_in_nav_order():                  # [... "cables", "laptops", "printers", "networking"]
+def test_fourteen_brands_current_eight_first():
+def test_about_110_products_with_10_to_14_per_category():  # 100 <= len(PRODUCTS) <= 120
+def test_existing_55_products_are_unchanged():            # pinned tuples for the 55 current SKUs (copy them into the test)
+def test_every_brand_sells_at_least_three_products():
+def test_each_category_spans_a_4x_price_range():          # max(price) >= 4 * min(price) per category
+def test_prices_run_from_under_10_to_over_2000():
+def test_every_product_has_specs_matching_its_category_labels():
+def test_names_never_repeat_the_brand_and_slugs_follow_the_rule():  # existing rule, now over all products
+def test_every_sellable_product_has_a_stock_profile():
+# tests/scripts/test_seed.py (pinned END_DATE)
+def test_end_stock_is_varied():   # available: >=3 at 0, >=5 in 1..5, >=5 over 150 (active, non-scenario products)
+def test_scenario_products_keep_their_stock():            # unchanged from Task 3
+def test_run_out_products_have_no_restock_in_last_21_days():
+def test_order_count_is_about_2500():                     # still 2_200..2_800, retune if needed
+```
+
+- [ ] **Step 2: Run** `uv run pytest tests/scripts -q`. Expected: the new tests FAIL.
+- [ ] **Step 3: Implement.**
+  - Six new invented brands, each web-searched to make sure it isn't a real electronics or office brand. Record them in the report and in AGENTS.md's brand line.
+  - New products follow the existing naming and copy rules (AGENTS.md tone: short, plain, confident).
+  - Price tiers per category. Stock profiles assigned so the end-stock test holds.
+  - New products have no manifest images yet; the storefront's image fallback covers them until Task 12.
+  - The `featured` collection may swap one entry for a laptop.
+- [ ] **Step 4: Run** `uv run pytest -q && uv run ruff check .` and `cd frontend && npm test`. Expected: PASS. Any frontend test that pins six categories is updated to nine.
+- [ ] **Step 5: Commit** `feat(catalogue): 14 brands, laptops, printers and networking, price tiers and stock profiles`.
+
+---
+
+### Task 5: Analytics — windows, loading and metrics
 
 **Files:**
 - Modify: `pyproject.toml` (`uv add pandas numpy`)
@@ -244,7 +286,7 @@ address per order: the customer's home city and postcode (fixed per customer), a
   - `stock_watch(stock, category, limit=6) -> list[StockRow]`
   - `payments_card(payments, refunds, lines, open_state, category) -> PaymentsCard`
   - `latest_orders(latest, lines_for_filter, category, limit=8) -> list[LatestOrder]`
-  - The result types are frozen dataclasses with `Decimal` money; field names match the API models in Task 6.
+  - The result types are frozen dataclasses with `Decimal` money; field names match the API models in Task 7.
 
 - [ ] **Step 1: Write the failing window tests.**
 
@@ -293,7 +335,7 @@ def test_latest_orders_include_every_status_and_no_personal_data():
 
 ---
 
-### Task 5: Admin token verification
+### Task 6: Admin token verification
 
 **Files:**
 - Modify: `pyproject.toml` (`uv add "pyjwt[crypto]"`), `commercelab/config.py`, `.env.example`
@@ -329,7 +371,7 @@ def test_missing_or_malformed_header_is_401_with_www_authenticate():  # via a ti
 
 ---
 
-### Task 6: Admin API — contract, dashboard route, live stream (contract freeze)
+### Task 7: Admin API — contract, dashboard route, live stream (contract freeze)
 
 **Files:**
 - Modify: `commercelab/api/models.py`, `commercelab/main.py`, `openapi.json`, `frontend/lib/api-types.ts`
@@ -337,7 +379,7 @@ def test_missing_or_malformed_header_is_401_with_www_authenticate():  # via a ti
 - Test: `tests/api/test_admin_routes.py`, `tests/analytics/test_live.py`, `tests/analytics/test_dashboard.py`, `tests/api/test_openapi_export.py`
 
 **Interfaces:**
-- Consumes: Tasks 4 and 5.
+- Consumes: Tasks 5 and 6.
 - Produces, in `models.py` (money `Decimal`, percents `Decimal | None`): `MoneyFigureOut{current, previous, change_percent}`, `CountFigureOut{current:int, previous:int, change_percent}`, `PercentFigureOut{current, previous, change_points}`, `HeadlineOut{revenue: MoneyFigureOut, revenue_ex_vat: Decimal, orders: CountFigureOut, average_order: MoneyFigureOut, margin_percent: PercentFigureOut}`, `SeriesPointOut{at: datetime, revenue: Decimal, rolling_mean: Decimal | None}`, `CategoryShareOut{slug, title, revenue, selected: bool}`, `StockRowOut{name, slug, available: int, status: Literal["sold_out","low","short_cover"], days_cover: int | None}`, `PaymentsCardOut{awaiting_fulfilment: int, failure_rate_percent, unknown_count: int, unknown_amount: Decimal, refund_percent}`, `LatestLineOut{name, quantity:int}`, `LatestOrderOut{reference, placed_at, status: Literal["pending","paid","fulfilled","cancelled"], amount, city: str | None, lines: list[LatestLineOut]}`, `DashboardOut{generated_at, data_version:int, category: str | None, range: Range, window_start, window_end, series_unit: Literal["hour","day"], headline, series, categories, stock, payments, latest_orders}`.
 - `build_dashboard(conn, *, category: str | None, range_: Range, now: datetime) -> DashboardOut`; an unknown category → `UnknownCategory(Exception)`, mapped to 422 in `api/errors.py`.
 - `class DashboardCache: get_or_build(key: tuple, build: Callable[[], DashboardOut]) -> DashboardOut`, an LRU of 64. Key = `(category, range_, hub.version, london_today)`.
@@ -349,7 +391,7 @@ def test_missing_or_malformed_header_is_401_with_www_authenticate():  # via a ti
 ```python
 # tests/api/test_admin_routes.py  (override get_verifier with a stub accepting "good")
 def test_dashboard_requires_a_token(client):                    # no header → 401
-def test_dashboard_returns_snapshot_for_seed(client, seeded):   # 200, range "30d", categories length 6, latest_orders ≤ 8
+def test_dashboard_returns_snapshot_for_seed(client, seeded):   # 200, range "30d", categories length 9, latest_orders ≤ 8
 def test_unknown_category_or_range_is_422(client, seeded):
 def test_no_personal_data_in_dashboard(client, seeded):         # response text contains no seeded customer email or name
 def test_public_routes_never_expose_admin_fields():             # openapi: no non-/admin schema reachable from public paths has unit_cost/margin/cost
@@ -374,7 +416,7 @@ async def test_hub_reconnects_and_bumps_after_connection_loss():  # pg_terminate
 
 ---
 
-### Task 7: Frontend shell — Better Auth routes, sign-in, admin guard, footer link
+### Task 8: Frontend shell — Better Auth routes, sign-in, admin guard, footer link
 
 **Files:**
 - Create: `frontend/app/api/auth/[...all]/route.ts`, `frontend/lib/auth-client.ts`, `frontend/app/admin/sign-in/page.tsx`, `frontend/components/admin/sign-in-form.tsx`, `frontend/components/shell/shop-only.tsx`, `frontend/lib/admin-api.ts`
@@ -382,7 +424,7 @@ async def test_hub_reconnects_and_bumps_after_connection_loss():  # pg_terminate
 - Test: `frontend/components/shell/shop-only.test.ts` (vitest, pure helper `isAdminPath(pathname)`)
 
 **Interfaces:**
-- Consumes: `auth` (Task 1), `DashboardOut` types (Task 6).
+- Consumes: `auth` (Task 1), `DashboardOut` types (Task 7).
 - Produces: `isAdminPath(pathname: string | null): boolean`; `ShopOnly({ children })` renders nothing on admin paths. `ShopHeaderSlot` returns `null` on admin paths. In `admin-api.ts` (`server-only`): `requireSession(): Promise<Session>` redirects to `/admin/sign-in` when there's no session; `adminToken(): Promise<string>` uses `auth.api.getToken({ headers: await headers() })`; `adminGet<T>(path: string, query?: Query): Promise<T>` adds `Authorization: Bearer`, and a backend 401 → `redirect("/admin/sign-in")`; `adminStream(path, signal): Promise<Response>`.
 
 - [ ] **Step 1: Write the failing vitest:** `isAdminPath("/admin")`, `("/admin/sign-in")` → true; `("/administrator")`, `("/")`, `(null)` → false. Run `npm test`. Expected: FAIL.
@@ -395,12 +437,12 @@ async def test_hub_reconnects_and_bumps_after_connection_loss():  # pg_terminate
 
 ---
 
-### Task 8: create-admin script
+### Task 9: create-admin script
 
 **Files:**
 - Create: `frontend/scripts/create-admin.ts`
 - Modify: `frontend/package.json` (`"create-admin": "node scripts/create-admin.ts"`)
-- Test: `frontend/e2e/admin.spec.ts` (sign-in part, Task 10) exercises it; add `frontend/scripts/create-admin.test.ts` for argument parsing.
+- Test: `frontend/e2e/admin.spec.ts` (sign-in part, Task 11) exercises it; add `frontend/scripts/create-admin.test.ts` for argument parsing.
 
 **Interfaces:**
 - Produces: `npm run create-admin -- --username <name> [--email <email>]`. The password comes from `ADMIN_PASSWORD` or a hidden prompt (asked twice and compared). It must be at least 12 characters. The email defaults to `<username>@staff.commercelab.invalid`. Exits 1 if the username exists. `parseArgs(argv: string[]): { username: string; email: string }` throws on a missing `--username` or a `--password` flag.
@@ -412,14 +454,14 @@ async def test_hub_reconnects_and_bumps_after_connection_loss():  # pg_terminate
 
 ---
 
-### Task 9: Dashboard page — layout A, filters, live refresh
+### Task 10: Dashboard page — layout A, filters, live refresh
 
 **Files:**
 - Create: `frontend/app/admin/page.tsx`, `frontend/app/api/admin/dashboard/route.ts`, `frontend/app/api/admin/events/route.ts`, `frontend/lib/admin-params.ts`, `frontend/lib/admin-format.ts`, `frontend/components/admin/{admin-header,filter-bar,kpi-row,revenue-chart,live-orders,category-mix,stock-watch,payments-card,dashboard}.tsx`, `frontend/components/admin/use-live-dashboard.ts`
 - Test: `frontend/lib/admin-params.test.ts`, `frontend/lib/admin-format.test.ts`, `frontend/components/admin/use-live-dashboard.test.ts`
 
 **Interfaces:**
-- Consumes: `adminGet`, `adminStream`, `requireSession` (Task 7); `components["schemas"]["DashboardOut"]` (Task 6); `formatGBP` (`lib/money.ts`).
+- Consumes: `adminGet`, `adminStream`, `requireSession` (Task 8); `components["schemas"]["DashboardOut"]` (Task 7); `formatGBP` (`lib/money.ts`).
 - Produces: `parseAdminParams(search: Record<string, string | string[] | undefined>, categories: string[]): { category: string | null; range: Range }`. `formatChange(change: string | null, unit: "percent" | "points"): { text: string; tone: "up" | "down" | "flat" }`. `formatRelative(iso: string, now: Date): string` ("just now" under 60 s, "N min ago", "N h ago", then "24 Nov, 14:05"). `useLiveDashboard(initial: DashboardOut, query: string): { data: DashboardOut; status: "live" | "reconnecting"; updatedAt: Date }`.
 - Relays: `GET /api/admin/dashboard?…` (no session → 401 JSON; otherwise forwards status and body unchanged; an unreachable backend → 502, as in `lib/proxy.ts`). `GET /api/admin/events` (no session → 401; otherwise returns the upstream body as `text/event-stream` with `cache-control: no-cache, no-transform` and `x-accel-buffering: no`, aborting upstream on `request.signal`).
 
@@ -443,7 +485,7 @@ useLiveDashboard: on "activity" event → fetches /api/admin/dashboard?<query> o
 - [ ] **Step 4: Build the page,** following the approved mockup (`.superpowers/brainstorm/21465-1795538145/content/dashboard-layout.html`, option A), with shop tokens:
   - `app/admin/page.tsx` (server) runs `requireSession()`, `parseAdminParams`, then `adminGet("/admin/dashboard", …)`, and renders `<Dashboard initial query>`.
   - Header: "CommerceLab Admin", a live dot with "Live · updated Ns ago" or "Reconnecting…", the username, "Sign out".
-  - Filter bar: category pills (All plus the six from `categories`) and a range menu (Today, Last 7 days, Last 30 days, Last 90 days, Year to date). Both are `<Link>`s that change the URL.
+  - Filter bar: category pills (All plus the nine from `categories`) and a range menu (Today, Last 7 days, Last 30 days, Last 90 days, Year to date). Both are `<Link>`s that change the URL.
   - KPI row: Revenue (ex-VAT beneath), Orders, Average order (label "Average spend on <Title> per order" when filtered), Gross margin.
   - Then the chart (2/3) with Live orders (1/3), then Category mix, Stock to watch and Orders & payments.
   - The chart is plain SVG: daily bars or a line plus the rolling mean, and the hourly series for Today. Hover or focus shows the point's date and revenue strings.
@@ -454,7 +496,7 @@ useLiveDashboard: on "activity" event → fetches /api/admin/dashboard?<query> o
 
 ---
 
-### Task 10: End-to-end tests
+### Task 11: End-to-end tests
 
 **Files:**
 - Create: `frontend/e2e/admin.spec.ts`
@@ -470,7 +512,7 @@ useLiveDashboard: on "activity" event → fetches /api/admin/dashboard?<query> o
 ```ts
 test("signed-out /admin redirects to sign-in")
 test("wrong password shows the mismatch message")
-test("sign in shows the dashboard with six categories and a revenue figure")
+test("sign in shows the dashboard with nine categories and a revenue figure")
 test("an order placed in the shop appears on the dashboard within 5 seconds")   // two pages: admin open, shop checkout via existing helpers; expect feed row with the product name and revenue text to change
 test("category filter changes the figures and the URL")
 test("expired session redirects to sign-in")    // clear cookies, wait for next event/refetch (place an order) → URL /admin/sign-in
@@ -482,7 +524,37 @@ test("backend admin route without a token is 401")   // request.get(apiUrl("/adm
 
 ---
 
-### Task 11: Compose, one-off reseed script, docs
+### Task 12: Generated product photos into the seed
+
+Runs only after the owner approves the contact sheet (`docs/reviews/2026-11-24-product-photos.html`). The controller produces the photos with Codex beforehand. This task receives `assets/product-photos/*.webp` and `assets/product-photos/photos.json` (`[{slug, position, file, alt}]`).
+
+**Files:**
+- Modify: `scripts/image_manifest.py`, `scripts/image_manifest.json`, `scripts/reset_db.py`, `scripts/compose_smoke.sh`, `frontend/playwright.config.ts`, `.gitignore` (if needed), `Dockerfile` (if it copies `.cache`)
+- Delete: `scripts/fetch_images.py`, `tests/scripts/test_fetch_images.py` (if present)
+- Test: `tests/scripts/test_image_manifest.py`, `tests/scripts/test_reset_db.py`
+
+**Interfaces:**
+- Produces: `ManifestImage(position, sha256, content_type, path, licence, credit, alt)`, where `path` is relative to the repo root and replaces `download_url`/`source_url`. `ASSETS_DIR = Path("assets/product-photos")`. `cached_bytes(sha256)` keeps its name and signature, reads the file named for that hash, and raises `FileNotFoundError` naming the file if it is missing or its hash differs.
+
+- [ ] **Step 1: Write the failing tests.**
+
+```python
+def test_every_product_has_at_least_one_photo():          # every active SKU's slug in the manifest
+def test_spotlight_and_featured_have_three_photos():
+def test_manifest_hashes_match_the_files():               # sha256(file bytes) == entry.sha256 for every entry
+def test_every_photo_is_webp_at_most_1600_wide():         # RIFF/WEBP header; width parsed from the VP8/VP8L/VP8X chunk
+def test_provenance_is_recorded():                        # licence "Generated for CommerceLab", credit "OpenAI image model via Codex"
+def test_reset_db_needs_no_download():                    # reset_db no longer imports fetch_images; a missing asset exits naming the file
+```
+
+- [ ] **Step 2: Run** `uv run pytest tests/scripts -q`. Expected: FAIL.
+- [ ] **Step 3: Implement.** Build `image_manifest.json` from `photos.json` and the file hashes. Remove `fetch_images` and every use of `FETCH_IMAGES` / `.cache/images` (Playwright's backend command, `compose_smoke.sh`, docs commands).
+- [ ] **Step 4: Run** `uv run pytest -q && uv run ruff check .`, then reset a scratch `commercelab_photos_e2e` database with `reset_db` and confirm `SELECT count(*) FROM images` equals the number of manifest entries. Drop the scratch database afterwards. Expected: PASS.
+- [ ] **Step 5: Commit** `feat(images): generated product photos replace stock photos`.
+
+---
+
+### Task 13: Compose, one-off reseed script, docs
 
 **Files:**
 - Create: `scripts/reseed_docker.sh`
