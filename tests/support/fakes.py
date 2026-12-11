@@ -8,7 +8,7 @@ from decimal import Decimal
 
 from commercelab.domain import inventory
 from commercelab.domain.customers import DeliveryAddress
-from commercelab.domain.payments import Charge
+from commercelab.domain.payments import Charge, RefundOutcome
 from scripts.catalogue_data import CATEGORIES
 
 # A valid UK delivery address for checkouts in tests.
@@ -49,6 +49,9 @@ class ScriptedProvider:
             if self.lose_response:
                 raise TimeoutError("charged, but the response was lost")
             return self.charged[idempotency_key]
+
+    def refund(self, *, charge_reference: str, idempotency_key: str, amount: Decimal) -> RefundOutcome:
+        return RefundOutcome("succeeded", f"ref-{idempotency_key}")
 
     def lookup(self, *, idempotency_key: str) -> Charge | None:
         with self.lock:

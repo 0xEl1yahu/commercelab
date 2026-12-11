@@ -9,7 +9,7 @@ import { catalogueIds, placeOrderViaApi, resetDatabase, TEST_CUSTOMER } from "./
 const DATABASE_URL = process.env.E2E_DATABASE_URL ?? "postgresql://localhost/commercelab_e2e";
 
 /** Setup only: puts an order into a state the checkout flow can't leave it in on demand. */
-function setOrderStatus(token: string, status: "pending" | "cancelled"): void {
+function setOrderStatus(token: string, status: "pending"): void {
   execFileSync(
     "psql",
     [DATABASE_URL, "-v", "ON_ERROR_STOP=1", "-c", `UPDATE orders SET status = '${status}' WHERE public_token = '${token}'`],
@@ -81,14 +81,19 @@ test("a pending order says we're confirming, with the reference and no Pay butto
   await expect(main).not.toContainText("Thank you");
 });
 
-test("a cancelled order says you weren't charged and links home", async ({ page, request }) => {
-  const { spotlight } = await catalogueIds(request);
-  const order = await placeOrderViaApi(request, [{ product_id: spotlight.id, quantity: 1 }]);
-  setOrderStatus(order.token, "cancelled");
+test("a confirmed decline says you weren't charged and links home", async ({ page }) => {
+  const token = execFileSync("psql", [
+    DATABASE_URL, "-At", "-v", "ON_ERROR_STOP=1", "-c",
+    "SELECT o.public_token FROM orders o JOIN payments p ON p.order_id = o.id "
+      + "WHERE o.status = 'cancelled' AND p.status = 'failed' AND p.provider_reference IS NOT NULL "
+      + "ORDER BY o.id LIMIT 1",
+  ], { encoding: "utf8" }).trim();
+  expect(token).toMatch(/^[a-f0-9]{32}$/);
 
-  await page.goto(`/orders/${order.token}`);
+  await page.goto(`/orders/${token}`);
   const main = page.getByRole("main");
-  await expect(main.getByRole("heading", { level: 1 })).toHaveText("This order was cancelled. You weren't charged.");
+  await expect(main.getByRole("heading", { level: 1 })).toHaveText("This order was cancelled.");
+  await expect(main.getByText("You weren't charged.")).toBeVisible();
   await expect(main.getByRole("link", { name: "Back to the shop" })).toHaveAttribute("href", "/");
 });
 

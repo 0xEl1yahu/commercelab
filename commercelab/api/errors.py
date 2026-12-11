@@ -11,8 +11,8 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from commercelab.analytics.dashboard import UnknownCategory
-from commercelab.api.models import InsufficientStockOut
-from commercelab.domain import catalogue, images, inventory, orders
+from commercelab.api.models import ConflictOut, InsufficientStockOut
+from commercelab.domain import catalogue, images, inventory, orders, requests
 
 STATUS_FOR = {
     catalogue.ProductNotFound: 404,
@@ -23,6 +23,8 @@ STATUS_FOR = {
     orders.ProductUnavailable: 422,
     orders.CustomerNotFound: 422,
     UnknownCategory: 422,
+    requests.NotFound: 404,
+    requests.Invalid: 422,
 }
 
 
@@ -41,7 +43,12 @@ def _insufficient_stock(request: Request, exc: inventory.InsufficientStock) -> J
     return JSONResponse(status_code=409, content=body.model_dump())
 
 
+def _aftercare_conflict(request: Request, exc: requests.Conflict) -> JSONResponse:
+    return JSONResponse(status_code=409, content=ConflictOut(code=exc.code, detail=str(exc)).model_dump())
+
+
 def register(app: FastAPI) -> None:
     for exception_type in STATUS_FOR:
         app.add_exception_handler(exception_type, _as_json_error)
     app.add_exception_handler(inventory.InsufficientStock, _insufficient_stock)
+    app.add_exception_handler(requests.Conflict, _aftercare_conflict)

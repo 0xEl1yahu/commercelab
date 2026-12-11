@@ -281,11 +281,12 @@ def test_refunds_per_category_sum_to_the_unfiltered_total_and_ignore_widening():
         return payments_card(payments_df([]), refunds, window, filter_lines, open_state(), category).refund_percent
 
     # revenue: monitors 200, cables 200, all 400 (order 9 is outside the window)
-    assert pct(None, wide) == D("12.5")   # 50.00 / 400.00
-    assert pct("monitors", wide) == D("20.0")  # (20 + 20) / 200
+    assert pct(None, wide) == D("7.5")    # 30.00 / 400.00
+    assert pct("monitors", wide) == D("10.0")  # 20 / 200
     assert pct("cables", wide) == D("5.0")     # 10 / 200
     assert pct("monitors", wide) * 200 + pct("cables", wide) * 200 == pct(None, wide) * 400
     assert pct("cables", window) == pct("cables", wide)  # more history for filtering: same %
+    assert pct("monitors", window) == pct("monitors", wide)
 
 
 def test_unknown_and_awaiting_are_filtered_by_category():

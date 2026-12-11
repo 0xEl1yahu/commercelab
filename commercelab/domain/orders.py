@@ -37,7 +37,8 @@ import psycopg
 from psycopg.rows import dict_row
 
 from commercelab.config import settings
-from commercelab.domain import customers, inventory, payments
+from commercelab.data.db import read_snapshot
+from commercelab.domain import customers, inventory, payments, requests
 from commercelab.domain.customers import Contact, DeliveryAddress
 from commercelab.domain.pricing import STANDARD_DELIVERY, vat_included
 
@@ -225,36 +226,60 @@ def place_order(
 
 # --- steps 2 and 3: pay and settle -------------------------------------------------
 
-def _transition(conn: psycopg.Connection, order_id: int, from_status: str, to_status: str) -> None:
+def _transition(
+    conn: psycopg.Connection, order_id: int, from_status: str, to_status: str,
+) -> None:
     moved = conn.execute(
-        "UPDATE orders SET status = %s WHERE id = %s AND status = %s RETURNING id",
-        [to_status, order_id, from_status],
+        "UPDATE orders SET status = %s, "
+        "cancelled_at = CASE WHEN %s = 'cancelled' THEN clock_timestamp() ELSE NULL END "
+        "WHERE id = %s AND status = %s RETURNING id",
+        [to_status, to_status, order_id, from_status],
     ).fetchone()
     if moved is None:
         raise OrderStateError(f"Order {order_id} is not {from_status!r}; can't make it {to_status!r}")
 
 
 def _settle(
-    conn: psycopg.Connection, order_id: int, payment_id: int, charge: payments.Charge
-) -> bool:
-    """Record the payment outcome and settle the stock. False if already settled."""
+    conn: psycopg.Connection, provider: payments.PaymentProvider, order_id: int,
+    payment_id: int, charge: payments.Charge,
+) -> str:
+    """Settle a charge, creating a refund obligation for a confirmed late success."""
     with conn.transaction():
-        if not payments.record_outcome(conn, payment_id, charge.outcome, charge.reference):
-            return False  # a concurrent retry settled it first; nothing left to do
-        reservation_ids = [row[0] for row in conn.execute(
-            "SELECT id FROM reservations WHERE order_id = %s AND status = 'active' "
-            "ORDER BY product_id",
-            [order_id],
-        )]
-        if charge.outcome == "succeeded":
-            _transition(conn, order_id, "pending", "paid")
-            for reservation_id in reservation_ids:
-                inventory.convert_to_sale(conn, reservation_id)
-        else:
+        status = requests.lock_order(conn, order_id)
+        receipt = conn.execute(
+            "SELECT simulated_charge_outcome FROM payments WHERE id = %s FOR UPDATE", [payment_id]
+        ).fetchone()[0]
+        if status == "cancelled" and charge.outcome == "succeeded" and charge.reference:
+            amount = payments.record_late_success(conn, payment_id, charge.reference)
+            if amount is None:
+                return "unchanged"
+            refund = payments.create_pending_refund(
+                conn, payment_id=payment_id, amount=amount, source="late_charge",
+            )
+        elif status == "pending":
+            if charge.reference is None and receipt is not None:
+                # Lookup took place before the simulator wrote a durable receipt.
+                return "unchanged"
+            if not payments.record_outcome(conn, payment_id, charge.outcome, charge.reference):
+                return "unchanged"
+            reservation_ids = [row[0] for row in conn.execute(
+                "SELECT id FROM reservations WHERE order_id = %s AND status = 'active' "
+                "ORDER BY product_id", [order_id],
+            )]
+            if charge.outcome == "succeeded":
+                _transition(conn, order_id, "pending", "paid")
+                for reservation_id in reservation_ids:
+                    inventory.convert_to_sale(conn, reservation_id)
+                return "paid"
             _transition(conn, order_id, "pending", "cancelled")
             for reservation_id in reservation_ids:
                 inventory.release(conn, reservation_id)
-    return True
+            return "cancelled"
+        else:
+            return "unchanged"
+
+    payments.dispatch_refund(conn, provider, refund_id=refund["id"], expected_attempt=refund["attempt_no"])
+    return "late_refund"
 
 
 def pay_order(conn: psycopg.Connection, provider: payments.PaymentProvider, order_id: int) -> None:
@@ -273,7 +298,7 @@ def pay_order(conn: psycopg.Connection, provider: payments.PaymentProvider, orde
     except Exception:  # noqa: BLE001
         payments.mark_unknown(conn, payment_id)
         return
-    _settle(conn, order_id, payment_id, charge)
+    _settle(conn, provider, order_id, payment_id, charge)
 
 
 # --- reconciliation: orders left pending ---------------------------------------------
@@ -291,12 +316,9 @@ def pay_order(conn: psycopg.Connection, provider: payments.PaymentProvider, orde
 #                                     stock the customer may have paid for is
 #                                     worse than holding it a little longer.
 #
-# Known gap: if a customer retry is charging at the same moment reconcile
-# cancels the order, the charge can land on a cancelled order. Both settle
-# through record_outcome, so the database stays consistent, but the money would
-# need a refund, which isn't built yet.
-
-ReconcileResult = Literal["paid", "cancelled", "unchanged"]
+# A durable receipt can also reveal a successful charge after an expired hold.
+# In that case settlement keeps stock released and records a refund obligation.
+ReconcileResult = Literal["paid", "cancelled", "unchanged", "late_refund"]
 
 
 class ReconcileCandidate(NamedTuple):
@@ -311,8 +333,8 @@ def reconcile_candidates(
 ) -> list[ReconcileCandidate]:
     """Pending orders worth asking the provider about.
 
-    Those whose payment outcome is unknown, and those whose hold has expired.
-    as_of defaults to the database's now(); tests pass a later time instead of
+    Includes unknown payments, expired holds and durable provider receipts
+    that still need settlement. as_of defaults to the database's now(); tests pass a later time instead of
     waiting for real minutes to pass.
     """
     rows = conn.execute(
@@ -320,16 +342,19 @@ def reconcile_candidates(
         SELECT o.id, p.id, p.status,
                EXISTS (SELECT 1 FROM reservations r
                        WHERE r.order_id = o.id AND r.status = 'active'
-                         AND r.expires_at <= coalesce(%(as_of)s, now())) AS hold_expired
+                         AND r.expires_at <= coalesce(%(as_of)s, now())) AS hold_expired,
+               p.simulated_charge_outcome
         FROM orders o
-        JOIN payments p ON p.order_id = o.id AND p.status IN ('pending', 'unknown')
-        WHERE o.status = 'pending'
+        JOIN payments p ON p.order_id = o.id
+        WHERE (o.status = 'pending' AND p.status IN ('pending', 'unknown'))
+           OR (o.status = 'cancelled' AND p.status = 'failed' AND p.provider_reference IS NULL
+               AND p.simulated_charge_outcome = 'succeeded')
         ORDER BY o.id
         """,
         {"as_of": as_of},
     ).fetchall()
     return [
-        ReconcileCandidate(*row) for row in rows if row[2] == "unknown" or row[3]
+        ReconcileCandidate(*row[:4]) for row in rows if row[2] in ("unknown", "failed") or row[3] or row[4]
     ]
 
 
@@ -360,11 +385,8 @@ def reconcile(
         if charge is None:
             charge = payments.Charge("failed", None)  # never charged; hold is over
 
-        settled = _settle(conn, candidate.order_id, candidate.payment_id, charge)
-        if not settled:
-            results[candidate.order_id] = "unchanged"  # someone else settled it
-        else:
-            results[candidate.order_id] = "paid" if charge.outcome == "succeeded" else "cancelled"
+        results[candidate.order_id] = _settle(conn, provider, candidate.order_id,
+                                               candidate.payment_id, charge)
     return results
 
 
@@ -427,18 +449,22 @@ def get_order_by_token(conn: psycopg.Connection, token: str) -> dict:
 def get_order(conn: psycopg.Connection, order_id: int) -> dict:
     """An order as the customer sees it: every OrderOut field, plus the internal `id`.
 
-    No unit costs and no customer id. customer_name is the delivery address's
+    Public HTTP response models filter internal fields. customer_name is the delivery address's
     name, or the customer's for an order with no address row.
     """
     with conn.cursor(row_factory=dict_row) as cur:
         order = cur.execute(
             "SELECT o.id, o.public_token AS token, o.status, o.total, o.created_at, "
             "       coalesce(a.name, c.name) AS customer_name, "
-            "       (SELECT p.status FROM payments p WHERE p.order_id = o.id "
-            "        ORDER BY p.id DESC LIMIT 1) AS payment_status "
+            "       o.fulfilled_at, o.fulfilled_by, o.cancelled_at, o.customer_id, "
+            "       p.status AS payment_status, p.provider_reference, "
+            "       EXISTS (SELECT 1 FROM payments paid WHERE paid.order_id = o.id "
+            "               AND paid.status = 'succeeded') AS was_charged "
             "FROM orders o "
             "JOIN customers c ON c.id = o.customer_id "
             "LEFT JOIN order_addresses a ON a.order_id = o.id "
+            "LEFT JOIN LATERAL (SELECT status, provider_reference FROM payments WHERE order_id = o.id "
+            "                   ORDER BY id DESC LIMIT 1) p ON true "
             "WHERE o.id = %s",
             [order_id],
         ).fetchone()
@@ -458,12 +484,27 @@ def get_order(conn: psycopg.Connection, order_id: int) -> dict:
     for item in items:
         item["line_total"] = item["unit_price"] * item["quantity"]
     total = order["total"]
+    outcome = order["status"]
+    if outcome == "fulfilled":
+        outcome = "paid"
+    elif outcome == "cancelled":
+        if order["was_charged"]:
+            outcome = "cancelled_after_payment"
+        elif order["payment_status"] == "failed" and order["provider_reference"]:
+            outcome = "declined"
+        else:
+            outcome = "unconfirmed"
     return {
         "id": order["id"],
         "reference": order_reference(order["id"]),
         "token": order["token"],
         "status": order["status"],
         "payment_status": order["payment_status"],
+        "payment_outcome": outcome,
+        "fulfilled_at": order["fulfilled_at"],
+        "fulfilled_by": order["fulfilled_by"],
+        "cancelled_at": order["cancelled_at"],
+        "customer_number": order["customer_id"],
         "created_at": order["created_at"],
         "customer_name": order["customer_name"],
         "items": items,
@@ -475,3 +516,218 @@ def get_order(conn: psycopg.Connection, order_id: int) -> dict:
         "vat_included": vat_included(total),
         "address": address,
     }
+
+
+def order_id_by_reference(reference: str) -> int:
+    prefix, _, digits = reference.partition("-")
+    if prefix != "CL" or not digits.isascii() or not digits.isdecimal() or len(digits) > 19:
+        raise requests.NotFound("Order not found")
+    order_id = int(digits)
+    if not 0 < order_id <= 2**63 - 1 or order_reference(order_id) != reference:
+        raise requests.NotFound("Order not found")
+    return order_id
+
+
+def fulfil(conn: psycopg.Connection, *, order_id: int, admin_id: str) -> None:
+    with conn.transaction():
+        status = requests.lock_order(conn, order_id)
+        if status == "fulfilled":
+            return
+        if status != "paid":
+            raise requests.Conflict("order_state", "Only a paid order can be sent")
+        if requests.open_request_id(conn, order_id) is not None:
+            raise requests.Conflict("request_open", "A cancellation request is open")
+        conn.execute(
+            "UPDATE orders SET status = 'fulfilled', fulfilled_at = clock_timestamp(), "
+            "fulfilled_by = %s WHERE id = %s AND status = 'paid'",
+            [admin_id, order_id],
+        )
+
+
+def _cancel_locked(
+    conn: psycopg.Connection, *, order_id: int, payment_id: int, admin_id: str,
+    note: str | None, request_id: int | None, now: datetime,
+) -> dict:
+    available, _ = requests.refund_capacity(conn, order_id)
+    if request_id is not None:
+        requests.record_approval(
+            conn, request_id=request_id, admin_id=admin_id, note=note, decided_at=now,
+        )
+    refund = payments.create_pending_refund(
+        conn, payment_id=payment_id, amount=available,
+        source="request" if request_id is not None else "admin_cancel",
+        request_id=request_id, created_by=None if request_id is not None else admin_id,
+        reason=note if request_id is None else None,
+    )
+    conn.execute(
+        "UPDATE orders SET status = 'cancelled', cancelled_at = %s WHERE id = %s AND status = 'paid'",
+        [now, order_id],
+    )
+    inventory.return_to_stock(conn, order_id)
+    return refund
+
+
+def cancel_paid(
+    conn: psycopg.Connection, provider: payments.PaymentProvider, *, order_id: int,
+    admin_id: str, note: str | None, expected_request_id: int | None, as_of: datetime | None = None,
+) -> dict:
+    with conn.transaction():
+        if requests.lock_order(conn, order_id) != "paid":
+            raise requests.Conflict("order_state", "Only a paid, unsent order can be cancelled")
+        payment_id = payments.lock_successful_payment(conn, order_id)
+        request_id = requests.open_request_id(conn, order_id)
+        if request_id != expected_request_id:
+            raise requests.Conflict("request_changed", "The open cancellation request has changed")
+        if request_id is not None:
+            row, now = requests.lock_for_decision(
+                conn, order_id=order_id, request_id=request_id, as_of=as_of,
+            )
+            if row["kind"] != "cancel":
+                raise requests.Conflict("request_changed", "A cancellation request was expected")
+        else:
+            now = requests.decision_time(conn, as_of)
+        refund = _cancel_locked(conn, order_id=order_id, payment_id=payment_id, admin_id=admin_id,
+                                note=note, request_id=request_id, now=now)
+    return payments.dispatch_refund(conn, provider, refund_id=refund["id"],
+                                    expected_attempt=refund["attempt_no"])
+
+
+def approve_request(
+    conn: psycopg.Connection, provider: payments.PaymentProvider, *, request_id: int,
+    admin_id: str, amount: Decimal | None, note: str | None, as_of: datetime | None = None,
+) -> dict:
+    with conn.transaction():
+        order_id = requests.request_order_id(conn, request_id)
+        status = requests.lock_order(conn, order_id)
+        payment_id = payments.lock_successful_payment(conn, order_id)
+        row, now = requests.lock_for_decision(conn, order_id=order_id, request_id=request_id, as_of=as_of)
+        if row["kind"] == "cancel":
+            if status != "paid":
+                raise requests.Conflict("order_state", "Only a paid, unsent order can be cancelled")
+            if amount is not None:
+                raise requests.Invalid("Omit amount when approving a cancellation")
+            refund = _cancel_locked(conn, order_id=order_id, payment_id=payment_id, admin_id=admin_id,
+                                    note=note, request_id=request_id, now=now)
+        else:
+            if status != "fulfilled":
+                raise requests.Conflict("order_state", "Only a sent order can be refunded this way")
+            if amount is None:
+                raise requests.Invalid("Enter the refund amount")
+            requests.record_approval(
+                conn, request_id=request_id, admin_id=admin_id, note=note, decided_at=now,
+            )
+            refund = payments.create_pending_refund(
+                conn, payment_id=payment_id, amount=amount, source="request", request_id=request_id,
+            )
+    return payments.dispatch_refund(conn, provider, refund_id=refund["id"],
+                                    expected_attempt=refund["attempt_no"])
+
+
+def present_request(row: dict, now: datetime, refund: dict | None = None) -> dict:
+    is_open = row["status"] == "open"
+    ready = is_open and now >= row["undo_until"]
+    return {
+        **row, "can_withdraw": is_open and not ready, "can_approve": ready,
+        "can_decline": ready, "refund": refund,
+    }
+
+
+HISTORY_LIMIT = 20
+
+
+def _aftercare(conn: psycopg.Connection, order: dict) -> dict:
+    order_id = order["id"]
+    now = requests.decision_time(conn)
+    with conn.cursor(row_factory=dict_row) as cur:
+        request_rows = cur.execute(
+            """
+            WITH active AS (
+                SELECT q.id FROM order_requests q LEFT JOIN refunds r ON r.request_id = q.id
+                WHERE q.order_id = %(id)s AND (q.status = 'open' OR r.status <> 'succeeded')
+            ), recent AS (
+                SELECT id FROM order_requests WHERE order_id = %(id)s ORDER BY id DESC LIMIT %(limit)s
+            )
+            SELECT q.*
+            FROM order_requests q LEFT JOIN recent ON q.id = recent.id
+            WHERE recent.id IS NOT NULL OR q.id IN (SELECT id FROM active)
+            ORDER BY q.id DESC
+            """,
+            {"id": order_id, "limit": HISTORY_LIMIT},
+        ).fetchall()
+        refund_rows = cur.execute(
+            """
+            WITH all_refunds AS (
+                SELECT r.*, p.provider_reference AS charge_reference, q.decided_by AS approved_by
+                FROM refunds r JOIN payments p ON p.id = r.payment_id
+                LEFT JOIN order_requests q ON q.id = r.request_id WHERE p.order_id = %(id)s
+            ), recent AS (
+                SELECT id FROM all_refunds ORDER BY id DESC LIMIT %(limit)s
+            )
+            SELECT r.*, recent.id IS NOT NULL AS is_recent
+            FROM all_refunds r LEFT JOIN recent ON r.id = recent.id
+            WHERE recent.id IS NOT NULL OR r.status <> 'succeeded' OR r.request_id = ANY(%(links)s)
+            ORDER BY r.id DESC
+            """,
+            {"id": order_id, "limit": HISTORY_LIMIT, "links": [q["id"] for q in request_rows]},
+        ).fetchall()
+        counts = conn.execute(
+            "SELECT (SELECT count(*) FROM order_requests WHERE order_id = %(id)s), "
+            "(SELECT count(*) FROM refunds r JOIN payments p ON p.id = r.payment_id WHERE p.order_id = %(id)s)",
+            {"id": order_id},
+        ).fetchone()
+        charge = cur.execute(
+            """
+            SELECT p.amount, coalesce(sum(r.amount) FILTER (WHERE r.status = 'succeeded'), 0) AS refunded
+            FROM payments p LEFT JOIN refunds r ON p.id = r.payment_id
+            WHERE p.order_id = %s AND p.status = 'succeeded' GROUP BY p.id
+            """,
+            [order_id],
+        ).fetchone()
+
+    presented = {r["id"]: payments.present_refund(r) for r in refund_rows}
+    linked = {r["request_id"]: presented[r["id"]] for r in refund_rows if r["request_id"] is not None}
+    shown_refunds = [presented[r["id"]] for r in refund_rows if r["is_recent"] or r["status"] != "succeeded"]
+    open_request = next((q for q in request_rows if q["status"] == "open"), None)
+    available, unresolved = requests.refund_capacity(conn, order_id)
+    return {
+        **order,
+        "as_of": now,
+        "charged_amount": charge["amount"] if charge else None,
+        "refunded_total": charge["refunded"].quantize(Decimal("0.01")) if charge else Decimal("0.00"),
+        "refundable_amount": available,
+        "requests": [present_request(q, now, linked.get(q["id"])) for q in request_rows],
+        "refunds": shown_refunds,
+        "has_more_requests": counts[0] > len(request_rows),
+        "has_more_refunds": counts[1] > len(shown_refunds),
+        "undo_minutes": settings.cancel_undo_minutes,
+        "actions": {
+            **requests.allowed_actions(order["status"], has_open_request=open_request is not None,
+                                       unresolved_refund=unresolved, available=available),
+            "can_fulfil": order["status"] == "paid" and open_request is None,
+            "can_cancel": order["status"] == "paid" and (open_request is None or now >= open_request["undo_until"]),
+            "open_cancellation_id": (
+                open_request["id"] if open_request and open_request["kind"] == "cancel" else None
+            ),
+        },
+    }
+
+
+def get_customer_order(conn: psycopg.Connection, token: str) -> dict:
+    with read_snapshot(conn):
+        try:
+            order = get_order_by_token(conn, token)
+        except OrderNotFound as error:
+            raise requests.NotFound("Order not found") from error
+        return _aftercare(conn, order)
+
+
+def get_admin_order(conn: psycopg.Connection, reference: str) -> dict:
+    with read_snapshot(conn):
+        return _aftercare(conn, get_order(conn, order_id_by_reference(reference)))
+
+
+def present_saved_request(conn: psycopg.Connection, row: dict) -> dict:
+    with read_snapshot(conn):
+        refund_id = conn.execute("SELECT id FROM refunds WHERE request_id = %s", [row["id"]]).fetchone()
+        refund = payments.present_refund(payments.read_refund(conn, refund_id[0])) if refund_id else None
+        return present_request(row, requests.decision_time(conn), refund)

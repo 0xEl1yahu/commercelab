@@ -20,7 +20,7 @@ LONDON = ZoneInfo("Europe/London")
 
 TABLES = [
     "products", "customers", "orders", "order_items", "order_addresses", "inventory",
-    "reservations", "stock_movements", "payments", "refunds",
+    "reservations", "stock_movements", "payments", "order_requests", "refunds",
     "categories", "collections", "collection_products", "product_images",
 ]
 # images carries bytes, so it is compared on its keys.

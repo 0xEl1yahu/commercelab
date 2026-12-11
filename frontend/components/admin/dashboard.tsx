@@ -8,6 +8,7 @@ import { FilterBar } from "./filter-bar";
 import { KpiRow } from "./kpi-row";
 import { LiveOrders } from "./live-orders";
 import { PaymentsCard } from "./payments-card";
+import { RequestsPanel } from "./requests-panel";
 import { RevenueChart } from "./revenue-chart";
 import { StockWatch } from "./stock-watch";
 import { useLiveDashboard } from "./use-live-dashboard";
@@ -49,6 +50,8 @@ export function Dashboard({ initial, query, username }: Props) {
           />
           <LiveOrders key={query} orders={data.latest_orders} />
         </div>
+
+        <div className="mt-3"><RequestsPanel queue={data.requests} /></div>
 
         <div className="mt-3 grid gap-3 md:grid-cols-3">
           <CategoryMix categories={data.categories} range={data.range} />

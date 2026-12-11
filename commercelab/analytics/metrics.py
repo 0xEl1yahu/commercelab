@@ -322,18 +322,16 @@ def payments_card(
 
     ``window_lines``: the order lines placed in the current window only. They are the
     refund-% denominator (counted revenue, in the category).
-    ``lines_for_filter``: lines of every order the category filter must place, whatever
-    its date: the window's orders, the open (awaiting and unknown) orders and the orders
-    behind the window's refunds. It decides category membership and the refund shares,
-    and never feeds a denominator, so widening it changes nothing but who is included.
+    ``lines_for_filter`` adds the older orders needed for the payment and open-order
+    counts. Refund allocation uses only the paid or fulfilled orders placed in the window.
     """
     attempts = _only_orders(payments, lines_for_filter, category)
     failed = int((attempts["status"] == "failed").sum())
     unknown = _only_orders(open_state.unknown, lines_for_filter, category)
-    revenue = int(_counted(window_lines, category)["line_pence"].sum())
-    refunded = _refund_allocation(
-        _only_orders(refunds, lines_for_filter, category), lines_for_filter, category
-    )
+    cohort = _counted(window_lines, None)
+    revenue = int(_in_category(cohort, category)["line_pence"].sum())
+    refunded = _refund_allocation(refunds[refunds["order_id"].isin(cohort["order_id"])],
+                                  cohort, category)
     return PaymentsCard(
         awaiting_fulfilment=int(
             _only_orders(open_state.awaiting, lines_for_filter, category)["order_id"].nunique()

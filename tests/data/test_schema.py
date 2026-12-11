@@ -179,7 +179,7 @@ def test_every_table_exists(conn):
     assert tables == {
         "categories", "products", "images", "product_images", "collections",
         "collection_products", "customers", "orders", "order_items", "order_addresses",
-        "inventory", "reservations", "stock_movements", "payments", "refunds",
+        "inventory", "reservations", "stock_movements", "payments", "refunds", "order_requests",
     }
 
 
@@ -318,3 +318,88 @@ def test_auth_tables_exist(conn):
 def test_user_has_username_column(conn):
     assert conn.execute("SELECT 1 FROM information_schema.columns "
                         "WHERE table_schema='auth' AND table_name='user' AND column_name='username'").fetchone()
+
+
+def test_one_open_request_per_order(conn, base):
+    conn.execute(
+        "INSERT INTO order_requests (order_id, client_key, kind, undo_until) "
+        "VALUES (%(order_id)s, gen_random_uuid(), 'cancel', now() + interval '30 minutes')",
+        base,
+    )
+    with pytest.raises(errors.UniqueViolation, match="order_requests_one_open_idx"):
+        conn.execute(
+            "INSERT INTO order_requests (order_id, client_key, kind, undo_until) "
+            "VALUES (%(order_id)s, gen_random_uuid(), 'cancel', now() + interval '30 minutes')",
+            base,
+        )
+
+
+def test_one_refund_obligation_per_request(conn, base):
+    request_id = conn.execute(
+        "INSERT INTO order_requests (order_id, client_key, kind, undo_until) "
+        "VALUES (%(order_id)s, gen_random_uuid(), 'cancel', now() + interval '30 minutes') "
+        "RETURNING id",
+        base,
+    ).fetchone()[0]
+    args = (base["payment_id"], request_id)
+    insert = "INSERT INTO refunds (payment_id, request_id, amount, source) VALUES (%s, %s, 1, 'request')"
+    conn.execute(insert, args)
+    with pytest.raises(errors.UniqueViolation, match="refunds_request_id_key"):
+        conn.execute(insert, args)
+
+
+def test_aftercare_upgrade_preserves_legacy_shop_rows(conn, base):
+    from pathlib import Path
+
+    migration = (
+        Path(__file__).resolve().parents[2] / "commercelab/data/2026-12-11-order-aftercare.sql"
+    ).read_text()
+    # The fixture owns rollback. Exercise the upgrade's statements inside that transaction.
+    script = migration.split("BEGIN;", 1)[1].rsplit("COMMIT;", 1)[0]
+    conn.execute("""
+        DROP TABLE refunds, order_requests;
+        ALTER TABLE orders DROP COLUMN fulfilled_at, DROP COLUMN fulfilled_by, DROP COLUMN cancelled_at;
+        ALTER TABLE payments DROP COLUMN simulated_charge_outcome;
+        CREATE TABLE refunds (
+            id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+            payment_id BIGINT NOT NULL REFERENCES payments(id),
+            amount NUMERIC(12,2) NOT NULL CHECK (amount > 0),
+            status TEXT NOT NULL DEFAULT 'pending',
+            reason TEXT,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+            CONSTRAINT refunds_status_valid CHECK (status IN ('pending', 'succeeded', 'failed'))
+        );
+        CREATE INDEX refunds_payment_id_idx ON refunds (payment_id);
+        INSERT INTO auth."user" (id, name, email, "emailVerified")
+        VALUES ('staff-legacy', 'Legacy Staff', 'legacy-staff@example.invalid', true);
+    """)
+    conn.execute("UPDATE orders SET status = 'fulfilled' WHERE id = %(order_id)s", base)
+    order_before = conn.execute(
+        "SELECT id, public_token, status, total FROM orders ORDER BY id"
+    ).fetchall()
+    stock_before = conn.execute(
+        "SELECT product_id, on_hand, reserved FROM inventory ORDER BY product_id"
+    ).fetchall()
+    refund_before = conn.execute(
+        "INSERT INTO refunds (payment_id, amount, status, reason) "
+        "VALUES (%(payment_id)s, 2.00, 'succeeded', 'Historical goodwill') "
+        "RETURNING id, payment_id, amount, status, reason, created_at",
+        base,
+    ).fetchone()
+    conn.execute(script)
+    conn.execute(script)
+
+    assert conn.execute("SELECT id, public_token, status, total FROM orders ORDER BY id").fetchall() == order_before
+    assert conn.execute("SELECT fulfilled_at FROM orders").fetchall() == [(None,)]
+    assert conn.execute(
+        "SELECT product_id, on_hand, reserved FROM inventory ORDER BY product_id"
+    ).fetchall() == stock_before
+    assert conn.execute(
+        "SELECT id, payment_id, amount, status, reason, created_at, source, request_id FROM refunds"
+    ).fetchall() == [(*refund_before, "historical", None)]
+    assert conn.execute("SELECT count(*) FROM order_requests").fetchone() == (0,)
+    assert conn.execute('SELECT id, name FROM auth."user"').fetchall() == [("staff-legacy", "Legacy Staff")]
+    assert conn.execute(
+        "SELECT has_table_privilege('commercelab_api','order_requests','INSERT'), "
+        "has_table_privilege('commercelab_auth','order_requests','SELECT')"
+    ).fetchone() == (True, False)

@@ -1,16 +1,21 @@
 from typing import Annotated
+from uuid import UUID
 
-from fastapi import APIRouter, Header, Response
+from fastapi import APIRouter, Header, Path, Response
 
 from commercelab.api.dependencies import Conn, Provider
 from commercelab.api.models import (
     ERROR_OR_VALIDATION,
+    CheckoutOut,
     CheckoutRequest,
+    ConflictOut,
+    CreateOrderRequest,
+    CustomerOrderOut,
+    CustomerRequestOut,
     ErrorOut,
     InsufficientStockOut,
-    OrderOut,
 )
-from commercelab.domain import orders
+from commercelab.domain import orders, requests
 from commercelab.domain.customers import Contact, DeliveryAddress
 
 router = APIRouter(tags=["orders"])
@@ -20,7 +25,7 @@ router = APIRouter(tags=["orders"])
     "/checkout",
     status_code=201,
     responses={
-        200: {"model": OrderOut, "description": "A retry: the original order, unchanged"},
+        200: {"model": CheckoutOut, "description": "A retry: the original order, unchanged"},
         409: {
             # InsufficientStockOut for stock; ErrorOut for a reused Idempotency-Key.
             "model": InsufficientStockOut | ErrorOut,
@@ -36,15 +41,14 @@ def checkout(
     body: CheckoutRequest,
     response: Response,
     idempotency_key: Annotated[str, Header(min_length=1, max_length=255)],
-) -> OrderOut:
+) -> CheckoutOut:
     """Place and pay for an order as a guest.
 
     Send the same Idempotency-Key header when retrying (a timeout, a double
     click): the original order comes back with 200 and the customer is never
     charged twice. 201 means this request created the order. The order's
-    status says how payment went: paid, cancelled (declined; a new attempt
-    needs a new key) or pending (outcome unknown; retry with the same key, or
-    poll GET /orders/{token}).
+    payment outcome distinguishes a decline, pending confirmation, and later
+    cancellation. Retry a pending checkout with the same key.
     """
     contact = Contact(email=body.contact.email, name=body.contact.name, phone=body.contact.phone)
     # The recipient is the person checking out: the form has one name and phone.
@@ -69,10 +73,44 @@ def checkout(
     )
     if not result.created:
         response.status_code = 200
-    return OrderOut(**result.order)
+    response.headers["Cache-Control"] = "no-store"
+    return CheckoutOut(**result.order)
 
 
 @router.get("/orders/{token}", responses={404: {"model": ErrorOut}})
-def get_order(conn: Conn, token: str) -> OrderOut:
+def get_order(conn: Conn, token: str, response: Response) -> CustomerOrderOut:
     """An order by its unguessable token. There is no route by numeric id."""
-    return OrderOut(**orders.get_order_by_token(conn, token))
+    response.headers["Cache-Control"] = "no-store"
+    return CustomerOrderOut(**orders.get_customer_order(conn, token))
+
+
+AFTERCARE_RESPONSES = {
+    404: {"model": ErrorOut},
+    409: {"model": ConflictOut},
+    422: ERROR_OR_VALIDATION,
+}
+
+
+@router.post("/orders/{token}/requests", status_code=201, responses={
+    200: {"model": CustomerRequestOut}, **AFTERCARE_RESPONSES,
+})
+def create_request(
+    conn: Conn, token: str, body: CreateOrderRequest, response: Response,
+    idempotency_key: Annotated[UUID, Header()],
+) -> CustomerRequestOut:
+    row, created = requests.create(
+        conn, token=token, client_key=idempotency_key, kind=body.kind, reason=body.reason,
+    )
+    response.headers["Cache-Control"] = "no-store"
+    if not created:
+        response.status_code = 200
+    return CustomerRequestOut(**orders.present_saved_request(conn, row))
+
+
+@router.post("/orders/{token}/requests/{request_id}/withdraw", responses=AFTERCARE_RESPONSES)
+def withdraw_request(
+    conn: Conn, token: str, request_id: Annotated[int, Path(gt=0, le=2**63 - 1)], response: Response,
+) -> CustomerRequestOut:
+    row = requests.withdraw(conn, token=token, request_id=request_id)
+    response.headers["Cache-Control"] = "no-store"
+    return CustomerRequestOut(**orders.present_request(row, requests.decision_time(conn)))

@@ -247,6 +247,7 @@ PY
 )
 printf 'Paid order %s for %s × %s. Stock changed from %s to %s.\n' \
     "$token" "$quantity" "$sku" "$stock_before" "$stock_after"
+http_status 200 "$work_dir/order-detail-before.json" "$api_url/orders/$token"
 
 printf 'Service memory after checkout:\n'
 db_container=$(compose ps --quiet db)
@@ -259,7 +260,7 @@ docker_checked stats --no-stream --format 'table {{.Name}}\t{{.MemUsage}}' \
 compose down
 start_shop
 http_status 200 "$work_dir/order-after.json" "$api_url/orders/$token"
-python3 - "$work_dir/order-before.json" "$work_dir/order-after.json" <<'PY'
+python3 - "$work_dir/order-detail-before.json" "$work_dir/order-after.json" <<'PY'
 import json
 import sys
 

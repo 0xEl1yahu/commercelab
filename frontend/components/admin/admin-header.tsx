@@ -27,11 +27,23 @@ export function AdminHeader({ status, updatedAt, username }: Props) {
 
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-white/85 backdrop-blur-xl backdrop-saturate-150">
-      <div className="shop-container flex h-13 items-center gap-3 md:gap-4">
+      <div className="shop-container flex min-h-13 flex-wrap items-center gap-3 py-2 md:gap-4">
         <Link href="/admin" className="shrink-0 text-callout font-semibold tracking-tight text-ink">
           CommerceLab<span className="ml-1.5 font-medium text-muted">Admin</span>
         </Link>
         <LiveLabel status={status} updatedAt={updatedAt} className="ml-auto" />
+        <form className="order-last flex w-full gap-2 sm:order-none sm:w-auto" onSubmit={(event) => {
+          event.preventDefault();
+          const value = new FormData(event.currentTarget).get("reference");
+          if (typeof value !== "string") return;
+          const reference = value.trim().toUpperCase();
+          if (/^CL-\d{5,19}$/.test(reference)) router.push(`/admin/orders/${reference}`);
+        }}>
+          <label htmlFor="find-order" className="sr-only">Order reference</label>
+          <input id="find-order" name="reference" placeholder="CL-02417" required pattern="[Cc][Ll]\-\d{5,19}"
+            className="min-w-0 flex-1 rounded-lg border border-line px-2.5 py-1 text-callout sm:w-27" />
+          <Button type="submit" variant="outline" size="sm">Find order</Button>
+        </form>
         <div className="flex items-center gap-2" title={`Signed in as ${username}`}>
           <span
             aria-hidden="true"

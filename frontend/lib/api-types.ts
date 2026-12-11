@@ -41,6 +41,108 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/orders/{reference}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Order */
+        get: operations["get_order_admin_orders__reference__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/orders/{reference}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel Order */
+        post: operations["cancel_order_admin_orders__reference__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/orders/{reference}/fulfil": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Fulfil Order */
+        post: operations["fulfil_order_admin_orders__reference__fulfil_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/refunds/{refund_id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retry Refund */
+        post: operations["retry_refund_admin_refunds__refund_id__retry_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/requests/{request_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve Request */
+        post: operations["approve_request_admin_requests__request_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/requests/{request_id}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decline Request */
+        post: operations["decline_request_admin_requests__request_id__decline_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/cart/quote": {
         parameters: {
             query?: never;
@@ -101,9 +203,8 @@ export interface paths {
          *     Send the same Idempotency-Key header when retrying (a timeout, a double
          *     click): the original order comes back with 200 and the customer is never
          *     charged twice. 201 means this request created the order. The order's
-         *     status says how payment went: paid, cancelled (declined; a new attempt
-         *     needs a new key) or pending (outcome unknown; retry with the same key, or
-         *     poll GET /orders/{token}).
+         *     payment outcome distinguishes a decline, pending confirmation, and later
+         *     cancellation. Retry a pending checkout with the same key.
          */
         post: operations["checkout_checkout_post"];
         delete?: never;
@@ -203,6 +304,40 @@ export interface paths {
         get: operations["get_order_orders__token__get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orders/{token}/requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Request */
+        post: operations["create_request_orders__token__requests_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orders/{token}/requests/{request_id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Withdraw Request */
+        post: operations["withdraw_request_orders__token__requests__request_id__withdraw_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -317,6 +452,186 @@ export interface components {
             /** Vat Number */
             vat_number: string | null;
         };
+        /** AdminActions */
+        AdminActions: {
+            /** Can Cancel */
+            can_cancel: boolean;
+            /** Can Fulfil */
+            can_fulfil: boolean;
+            /** Open Cancellation Id */
+            open_cancellation_id: number | null;
+        };
+        /** AdminOrderOut */
+        AdminOrderOut: {
+            actions: components["schemas"]["AdminActions"];
+            /** @description Null for orders placed without one. */
+            address: components["schemas"]["AddressOut"] | null;
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Cancelled At */
+            cancelled_at: string | null;
+            /** Charged Amount */
+            charged_amount: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Customer Name */
+            customer_name: string;
+            /** Customer Number */
+            customer_number: number;
+            /** Delivery */
+            delivery: string;
+            /** Fulfilled At */
+            fulfilled_at: string | null;
+            /** Fulfilled By */
+            fulfilled_by: string | null;
+            /** Has More Refunds */
+            has_more_refunds: boolean;
+            /** Has More Requests */
+            has_more_requests: boolean;
+            /** Items */
+            items: components["schemas"]["OrderItemOut"][];
+            /**
+             * Payment Outcome
+             * @enum {string}
+             */
+            payment_outcome: "pending" | "paid" | "declined" | "unconfirmed" | "cancelled_after_payment";
+            /** Payment Status */
+            payment_status: ("pending" | "succeeded" | "failed" | "unknown") | null;
+            /**
+             * Reference
+             * @description What the customer quotes, e.g. "CL-01501".
+             */
+            reference: string;
+            /** Refundable Amount */
+            refundable_amount: string;
+            /** Refunded Total */
+            refunded_total: string;
+            /** Refunds */
+            refunds: components["schemas"]["AdminRefundOut"][];
+            /** Requests */
+            requests: components["schemas"]["AdminRequestOut"][];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "paid" | "fulfilled" | "cancelled";
+            /** Subtotal */
+            subtotal: string;
+            /** Total */
+            total: string;
+            /** Vat Included */
+            vat_included: string;
+        };
+        /** AdminRefundOut */
+        AdminRefundOut: {
+            /** Amount */
+            amount: string;
+            /** Approved By */
+            approved_by: string | null;
+            /** Attempt No */
+            attempt_no: number;
+            /** Can Retry */
+            can_retry: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by: string | null;
+            /** Customer Note */
+            customer_note: string | null;
+            /** Id */
+            id: number;
+            /** Reason */
+            reason: string | null;
+            /** Request Id */
+            request_id: number | null;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "request" | "admin_cancel" | "late_charge" | "historical";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "unknown" | "failed" | "succeeded";
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** AdminRequestOut */
+        AdminRequestOut: {
+            /** Admin Note */
+            admin_note: string | null;
+            /** Can Approve */
+            can_approve: boolean;
+            /** Can Decline */
+            can_decline: boolean;
+            /** Can Withdraw */
+            can_withdraw: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Decided At */
+            decided_at: string | null;
+            /** Decided By */
+            decided_by: string | null;
+            /** Id */
+            id: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "cancel" | "refund";
+            /** Reason */
+            reason: string | null;
+            refund: components["schemas"]["CustomerRefundOut"] | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "withdrawn" | "approved" | "declined";
+            /**
+             * Undo Until
+             * Format: date-time
+             */
+            undo_until: string;
+        };
+        /** AftercareQueue */
+        AftercareQueue: {
+            /** Open Requests */
+            open_requests: components["schemas"]["RequestQueueRow"][];
+            /** Recent Automatic Refunds */
+            recent_automatic_refunds: components["schemas"]["RefundQueueRow"][];
+            /** Unresolved Refunds */
+            unresolved_refunds: components["schemas"]["RefundQueueRow"][];
+        };
+        /** ApproveOrderRequest */
+        ApproveOrderRequest: {
+            /** Amount */
+            amount?: string | null;
+            /** Note */
+            note?: string | null;
+        };
+        /** CancelOrder */
+        CancelOrder: {
+            /** Expected Request Id */
+            expected_request_id?: number | null;
+            /** Note */
+            note?: string | null;
+        };
         /** CartLineOut */
         CartLineOut: {
             /**
@@ -394,6 +709,47 @@ export interface components {
             /** Quantity */
             quantity: number;
         };
+        /** CheckoutOut */
+        CheckoutOut: {
+            /** @description Null for orders placed without one. */
+            address: components["schemas"]["AddressOut"] | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Customer Name */
+            customer_name: string;
+            /** Delivery */
+            delivery: string;
+            /** Items */
+            items: components["schemas"]["OrderItemOut"][];
+            /**
+             * Payment Outcome
+             * @enum {string}
+             */
+            payment_outcome: "pending" | "paid" | "declined" | "unconfirmed" | "cancelled_after_payment";
+            /** Payment Status */
+            payment_status: ("pending" | "succeeded" | "failed" | "unknown") | null;
+            /**
+             * Reference
+             * @description What the customer quotes, e.g. "CL-01501".
+             */
+            reference: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "paid" | "fulfilled" | "cancelled";
+            /** Subtotal */
+            subtotal: string;
+            /** Token */
+            token: string;
+            /** Total */
+            total: string;
+            /** Vat Included */
+            vat_included: string;
+        };
         /**
          * CheckoutRequest
          * @description No prices and no card details: the server takes prices from the database,
@@ -425,6 +781,16 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** ConflictOut */
+        ConflictOut: {
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "order_state" | "request_open" | "request_changed" | "undo_window_closed" | "cooling_off" | "request_decided" | "idempotency_conflict" | "refund_in_progress" | "refund_balance_changed" | "refund_attempt_changed";
+            /** Detail */
+            detail: string;
+        };
         /** ContactIn */
         ContactIn: {
             /** Email */
@@ -445,6 +811,139 @@ export interface components {
             current: number;
             /** Previous */
             previous: number;
+        };
+        /** CreateOrderRequest */
+        CreateOrderRequest: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "cancel" | "refund";
+            /** Reason */
+            reason?: string | null;
+        };
+        /** CustomerActions */
+        CustomerActions: {
+            /** Can Request Cancel */
+            can_request_cancel: boolean;
+            /** Can Request Refund */
+            can_request_refund: boolean;
+        };
+        /** CustomerOrderOut */
+        CustomerOrderOut: {
+            actions: components["schemas"]["CustomerActions"];
+            /** @description Null for orders placed without one. */
+            address: components["schemas"]["AddressOut"] | null;
+            /** Cancelled At */
+            cancelled_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Customer Name */
+            customer_name: string;
+            /** Delivery */
+            delivery: string;
+            /** Fulfilled At */
+            fulfilled_at: string | null;
+            /** Has More Refunds */
+            has_more_refunds: boolean;
+            /** Has More Requests */
+            has_more_requests: boolean;
+            /** Items */
+            items: components["schemas"]["OrderItemOut"][];
+            /**
+             * Payment Outcome
+             * @enum {string}
+             */
+            payment_outcome: "pending" | "paid" | "declined" | "unconfirmed" | "cancelled_after_payment";
+            /** Payment Status */
+            payment_status: ("pending" | "succeeded" | "failed" | "unknown") | null;
+            /**
+             * Reference
+             * @description What the customer quotes, e.g. "CL-01501".
+             */
+            reference: string;
+            /** Refunded Total */
+            refunded_total: string;
+            /** Refunds */
+            refunds: components["schemas"]["CustomerRefundOut"][];
+            /** Requests */
+            requests: components["schemas"]["CustomerRequestOut"][];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "paid" | "fulfilled" | "cancelled";
+            /** Subtotal */
+            subtotal: string;
+            /** Token */
+            token: string;
+            /** Total */
+            total: string;
+            /** Undo Minutes */
+            undo_minutes: number;
+            /** Vat Included */
+            vat_included: string;
+        };
+        /** CustomerRefundOut */
+        CustomerRefundOut: {
+            /** Amount */
+            amount: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Customer Note */
+            customer_note: string | null;
+            /** Id */
+            id: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "unknown" | "failed" | "succeeded";
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** CustomerRequestOut */
+        CustomerRequestOut: {
+            /** Admin Note */
+            admin_note: string | null;
+            /** Can Withdraw */
+            can_withdraw: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Decided At */
+            decided_at: string | null;
+            /** Id */
+            id: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "cancel" | "refund";
+            /** Reason */
+            reason: string | null;
+            refund: components["schemas"]["CustomerRefundOut"] | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "withdrawn" | "approved" | "declined";
+            /**
+             * Undo Until
+             * Format: date-time
+             */
+            undo_until: string;
         };
         /**
          * DashboardOut
@@ -477,6 +976,7 @@ export interface components {
              * @enum {string}
              */
             range: "today" | "7d" | "30d" | "90d" | "ytd";
+            requests: components["schemas"]["AftercareQueue"];
             /** Series */
             series: components["schemas"]["SeriesPointOut"][];
             /**
@@ -496,6 +996,11 @@ export interface components {
              * Format: date-time
              */
             window_start: string;
+        };
+        /** DecisionNote */
+        DecisionNote: {
+            /** Note */
+            note?: string | null;
         };
         /** ErrorOut */
         ErrorOut: {
@@ -681,50 +1186,6 @@ export interface components {
              */
             unit_price: string;
         };
-        /**
-         * OrderOut
-         * @description An order as its customer sees it, reached only by its token.
-         *
-         *     No internal id, no customer id and no unit costs.
-         */
-        OrderOut: {
-            /** @description Null for orders placed without one. */
-            address: components["schemas"]["AddressOut"] | null;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Customer Name */
-            customer_name: string;
-            /** Delivery */
-            delivery: string;
-            /** Items */
-            items: components["schemas"]["OrderItemOut"][];
-            /** Payment Status */
-            payment_status: ("pending" | "succeeded" | "failed" | "unknown") | null;
-            /**
-             * Reference
-             * @description What the customer quotes, e.g. "CL-01501".
-             */
-            reference: string;
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "pending" | "paid" | "fulfilled" | "cancelled";
-            /** Subtotal */
-            subtotal: string;
-            /**
-             * Token
-             * @description The unguessable id in the order's link: GET /orders/{token}.
-             */
-            token: string;
-            /** Total */
-            total: string;
-            /** Vat Included */
-            vat_included: string;
-        };
         /** PaymentsCardOut */
         PaymentsCardOut: {
             /**
@@ -883,6 +1344,57 @@ export interface components {
             /** Quantity */
             quantity: number;
         };
+        /** RefundQueueRow */
+        RefundQueueRow: {
+            /** Amount */
+            amount: string;
+            /** Customer Name */
+            customer_name: string;
+            /** Customer Number */
+            customer_number: number;
+            /** Id */
+            id: number;
+            /** Reference */
+            reference: string;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "request" | "admin_cancel" | "late_charge" | "historical";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "unknown" | "failed" | "succeeded";
+        };
+        /** RequestQueueRow */
+        RequestQueueRow: {
+            /** Amount */
+            amount: string | null;
+            /** Customer Name */
+            customer_name: string;
+            /** Customer Number */
+            customer_number: number;
+            /** Id */
+            id: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "cancel" | "refund";
+            /** Reference */
+            reference: string;
+            /**
+             * Undo Until
+             * Format: date-time
+             */
+            undo_until: string;
+        };
+        /** RetryRefund */
+        RetryRefund: {
+            /** Expected Attempt */
+            expected_attempt: number;
+        };
         /** SeriesPointOut */
         SeriesPointOut: {
             /**
@@ -1034,6 +1546,373 @@ export interface operations {
             };
         };
     };
+    get_order_admin_orders__reference__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                reference: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOrderOut"];
+                };
+            };
+            /** @description No valid admin token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_order_admin_orders__reference__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                reference: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelOrder"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminRefundOut"];
+                };
+            };
+            /** @description No valid admin token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConflictOut"];
+                };
+            };
+            /** @description Invalid request: a string detail (ErrorOut) or a validation list */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"] | components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    fulfil_order_admin_orders__reference__fulfil_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                reference: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOrderOut"];
+                };
+            };
+            /** @description No valid admin token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConflictOut"];
+                };
+            };
+            /** @description Invalid request: a string detail (ErrorOut) or a validation list */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"] | components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retry_refund_admin_refunds__refund_id__retry_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                refund_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RetryRefund"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminRefundOut"];
+                };
+            };
+            /** @description No valid admin token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConflictOut"];
+                };
+            };
+            /** @description Invalid request: a string detail (ErrorOut) or a validation list */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"] | components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_request_admin_requests__request_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                request_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApproveOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminRefundOut"];
+                };
+            };
+            /** @description No valid admin token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConflictOut"];
+                };
+            };
+            /** @description Invalid request: a string detail (ErrorOut) or a validation list */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"] | components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decline_request_admin_requests__request_id__decline_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                request_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecisionNote"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminRequestOut"];
+                };
+            };
+            /** @description No valid admin token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConflictOut"];
+                };
+            };
+            /** @description Invalid request: a string detail (ErrorOut) or a validation list */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"] | components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     quote_cart_quote_post: {
         parameters: {
             query?: never;
@@ -1108,7 +1987,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["OrderOut"];
+                    "application/json": components["schemas"]["CheckoutOut"];
                 };
             };
             /** @description Successful Response */
@@ -1117,7 +1996,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["OrderOut"];
+                    "application/json": components["schemas"]["CheckoutOut"];
                 };
             };
             /** @description Not enough stock (with the numbers), or the key was used for a different request */
@@ -1289,7 +2168,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["OrderOut"];
+                    "application/json": components["schemas"]["CustomerOrderOut"];
                 };
             };
             /** @description Not Found */
@@ -1308,6 +2187,120 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_request_orders__token__requests_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+            };
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerRequestOut"];
+                };
+            };
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerRequestOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConflictOut"];
+                };
+            };
+            /** @description Invalid request: a string detail (ErrorOut) or a validation list */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"] | components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    withdraw_request_orders__token__requests__request_id__withdraw_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+                request_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerRequestOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConflictOut"];
+                };
+            };
+            /** @description Invalid request: a string detail (ErrorOut) or a validation list */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"] | components["schemas"]["HTTPValidationError"];
                 };
             };
         };

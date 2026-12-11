@@ -123,3 +123,54 @@ describe("GET /api/admin/events", () => {
     expect(res.status).toBe(502);
   });
 });
+
+describe("staff mutation relays", () => {
+  const relay = () => import("@/app/api/admin/refunds/[id]/retry/route");
+  const context = () => ({ params: Promise.resolve({ id: "32" }) });
+  const request = (origin: string) => new Request("http://shop.test/api/admin/refunds/32/retry", {
+    method: "POST", headers: { origin, "content-type": "application/json" },
+    body: JSON.stringify({ expected_attempt: 2 }),
+  });
+
+  test("a signed-out mutation returns 401", async () => {
+    signedOut();
+    expect((await (await relay()).POST(request("http://shop.test"), context())).status).toBe(401);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  test("a signed-in cross-origin mutation never reaches FastAPI", async () => {
+    vi.stubEnv("BETTER_AUTH_URL", "http://shop.test");
+    signedIn();
+    expect((await (await relay()).POST(request("https://other.test"), context())).status).toBe(403);
+    expect(fetchMock).not.toHaveBeenCalled();
+    vi.unstubAllEnvs();
+  });
+
+  test("trusted loopback origins still have to match the request target", async () => {
+    vi.stubEnv("BETTER_AUTH_URL", "http://127.0.0.1:3000");
+    signedIn();
+    const crossOrigin = new Request("http://localhost:3000/api/admin/refunds/32/retry", {
+      method: "POST", headers: { origin: "http://127.0.0.1:3000", host: "localhost:3000" },
+      body: '{"expected_attempt":2}',
+    });
+    expect((await (await relay()).POST(crossOrigin, context())).status).toBe(403);
+    expect(fetchMock).not.toHaveBeenCalled();
+    vi.unstubAllEnvs();
+  });
+
+  test.each([404, 409, 422])("preserves authenticated mutation errors (%i)", async (status) => {
+    vi.stubEnv("BETTER_AUTH_URL", "http://shop.test");
+    signedIn();
+    const detail = { code: "refund_attempt_changed", detail: "Attempt changed" };
+    fetchMock.mockResolvedValue(Response.json(detail, { status }));
+    const response = await (await relay()).POST(request("http://shop.test"), context());
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(String(url)).toMatch(/\/admin\/refunds\/32\/retry$/);
+    expect(new Headers(init?.headers).get("authorization")).toBe("Bearer jwt");
+    expect(init?.body).toBe('{"expected_attempt":2}');
+    expect(await response.json()).toEqual(detail);
+    expect(response.status).toBe(status);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    vi.unstubAllEnvs();
+  });
+});

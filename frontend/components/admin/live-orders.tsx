@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { formatRelative } from "@/lib/admin-format";
@@ -67,7 +68,9 @@ export function LiveOrders({ orders }: { orders: LatestOrder[] }) {
               >
                 <div className="min-w-0">
                   <p className="truncate text-footnote text-ink" title={summary(order)}>
-                    {summary(order)}
+                    <Link href={`/admin/orders/${order.reference}`} className="hover:underline">
+                      {summary(order)}
+                    </Link>
                   </p>
                   <p className="truncate text-caption text-muted">
                     <time dateTime={order.placed_at}>

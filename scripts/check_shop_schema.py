@@ -11,9 +11,20 @@ TABLES = {
     *(("public", name) for name in (
         "categories", "products", "images", "product_images", "collections",
         "collection_products", "customers", "orders", "order_items", "order_addresses",
-        "inventory", "reservations", "stock_movements", "payments", "refunds",
+        "inventory", "reservations", "stock_movements", "payments", "refunds", "order_requests",
     )),
     *(("auth", name) for name in ("user", "session", "account", "verification", "jwks")),
+}
+
+
+AFTERCARE_COLUMNS = {
+    "orders": {"fulfilled_at", "fulfilled_by", "cancelled_at"},
+    "payments": {"simulated_charge_outcome"},
+    "refunds": {"request_id", "source", "created_by", "attempt_no", "provider_reference", "updated_at"},
+    "order_requests": {
+        "id", "order_id", "client_key", "kind", "reason", "status", "created_at", "undo_until",
+        "decided_at", "decided_by", "admin_note",
+    },
 }
 
 
@@ -29,7 +40,15 @@ def missing_relations(conn: psycopg.Connection) -> tuple[str, ...]:
     required = {(schema, name, "r") for schema, name in TABLES} | {("public", "product_availability", "v")}
     missing = required.difference(rows)
     # Public relations are named bare; the auth ones carry their schema.
-    return tuple(sorted(name if schema == "public" else f"{schema}.{name}" for schema, name, _ in missing))
+    missing_names = {name if schema == "public" else f"{schema}.{name}" for schema, name, _ in missing}
+    columns = set(conn.execute(
+        "SELECT table_name, column_name FROM information_schema.columns WHERE table_schema = 'public'"
+    ).fetchall())
+    missing_names.update(
+        f"{table}.{column}" for table, names in AFTERCARE_COLUMNS.items()
+        if table not in missing_names for column in names if (table, column) not in columns
+    )
+    return tuple(sorted(missing_names))
 
 
 def main() -> None:
@@ -42,7 +61,7 @@ def main() -> None:
     if missing:
         print(
             f"Missing shop relations: {', '.join(missing)}. "
-            "Restore the existing shop database using the README transfer procedure.",
+            "See the README to upgrade or restore the existing shop database.",
             file=sys.stderr,
         )
         raise SystemExit(1)

@@ -259,15 +259,23 @@ def test_script_refuses_to_run_in_live(monkeypatch):
 
 # --- the simulated provider -------------------------------------------------------------
 
-def test_simulated_provider_lookup_reports_only_what_it_charged():
-    provider = payments.SimulatedProvider(decline_percent=0)
-    assert provider.lookup(idempotency_key="k") is None
-    charged = provider.charge(idempotency_key="k", amount=1)
-    assert provider.lookup(idempotency_key="k") == charged
-    assert provider.charge(idempotency_key="k", amount=1) == charged  # same answer again
+def test_simulated_provider_lookup_reports_only_what_it_charged(conn, shop):
+    order_id = abandoned_checkout(conn, shop)
+    payment_id, amount = payments.open_payment(conn, order_id)
+    key = payments.idempotency_key(payment_id)
+    provider = payments.SimulatedProvider(conn=conn, decline_percent=0)
+    assert provider.lookup(idempotency_key=key) is None
+    charged = provider.charge(idempotency_key=key, amount=amount)
+    restarted = payments.SimulatedProvider(conn=conn, decline_percent=100)
+    assert restarted.lookup(idempotency_key=key) == charged
+    assert restarted.charge(idempotency_key=key, amount=amount) == charged
 
 
-def test_the_api_shares_one_provider_so_lookups_see_earlier_charges():
-    from commercelab.api.dependencies import get_payment_provider
-
-    assert get_payment_provider() is get_payment_provider()
+def test_pending_order_with_durable_receipt_settles_before_expiry(conn, shop):
+    order_id = abandoned_checkout(conn, shop)
+    payment_id, amount = payments.open_payment(conn, order_id)
+    provider = payments.SimulatedProvider(conn=conn, decline_percent=0)
+    provider.charge(idempotency_key=payments.idempotency_key(payment_id), amount=amount)
+    assert orders.reconcile(conn, payments.SimulatedProvider(conn=conn)) == {order_id: "paid"}
+    assert order_state(conn, order_id) == ("paid", "succeeded", ["committed"])
+    assert_invariants(conn)

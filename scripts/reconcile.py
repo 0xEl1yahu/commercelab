@@ -9,16 +9,15 @@ Safe to run as often as you like (by hand, or from cron every few minutes):
 each order is settled at most once, and an order the provider can't answer
 for is left alone until the next run. See orders.reconcile for the rules.
 
-Demo only for now: there is no live payment provider to ask. The simulated
-provider in this process has never charged anything, so here it can only
-answer "never charged": unknown payments stay pending and expired holds are
-released. A real provider would also report charges made by the API process.
+Demo only. PostgreSQL stores simulated charge receipts across processes.
+Already-authorized refunds resume with the same attempt key.
 """
 
 import argparse
 import sys
 from collections import Counter
 
+from commercelab.api.dependencies import build_demo_provider
 from commercelab.config import settings
 from commercelab.data import db
 from commercelab.domain import orders, payments
@@ -36,17 +35,31 @@ def main(argv: list[str] | None = None) -> None:
         if args.dry_run:
             candidates = orders.reconcile_candidates(conn)
             for c in candidates:
-                reason = "hold expired" if c.hold_expired else "payment unknown"
+                reason = "late charge" if c.payment_status == "failed" else (
+                    "hold expired" if c.hold_expired else "payment unknown"
+                )
                 print(f"order {c.order_id}: payment {c.payment_id} {c.payment_status}, {reason}")
             print(f"{len(candidates)} order(s) would be checked")
+            refunds = payments.refund_candidates(conn)
+            for refund in refunds:
+                print(f"refund {refund['id']}: attempt {refund['attempt_no']} {refund['status']}")
+            print(f"{len(refunds)} refund(s) would be resumed")
             return
 
-        results = orders.reconcile(conn, payments.SimulatedProvider())
+        provider = build_demo_provider(conn)
+        refunds = payments.reconcile_refunds(conn, provider)
+        results = orders.reconcile(conn, provider)
 
     summary = Counter(results.values())
     print(
         f"Checked {len(results)} order(s): {summary['paid']} paid, "
-        f"{summary['cancelled']} cancelled, {summary['unchanged']} unchanged"
+        f"{summary['cancelled']} cancelled, {summary['unchanged']} unchanged, "
+        f"{summary['late_refund']} late charge refund(s)"
+    )
+    states = Counter(refunds.values())
+    print(
+        f"Resumed {len(refunds)} refund(s): {states['succeeded']} succeeded, "
+        f"{states['failed']} failed, {states['unknown']} unknown"
     )
 
 

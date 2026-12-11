@@ -40,10 +40,38 @@ INVARIANTS = {
           AND (SELECT count(*) FROM payments p
                WHERE p.order_id = o.id AND p.status = 'succeeded') <> 1
     """,
-    "pending and cancelled orders have not deducted stock": """
+    "pending and pre-payment cancelled orders have no order stock movements": """
         SELECT count(*) FROM orders o
-        WHERE o.status IN ('pending', 'cancelled')
-          AND EXISTS (SELECT 1 FROM stock_movements m WHERE m.order_id = o.id)
+        WHERE (o.status = 'pending' OR (o.status = 'cancelled' AND NOT EXISTS (
+            SELECT 1 FROM reservations r WHERE r.order_id = o.id AND r.status = 'committed'
+        ))) AND EXISTS (SELECT 1 FROM stock_movements m WHERE m.order_id = o.id)
+    """,
+    "paid cancellations reverse each sale once": """
+        SELECT count(*) FROM reservations r JOIN orders o ON o.id = r.order_id
+        WHERE o.status = 'cancelled' AND r.status = 'committed'
+          AND (
+              (SELECT count(*) FROM stock_movements m WHERE m.order_id = o.id
+                AND m.product_id = r.product_id AND m.reason = 'return'
+                AND m.quantity_delta = r.quantity) <> 1
+              OR (SELECT coalesce(sum(quantity_delta), 0) FROM stock_movements m
+                    WHERE m.order_id = o.id AND m.product_id = r.product_id) <> 0
+          )
+    """,
+    "cancelled charges have full refund obligations": """
+        SELECT count(*) FROM payments p JOIN orders o ON o.id = p.order_id
+        WHERE o.status = 'cancelled' AND p.status = 'succeeded'
+          AND p.amount <> (SELECT coalesce(sum(amount), 0) FROM refunds r WHERE r.payment_id = p.id)
+    """,
+    "approved requests have the proper outcome": """
+        SELECT count(*) FROM order_requests q JOIN orders o ON o.id = q.order_id
+        WHERE q.status = 'approved'
+          AND (NOT EXISTS (SELECT 1 FROM refunds r WHERE r.request_id = q.id)
+               OR (q.kind = 'cancel' AND o.status <> 'cancelled'))
+    """,
+    "request-backed refunds match the order and an approved request": """
+        SELECT count(*) FROM refunds r JOIN payments p ON p.id = r.payment_id
+        JOIN order_requests q ON q.id = r.request_id
+        WHERE p.order_id <> q.order_id OR q.status <> 'approved'
     """,
 }
 

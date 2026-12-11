@@ -143,12 +143,13 @@ async function landedOnOrder(page: Page, request: import("@playwright/test").API
   return (await res.json()) as Order;
 }
 
-function fakeOrder(status: Order["status"]): Order {
+function fakeOrder(status: Order["status"]) {
   return {
     reference: "CL-99999",
     token: "test-token-not-real",
     status,
     payment_status: status === "cancelled" ? "failed" : "unknown",
+    payment_outcome: status === "cancelled" ? "declined" : status === "pending" ? "pending" : "paid",
     created_at: "2026-11-22T12:00:00Z",
     customer_name: TEST_CUSTOMER.name,
     items: [],
@@ -552,7 +553,7 @@ test("reload during an unconfirmed payment keeps checking the same key", async (
       const response = await route.fetch();
       const order = (await response.json()) as Order;
       reference = order.reference;
-      await route.fulfill({ response, json: { ...order, status: "pending", payment_status: "unknown" } });
+      await route.fulfill({ response, json: { ...order, status: "pending", payment_status: "unknown", payment_outcome: "pending" } });
     } else {
       await route.continue();
     }

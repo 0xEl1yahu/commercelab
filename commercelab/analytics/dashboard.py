@@ -15,18 +15,17 @@ when the connection is idle, so every panel describes the same moment.
 
 import threading
 from collections import OrderedDict
-from collections.abc import Callable, Iterator
-from contextlib import contextmanager
+from collections.abc import Callable
 from datetime import UTC, date, datetime, time, timedelta
 
 import pandas as pd
 import psycopg
-from psycopg.pq import TransactionStatus
 
 from commercelab.analytics import load, metrics
 from commercelab.analytics.live import ActivityHub
 from commercelab.analytics.windows import LONDON, Range, windows_for
 from commercelab.api.models import DashboardOut
+from commercelab.data.db import read_snapshot
 
 LATEST = 8
 # Newest orders fetched before a category filter, so eight usually remain.
@@ -129,22 +128,6 @@ def dashboard_snapshot(
 
 # --- building -----------------------------------------------------------------------
 
-@contextmanager
-def _one_snapshot(conn: psycopg.Connection) -> Iterator[None]:
-    """Every read in the block sees the same committed state.
-
-    An idle (autocommit) connection gets its own read-only, repeatable-read
-    transaction. A connection already inside a transaction (the tests' rolled-back
-    one) is used as it is.
-    """
-    if conn.info.transaction_status != TransactionStatus.IDLE:
-        yield
-        return
-    with conn.transaction():
-        conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
-        yield
-
-
 def _london_midnight(day: date) -> datetime:
     return datetime.combine(day, time(), tzinfo=LONDON)
 
@@ -171,7 +154,7 @@ def build_dashboard(
         cur.start.astimezone(LONDON).date() - timedelta(days=metrics.ROLLING_DAYS - 1)
     )
 
-    with _one_snapshot(conn):
+    with read_snapshot(conn):
         categories = load.load_categories(conn)
         if category is not None and category not in set(categories["slug"]):
             raise UnknownCategory(category)
@@ -183,7 +166,9 @@ def build_dashboard(
         series_lines = _between(loaded, history_from, cur.end)
 
         payments = load.load_payments(conn, cur.start, cur.end)
-        refunds = load.load_refunds(conn, cur.start, cur.end)
+        cohort = window_lines.loc[window_lines["status"].isin(metrics.COUNTED), "order_id"]
+        refunds = load.load_refunds_for_orders(conn, sorted({int(value) for value in cohort}), now)
+        aftercare = load.load_aftercare(conn)
         open_state = load.load_open_state(conn)
         stock = load.load_stock(conn, now - timedelta(days=metrics.COVER_WINDOW_DAYS))
         latest = load.load_latest(conn, LATEST if category is None else LATEST_CANDIDATES)
@@ -219,4 +204,5 @@ def build_dashboard(
             payments, refunds, window_lines, lines_for_filter, open_state, category
         ),
         "latest_orders": metrics.latest_orders(latest, lines_for_filter, category, LATEST),
+        "requests": aftercare,
     }, from_attributes=True)

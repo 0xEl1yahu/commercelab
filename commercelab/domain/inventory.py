@@ -151,3 +151,23 @@ def restock(conn: psycopg.Connection, product_id: int, quantity: int) -> None:
             "VALUES (%s, %s, 'restock')",
             [product_id, quantity],
         )
+
+
+def return_to_stock(conn: psycopg.Connection, order_id: int) -> None:
+    """Reverse a sale once inside the transaction that transitions a paid order to cancelled."""
+    with conn.transaction():
+        lines = conn.execute(
+            "SELECT product_id, -sum(quantity_delta) FROM stock_movements "
+            "WHERE order_id = %s AND reason = 'sale' GROUP BY product_id ORDER BY product_id",
+            [order_id],
+        ).fetchall()
+        for product_id, quantity in lines:
+            conn.execute(
+                "UPDATE inventory SET on_hand = on_hand + %s, updated_at = now() WHERE product_id = %s",
+                [quantity, product_id],
+            )
+            conn.execute(
+                "INSERT INTO stock_movements (product_id, quantity_delta, reason, order_id) "
+                "VALUES (%s, %s, 'return', %s)",
+                [product_id, quantity, order_id],
+            )

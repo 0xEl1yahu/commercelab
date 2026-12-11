@@ -56,6 +56,10 @@ WATCHED = {
                "VALUES (%(customer_id)s, 8.50, 'k1', 'h1')"),
     "payments": ("INSERT INTO payments (order_id, amount, status) "
                  "VALUES (%(order_id)s, 8.50, 'failed')"),
+    "order_requests": (
+        "INSERT INTO order_requests (order_id, client_key, kind, undo_until) "
+        "VALUES (%(order_id)s, gen_random_uuid(), 'cancel', now() + interval '30 minutes')"
+    ),
     "refunds": "INSERT INTO refunds (payment_id, amount) VALUES (%(payment_id)s, 1.00)",
     "inventory": "INSERT INTO inventory (product_id, on_hand) VALUES (%(product_id)s, 5)",
 }

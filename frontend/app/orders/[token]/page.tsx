@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { OrderAftercare } from "@/components/checkout/order-aftercare";
 import { Button } from "@/components/ui/button";
 import { apiGet, notFoundOn404 } from "@/lib/api";
 import { formatGBP } from "@/lib/money";
@@ -21,6 +22,7 @@ export default async function OrderPage({ params }: Props) {
     <section className="flex flex-1 justify-center px-4 py-12 md:py-20">
       <div className="w-full max-w-[560px]">
         <ByStatus order={order} />
+        <div className="mt-8"><OrderAftercare order={order} /></div>
       </div>
     </section>
   );
@@ -81,6 +83,14 @@ function Paid({ order }: { order: Order }) {
         </p>
       </header>
 
+      {order.status === "fulfilled" && (
+        <p className="rounded-panel bg-surface px-5 py-4 text-callout">
+          Your order is on its way
+          {order.fulfilled_at && ` · Sent on ${new Intl.DateTimeFormat("en-GB", {
+            day: "numeric", month: "short", timeZone: "Europe/London",
+          }).format(new Date(order.fulfilled_at))}`}
+        </p>
+      )}
       <Reference reference={order.reference} />
 
       <ul className="flex flex-col divide-y divide-line border-y border-line">
@@ -163,7 +173,9 @@ function Cancelled({ order }: { order: Order }) {
   return (
     <div className="flex flex-col gap-8 text-center">
       <header>
-        <h1 className="headline text-title-2 md:text-title-1">This order was cancelled. You weren&apos;t charged.</h1>
+        <h1 className="headline text-title-2 md:text-title-1">This order was cancelled.</h1>
+        {order.payment_outcome === "declined" && <p>You weren&apos;t charged.</p>}
+        {order.payment_outcome === "unconfirmed" && <p>Payment wasn&apos;t confirmed.</p>}
         <p className="mt-4 text-body text-muted text-pretty">Reference {order.reference}.</p>
       </header>
       <div>

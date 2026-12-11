@@ -4,11 +4,11 @@ How the system is built today, why it is built that way, and what is still
 planned. The original plan lives in the README and the Notion handover; this
 document records what actually exists, and where the build differs from the plan.
 
-**Status (24 November 2026):** the backend (checkout, reservation expiry,
+**Status (11 December 2026):** the backend (checkout, reservation expiry,
 reconciliation, the storefront's catalogue, cart quote, images and order routes),
 the Next.js storefront (`frontend/`: home, listing, product, bag, one-page
 checkout, order page) and the admin dashboard (staff sign-in, live metrics,
-section 13) are built. Refunds, fulfilment and customer accounts are not built.
+section 13) are built. The order and staff pages cover requests, fulfilment, cancellation and refunds.
 Section 7 covers the storefront.
 
 ---
@@ -250,7 +250,7 @@ erDiagram
   owner role runs `db.sql`, the seed and the scripts. So a compromised web
   process cannot read the shop, and a compromised API cannot read password hashes
   or signing keys.
-- **Four statement-level triggers** (`orders`, `payments`, `refunds`, `inventory`) call
+- **Statement-level triggers** (`orders`, `payments`, `refunds`, `inventory`, `order_requests`) call
   `pg_notify('shop_activity', '')`, so every writer drives the live dashboard without
   remembering to. `customers` is deliberately not watched.
 
@@ -476,14 +476,31 @@ Every settlement goes through `payments.record_outcome`'s status-checked
 `UPDATE`, so reconciliation is safe to run repeatedly, concurrently with itself,
 and alongside customer retries.
 
-**Known gap:** if a customer retry is charging at the moment reconciliation
-cancels that order, the charge can succeed on a cancelled order. The database
-stays consistent (only one settlement is recorded), but the money needs a
-refund, which isn't built yet.
+A retry can reach the demo provider while reconciliation cancels an expired
+checkout. The simulator records the definitive receipt once on the payment,
+so the API and CLI can read it after a restart. If success arrives after
+cancellation, the application records the charge and its refund obligation in
+one transaction. The original cancellation timestamp is retained and the
+stock stays available. The customer sees the actual refund state.
 
-**Demo limitation:** `SimulatedProvider` remembers its charges in memory only.
-The API shares one instance across requests, but `scripts/reconcile.py` runs in
-its own process with a fresh one, so there it can only answer "never charged".
+### Aftercare
+
+`order_requests` holds the customer submission, persisted undo deadline and
+staff decision. The order-link route returns only that order's customer view.
+Checkout has a separate payment outcome, and the staff order response is
+behind the admin JWT. Staff mutations use Next.js to obtain the JWT from a
+session and FastAPI to validate and apply the command.
+
+One row in `refunds` represents a committed refund obligation. The payment
+lock guards the cap across all obligations, including failed attempts.
+Provider calls run after the write transaction commits. A definitive failure
+permits a staff retry that advances the attempt number once. An uncertain
+attempt keeps its key and can be resumed by the CLI after a restart.
+
+A paid, unsent cancellation reverses each committed sale in the same
+transaction as cancellation and creation of the refund. A refund on a sent
+order changes money only. The dashboard's refund share uses the same order
+placement cohort as the associated revenue.
 
 ### HTTP errors
 
@@ -731,15 +748,13 @@ order. Declined and pending outcomes are mocked on the first response only.
 
 ## 11. Not built yet
 
-- **Fulfilment** (`paid -> fulfilled`), **customer cancellation**, **refunds**.
-  Refunds also close the reconciliation gap in section 5.
 - **Scheduling reconciliation.** `scripts/reconcile.py` must be run by hand or
   from cron; nothing runs it automatically.
 - **Customer accounts, order history and search** in the storefront.
 - **Analytics, later parts**: DuckDB, forecasting, Matplotlib charts, incremental
   sync. The admin dashboard's first part is built (section 13).
-- **Migrations.** `commercelab/data/db.sql` drops and recreates everything; versioned
-  migrations are needed before any data must survive a schema change.
+- **General migration runner.** `commercelab/data/db.sql` is the disposable reset
+  schema. Aftercare uses a one-time additive upgrade for persistent shops.
 - **A real payment provider, tax and shipping.** Admin sign-in is built; customer accounts are not.
 
 ## 12. Local Compose runtime
@@ -751,7 +766,7 @@ The API (as `commercelab_api`) and the web service (as `commercelab_auth`, for B
 on the project's named volume. The retired development sandbox plays no role.
 
 PostgreSQL readiness gates the API's read-only schema preflight. Missing tables
-or the availability view stop startup and produce restore guidance. Once
+or required columns stop startup and produce upgrade or restore guidance. Once
 Uvicorn serves `/health`, Compose starts the web service. Database preparation
 happens once, through the [verified transfer procedure](../README.md#first-transfer-from-native-postgresql-17),
 or by `scripts/reseed_docker.sh`, which also creates the roles' passwords and the first admin.

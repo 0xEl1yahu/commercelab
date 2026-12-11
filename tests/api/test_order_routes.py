@@ -113,7 +113,7 @@ def test_get_order_by_token_route(client, provider, shop):
     placed = post_checkout(client, [(shop["mouse"], 1)]).json()
     response = client.get(f"/orders/{placed['token']}")
     assert response.status_code == 200
-    assert response.json() == placed
+    assert {key: response.json()[key] for key in placed} == placed
 
 
 def test_unknown_token_is_404(client, provider, shop):
@@ -121,7 +121,7 @@ def test_unknown_token_is_404(client, provider, shop):
     token = "0" * 32
     response = client.get(f"/orders/{token}")
     assert response.status_code == 404
-    assert response.json() == {"detail": f"No order {token!r}"}
+    assert response.json() == {"detail": "Order not found"}
 
 
 def test_numeric_order_route_is_gone(client, conn, provider, shop):
@@ -204,3 +204,33 @@ def test_live_environment_refuses_checkout_without_a_real_provider(client, shop,
     monkeypatch.setattr(settings, "app_env", "live")
     response = post_checkout(client, [(shop["mouse"], 1)])
     assert response.status_code == 503
+
+
+def test_checkout_replay_keeps_aftercare_private_and_reports_charge(client, provider, shop, conn):
+    from commercelab.domain import orders
+
+    placed = post_checkout(client, [(shop["mouse"], 1)]).json()
+    orders.cancel_paid(
+        conn, provider, order_id=orders.order_id_by_reference(placed["reference"]),
+        admin_id="staff", note="Customer-visible note", expected_request_id=None,
+    )
+    replay = post_checkout(client, [(shop["mouse"], 1)]).json()
+    assert replay["payment_outcome"] == "cancelled_after_payment"
+    assert "refunds" not in replay and "requests" not in replay
+    assert client.get(f"/orders/{placed['token']}").json()["refunds"]
+
+
+def test_request_ids_are_scoped_to_the_order_token(client, provider, shop):
+    from uuid import uuid4
+
+    first = post_checkout(client, [(shop["mouse"], 1)], key="first").json()
+    second = post_checkout(client, [(shop["mouse"], 1)], key="second").json()
+    endpoint = f"/orders/{first['token']}/requests"
+    headers = {"Idempotency-Key": str(uuid4())}
+    submitted = client.post(endpoint, json={"kind": "cancel"}, headers=headers)
+    assert submitted.status_code == 201
+    replay = client.post(endpoint, json={"kind": "cancel"}, headers=headers)
+    assert replay.status_code == 200 and replay.json()["id"] == submitted.json()["id"]
+    request_id = submitted.json()["id"]
+    assert client.post(f"/orders/{second['token']}/requests/{request_id}/withdraw").status_code == 404
+    assert client.post(f"{endpoint}/{request_id}/withdraw").json()["status"] == "withdrawn"

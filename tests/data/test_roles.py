@@ -5,13 +5,14 @@ SET LOCAL ROLE, which the fixture's outer rollback undoes.
 """
 
 import pathlib
+from uuid import uuid4
 
 import psycopg
 import pytest
 from psycopg import errors
 
 from commercelab.data import db
-from commercelab.domain import orders
+from commercelab.domain import orders, requests
 from commercelab.domain.customers import Contact
 from tests.support.fakes import DELIVERY, ScriptedProvider, make_shop
 from tests.support.invariants import assert_all_hold
@@ -29,7 +30,7 @@ def test_auth_role_cannot_read_shop_tables(conn):
         conn.execute("SELECT 1 FROM orders")
 
 
-@pytest.mark.parametrize("table", ["orders", "customers", "order_addresses", "products", "payments"])
+@pytest.mark.parametrize("table", ["orders", "customers", "order_addresses", "products", "payments", "order_requests", "refunds"])
 def test_auth_role_is_denied_every_shop_table(conn, table):
     conn.execute("SET LOCAL ROLE commercelab_auth")
     with pytest.raises(errors.InsufficientPrivilege):
@@ -76,6 +77,9 @@ def test_api_role_can_checkout(conn):
         address=DELIVERY, items=[(shop["mouse"], 1)], idempotency_key="roles-1",
     )
     assert result.order["status"] == "paid"
+    request, created = requests.create(conn, token=result.order["token"], client_key=uuid4(),
+                                       kind="cancel", reason=None)
+    assert created and request["status"] == "open"
     conn.execute("RESET ROLE")
     assert_all_hold(conn)
 

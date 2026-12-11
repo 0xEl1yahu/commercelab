@@ -17,6 +17,7 @@ DROP SCHEMA IF EXISTS auth CASCADE;
 -- Auth tables used to live in public, before schema auth existed.
 DROP TABLE IF EXISTS public.jwks, public.verification, public.account, public.session, public."user";
 DROP TABLE IF EXISTS refunds;
+DROP TABLE IF EXISTS order_requests;
 DROP TABLE IF EXISTS payments;
 DROP TABLE IF EXISTS stock_movements;
 DROP TABLE IF EXISTS reservations;
@@ -128,7 +129,7 @@ CREATE UNIQUE INDEX customers_email_lower_idx ON customers (lower(email));
 
 
 -- Order lifecycle:  pending -> paid -> fulfilled
---                   pending -> cancelled
+--                   pending or paid -> cancelled
 -- Refund state is derived from the refunds table, not stored as an order status.
 CREATE TABLE orders (
     id               BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -139,7 +140,14 @@ CREATE TABLE orders (
     request_hash     TEXT NOT NULL,
     public_token     TEXT NOT NULL UNIQUE DEFAULT replace(gen_random_uuid()::text, '-', ''),
     created_at       TIMESTAMPTZ NOT NULL DEFAULT now(),
+    fulfilled_at     TIMESTAMPTZ,
+    fulfilled_by     TEXT,
+    cancelled_at     TIMESTAMPTZ,
 
+    CONSTRAINT orders_fulfilment_fields CHECK (
+        status = 'fulfilled' OR (fulfilled_at IS NULL AND fulfilled_by IS NULL)
+    ),
+    CONSTRAINT orders_cancellation_fields CHECK (cancelled_at IS NULL OR status = 'cancelled'),
     CONSTRAINT orders_status_valid
         CHECK (status IN ('pending', 'paid', 'fulfilled', 'cancelled'))
 );
@@ -268,6 +276,8 @@ CREATE TABLE payments (
     created_at          TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at          TIMESTAMPTZ NOT NULL DEFAULT now(),
 
+    simulated_charge_outcome TEXT CHECK (simulated_charge_outcome IN ('succeeded', 'failed')),
+
     CONSTRAINT payments_status_valid
         CHECK (status IN ('pending', 'succeeded', 'failed', 'unknown'))
 );
@@ -277,6 +287,29 @@ CREATE INDEX payments_order_id_idx ON payments (order_id);
 -- An order can have several failed attempts but at most one successful charge.
 CREATE UNIQUE INDEX payments_one_success_per_order_idx
     ON payments (order_id) WHERE status = 'succeeded';
+
+
+CREATE TABLE order_requests (
+    id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    order_id    BIGINT NOT NULL REFERENCES orders (id),
+    client_key  UUID NOT NULL,
+    kind        TEXT NOT NULL CHECK (kind IN ('cancel', 'refund')),
+    reason      TEXT CHECK (reason IS NULL OR char_length(btrim(reason)) BETWEEN 1 AND 1000),
+    status      TEXT NOT NULL DEFAULT 'open'
+                CHECK (status IN ('open', 'withdrawn', 'approved', 'declined')),
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+    undo_until  TIMESTAMPTZ NOT NULL CHECK (undo_until >= created_at),
+    decided_at  TIMESTAMPTZ,
+    decided_by  TEXT,
+    admin_note  TEXT CHECK (admin_note IS NULL OR char_length(admin_note) <= 500),
+    UNIQUE (order_id, client_key),
+    CHECK (kind <> 'refund' OR reason IS NOT NULL),
+    CHECK ((status = 'open') = (decided_at IS NULL)),
+    CHECK (status IN ('approved', 'declined') OR (decided_by IS NULL AND admin_note IS NULL))
+);
+
+CREATE UNIQUE INDEX order_requests_one_open_idx ON order_requests (order_id) WHERE status = 'open';
+CREATE INDEX order_requests_history_idx ON order_requests (order_id, id DESC);
 
 
 -- Refunds attach to the charge they reverse. The order is reachable via payment.
@@ -289,12 +322,25 @@ CREATE TABLE refunds (
     status      TEXT NOT NULL DEFAULT 'pending',
     reason      TEXT,
     created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+    request_id  BIGINT UNIQUE REFERENCES order_requests (id),
+    source      TEXT NOT NULL DEFAULT 'historical',
+    created_by  TEXT,
+    attempt_no  INTEGER NOT NULL DEFAULT 1 CHECK (attempt_no >= 1),
+    provider_reference TEXT UNIQUE,
 
+    CONSTRAINT refunds_origin_valid CHECK (
+        (source = 'request' AND request_id IS NOT NULL AND created_by IS NULL AND reason IS NULL)
+        OR (source = 'admin_cancel' AND request_id IS NULL AND created_by IS NOT NULL)
+        OR (source IN ('late_charge', 'historical') AND request_id IS NULL AND created_by IS NULL)
+    ),
     CONSTRAINT refunds_status_valid
-        CHECK (status IN ('pending', 'succeeded', 'failed'))
+        CHECK (status IN ('pending', 'succeeded', 'failed', 'unknown'))
 );
 
 CREATE INDEX refunds_payment_id_idx ON refunds (payment_id);
+CREATE UNIQUE INDEX refunds_one_cancellation_idx
+    ON refunds (payment_id) WHERE source IN ('admin_cancel', 'late_charge');
 
 
 -- Admin sign-in: Better Auth's tables, in their own schema so that grants are per
@@ -342,6 +388,9 @@ CREATE TRIGGER orders_activity
     FOR EACH STATEMENT EXECUTE FUNCTION notify_shop_activity();
 CREATE TRIGGER payments_activity
     AFTER INSERT OR UPDATE OR DELETE OR TRUNCATE ON payments
+    FOR EACH STATEMENT EXECUTE FUNCTION notify_shop_activity();
+CREATE TRIGGER order_requests_activity
+    AFTER INSERT OR UPDATE OR DELETE OR TRUNCATE ON order_requests
     FOR EACH STATEMENT EXECUTE FUNCTION notify_shop_activity();
 CREATE TRIGGER refunds_activity
     AFTER INSERT OR UPDATE OR DELETE OR TRUNCATE ON refunds

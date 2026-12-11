@@ -34,6 +34,7 @@ from contextlib import contextmanager
 
 import psycopg
 from psycopg import conninfo, sql
+from psycopg.pq import TransactionStatus
 from psycopg_pool import ConnectionPool
 
 from commercelab.config import settings
@@ -132,3 +133,19 @@ def create_database_if_missing(url: str) -> None:
         ).fetchone()
         if not exists:
             admin.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(dbname)))
+
+
+@contextmanager
+def read_snapshot(conn: psycopg.Connection) -> Iterator[None]:
+    """Every read in the block sees the same committed state.
+
+    An idle (autocommit) connection gets its own read-only, repeatable-read
+    transaction. A connection already inside a transaction (the tests' rolled-back
+    one) is used as it is.
+    """
+    if conn.info.transaction_status != TransactionStatus.IDLE:
+        yield
+        return
+    with conn.transaction():
+        conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
+        yield

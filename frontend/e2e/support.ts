@@ -8,7 +8,7 @@ import path from "node:path";
 import { expect, type APIRequestContext, type Page } from "@playwright/test";
 
 import { CART_STORAGE_KEY, type CartLine } from "../lib/cart";
-import type { CollectionDetail, Order, ProductCard, ProductPage } from "../lib/types";
+import type { CheckoutOrder, CollectionDetail, ProductCard, ProductPage } from "../lib/types";
 
 const API_PORT = Number(process.env.E2E_API_PORT ?? 8100);
 const DATABASE_URL = process.env.E2E_DATABASE_URL ?? "postgresql://localhost/commercelab_e2e";
@@ -103,7 +103,7 @@ export async function placeOrderViaApi(
   request: APIRequestContext,
   items: CartLine[],
   key: string = randomUUID(),
-): Promise<Order> {
+): Promise<CheckoutOrder> {
   const res = await request.post(apiUrl("/checkout"), {
     headers: { "Idempotency-Key": key },
     data: {
@@ -121,7 +121,7 @@ export async function placeOrderViaApi(
   if (res.status() !== 200 && res.status() !== 201) {
     throw new Error(`placeOrderViaApi: POST /checkout gave ${res.status()}: ${await res.text()}`);
   }
-  return (await res.json()) as Order;
+  return (await res.json()) as CheckoutOrder;
 }
 
 export type ProductRef = { id: number; slug: string };

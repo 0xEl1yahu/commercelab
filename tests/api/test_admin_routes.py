@@ -4,6 +4,7 @@ The verifier is a stub that accepts the token "good", so these tests are about
 the routes, not about JWTs (tests/api/test_admin_auth.py covers those).
 """
 
+import json
 import time
 from datetime import UTC, datetime, timedelta
 
@@ -75,7 +76,7 @@ def test_dashboard_returns_snapshot_for_seed(admin_client, seeded):
     body = response.json()
     assert set(body) == {
         "generated_at", "data_version", "category", "range", "window_start", "window_end",
-        "series_unit", "headline", "series", "categories", "stock", "payments", "latest_orders",
+        "series_unit", "headline", "series", "categories", "stock", "payments", "latest_orders", "requests",
     }
     assert body["range"] == "30d" and body["category"] is None and body["data_version"] == 7
     assert body["series_unit"] == "day" and len(body["series"]) == 30
@@ -112,7 +113,9 @@ def test_unknown_category_or_range_is_422(admin_client, seeded):
 
 def test_no_personal_data_in_dashboard(admin_client, seeded):
     _, customers, data = seeded
-    text = admin_client.get("/admin/dashboard", headers=GOOD).text
+    body = admin_client.get("/admin/dashboard", headers=GOOD).json()
+    body.pop("requests")  # The staff work queue needs the order customer name.
+    text = json.dumps(body)
     for customer in customers:
         assert customer["email"] not in text
         assert customer["name"] not in text
@@ -211,3 +214,49 @@ def _listeners(conn) -> int:
         "WHERE application_name = %s AND datname = current_database()",
         [LISTENER_NAME],
     ).fetchone()[0]
+
+
+@pytest.mark.parametrize(("method", "path"), [
+    ("GET", "/admin/orders/CL-00001"),
+    ("POST", "/admin/orders/CL-00001/fulfil"),
+    ("POST", "/admin/orders/CL-00001/cancel"),
+    ("POST", "/admin/requests/1/approve"),
+    ("POST", "/admin/requests/1/decline"),
+    ("POST", "/admin/refunds/1/retry"),
+])
+def test_aftercare_routes_require_staff(admin_client, method, path):
+    assert admin_client.request(method, path, json={}).status_code == 401
+
+
+def test_staff_cannot_cancel_against_a_stale_request(admin_client, conn):
+    from uuid import uuid4
+
+    from commercelab.domain import orders, requests
+    from tests.support.fakes import DELIVERY, ScriptedProvider, make_shop
+
+    shop = make_shop(conn)
+    order = orders.checkout(conn, ScriptedProvider(), customer_id=shop["customer"],
+                            items=[(shop["mouse"], 1)], address=DELIVERY, idempotency_key="staff-cancel").order
+    first, _ = requests.create(conn, token=order["token"], client_key=uuid4(), kind="cancel", reason=None)
+    requests.withdraw(conn, token=order["token"], request_id=first["id"])
+    second, _ = requests.create(conn, token=order["token"], client_key=uuid4(), kind="cancel", reason=None)
+    response = admin_client.post(f"/admin/orders/{order['reference']}/cancel", headers=GOOD,
+                                 json={"expected_request_id": first["id"]})
+    assert response.status_code == 409 and response.json()["code"] == "request_changed"
+    snapshot = admin_client.get(f"/admin/orders/{order['reference']}", headers=GOOD).json()
+    assert snapshot["actions"]["open_cancellation_id"] == second["id"]
+    assert "token" not in snapshot
+
+    conn.execute(
+        "UPDATE order_requests SET created_at = now() - interval '31 minutes', "
+        "undo_until = now() - interval '1 minute' WHERE id = %s",
+        [second["id"]],
+    )
+    approval = admin_client.post(f"/admin/requests/{second['id']}/approve", headers=GOOD, json={})
+    assert approval.status_code == 200
+    assert approval.json()["approved_by"] == "admin-1"
+    staff = admin_client.get(f"/admin/orders/{order['reference']}", headers=GOOD).json()
+    assert staff["refunds"][0]["approved_by"] == "admin-1"
+    customer = admin_client.get(f"/orders/{order['token']}").json()
+    assert "approved_by" not in customer["refunds"][0]
+    assert "approved_by" not in customer["requests"][0]["refund"]

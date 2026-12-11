@@ -9,7 +9,7 @@ function cancelledOrder() {
   return {
     reference: "CL-01501",
     token: "tok",
-    status: "cancelled",
+    status: "cancelled", payment_outcome: "declined",
     payment_status: "failed",
     created_at: "2026-11-22T12:00:00Z",
     customer_name: "Sam Okafor",

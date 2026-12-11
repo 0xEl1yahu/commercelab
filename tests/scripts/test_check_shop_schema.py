@@ -39,6 +39,7 @@ def test_missing_schema_requests_restore(conn, monkeypatch, capsys):
         "inventory",
         "order_addresses",
         "order_items",
+        "order_requests",
         "orders",
         "payments",
         "product_availability",
@@ -85,3 +86,10 @@ def test_connection_failure_omits_credentials(monkeypatch, capsys):
     message = capsys.readouterr().err
     assert "connect" in message.lower()
     assert "secret" not in message
+
+
+def test_missing_aftercare_columns_are_reported(conn):
+    from scripts.check_shop_schema import missing_relations
+
+    conn.execute("ALTER TABLE public.refunds DROP COLUMN attempt_no")
+    assert "refunds.attempt_no" in missing_relations(conn)

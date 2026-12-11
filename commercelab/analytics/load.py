@@ -2,8 +2,8 @@
 
 Every money column is integer pence, computed in SQL as ``(amount * 100)::bigint``
 (exact for NUMERIC(12,2)); no floats. Windows are half-open: ``start <= created_at < end``.
-No query here reads a customer row, so no personal data reaches the
-dashboard. The metric functions in ``metrics.py`` are pure and take these frames.
+Only the authenticated aftercare queue reads the order customer display name.
+The metric functions in ``metrics.py`` are pure and take these frames.
 """
 
 from dataclasses import dataclass
@@ -11,6 +11,9 @@ from datetime import datetime
 
 import pandas as pd
 import psycopg
+from psycopg.rows import dict_row
+
+from commercelab.domain.orders import order_reference
 
 _INT = "int64"
 
@@ -183,3 +186,59 @@ def load_latest(conn: psycopg.Connection, limit: int) -> pd.DataFrame:
 def load_categories(conn: psycopg.Connection) -> pd.DataFrame:
     rows = _rows(conn, 'SELECT slug, title FROM categories ORDER BY position, slug COLLATE "C"')
     return _frame(rows, ["slug", "title"])
+
+
+def load_refunds_for_orders(
+    conn: psycopg.Connection, order_ids: list[int], as_of: datetime,
+) -> pd.DataFrame:
+    """Successful refunds on the same placement cohort used for revenue."""
+    rows = _rows(
+        conn,
+        """
+        SELECT p.order_id, (r.amount * 100)::bigint, r.created_at
+        FROM refunds r JOIN payments p ON p.id = r.payment_id
+        WHERE p.order_id = ANY(%s) AND r.status = 'succeeded' AND r.updated_at <= %s
+        ORDER BY r.id
+        """,
+        (order_ids, as_of),
+    )
+    return _frame(rows, ["order_id", "amount_pence", "created_at"],
+                  ints=("order_id", "amount_pence"), times=("created_at",))
+
+
+def load_aftercare(conn: psycopg.Connection) -> dict:
+    """Staff work queue, independent of the dashboard's analytics filters."""
+    def with_references(rows: list[dict]) -> list[dict]:
+        return [{**row, "reference": order_reference(row["order_id"])} for row in rows]
+
+    with conn.cursor(row_factory=dict_row) as cur:
+        open_requests = cur.execute(
+            """
+            SELECT q.id, q.order_id, c.id AS customer_number, coalesce(a.name, c.name) AS customer_name,
+                   q.kind, CASE WHEN q.kind = 'cancel' THEN o.total END AS amount, q.undo_until
+            FROM order_requests q
+            JOIN orders o ON o.id = q.order_id JOIN customers c ON c.id = o.customer_id
+            LEFT JOIN order_addresses a ON a.order_id = o.id
+            WHERE q.status = 'open' ORDER BY q.undo_until, q.id
+            """
+        ).fetchall()
+        refund_queue = """
+            SELECT r.id, o.id AS order_id, c.id AS customer_number, coalesce(a.name, c.name) AS customer_name,
+                   r.source, r.status, r.amount
+            FROM refunds r JOIN payments p ON p.id = r.payment_id
+            JOIN orders o ON o.id = p.order_id JOIN customers c ON c.id = o.customer_id
+            LEFT JOIN order_addresses a ON a.order_id = o.id
+        """
+        unresolved = cur.execute(
+            refund_queue + "WHERE r.status <> 'succeeded' ORDER BY r.created_at, r.id"
+        ).fetchall()
+        automatic = cur.execute(
+            refund_queue + "WHERE r.source = 'late_charge' AND r.status = 'succeeded' "
+            "ORDER BY r.updated_at DESC, r.id DESC LIMIT 10"
+        ).fetchall()
+
+    return {
+        "open_requests": with_references(open_requests),
+        "unresolved_refunds": with_references(unresolved),
+        "recent_automatic_refunds": with_references(automatic),
+    }

@@ -15,7 +15,7 @@ so the frontend must treat prices as strings, not numbers.
 
 from datetime import datetime
 from decimal import Decimal
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -210,14 +210,16 @@ class AddressOut(BaseModel):
     country: Literal["GB"]
 
 
-class OrderOut(BaseModel):
-    """An order as its customer sees it, reached only by its token.
+PaymentOutcome = Literal["pending", "paid", "declined", "unconfirmed", "cancelled_after_payment"]
+RefundStatus = Literal["pending", "unknown", "failed", "succeeded"]
+RefundSource = Literal["request", "admin_cancel", "late_charge", "historical"]
+RequestKind = Literal["cancel", "refund"]
+RequestStatus = Literal["open", "withdrawn", "approved", "declined"]
 
-    No internal id, no customer id and no unit costs.
-    """
 
+class OrderSummaryOut(BaseModel):
     reference: str = Field(description='What the customer quotes, e.g. "CL-01501".')
-    token: str = Field(description="The unguessable id in the order's link: GET /orders/{token}.")
+    payment_outcome: PaymentOutcome
     status: Literal["pending", "paid", "fulfilled", "cancelled"]
     payment_status: Literal["pending", "succeeded", "failed", "unknown"] | None
     created_at: datetime
@@ -228,6 +230,137 @@ class OrderOut(BaseModel):
     total: Decimal
     vat_included: Decimal
     address: AddressOut | None = Field(description="Null for orders placed without one.")
+
+
+class CheckoutOut(OrderSummaryOut):
+    token: str
+
+
+class CustomerRefundOut(BaseModel):
+    id: int
+    amount: Decimal
+    status: RefundStatus
+    created_at: datetime
+    updated_at: datetime
+    customer_note: str | None
+
+
+class CustomerRequestOut(BaseModel):
+    id: int
+    kind: RequestKind
+    status: RequestStatus
+    reason: str | None
+    created_at: datetime
+    undo_until: datetime
+    decided_at: datetime | None
+    admin_note: str | None
+    can_withdraw: bool
+    refund: CustomerRefundOut | None
+
+
+class CustomerActions(BaseModel):
+    can_request_cancel: bool
+    can_request_refund: bool
+
+
+class CustomerOrderOut(CheckoutOut):
+    fulfilled_at: datetime | None
+    cancelled_at: datetime | None
+    refunded_total: Decimal
+    refunds: list[CustomerRefundOut]
+    requests: list[CustomerRequestOut]
+    actions: CustomerActions
+    undo_minutes: int
+    has_more_requests: bool
+    has_more_refunds: bool
+
+
+class AdminRequestOut(CustomerRequestOut):
+    decided_by: str | None
+    can_approve: bool
+    can_decline: bool
+
+
+class AdminRefundOut(CustomerRefundOut):
+    source: RefundSource
+    reason: str | None
+    request_id: int | None
+    created_by: str | None
+    approved_by: str | None
+    attempt_no: int
+    can_retry: bool
+
+
+class AdminActions(BaseModel):
+    can_fulfil: bool
+    can_cancel: bool
+    open_cancellation_id: int | None
+
+
+class AdminOrderOut(OrderSummaryOut):
+    as_of: datetime
+    customer_number: int
+    fulfilled_at: datetime | None
+    fulfilled_by: str | None
+    cancelled_at: datetime | None
+    refunded_total: Decimal
+    refundable_amount: Decimal
+    charged_amount: Decimal | None
+    refunds: list[AdminRefundOut]
+    requests: list[AdminRequestOut]
+    actions: AdminActions
+    has_more_requests: bool
+    has_more_refunds: bool
+
+
+class CreateOrderRequest(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+    kind: RequestKind
+    reason: str | None = Field(default=None, min_length=1, max_length=1000)
+
+
+class DecisionNote(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+    note: str | None = Field(default=None, max_length=500)
+
+
+class ApproveOrderRequest(DecisionNote):
+    amount: Annotated[str, Field(pattern=r"^[0-9]{1,10}(\.[0-9]{1,2})?$", strict=True)] | None = None
+
+
+class CancelOrder(DecisionNote):
+    expected_request_id: int | None = Field(default=None, gt=0, le=2**63 - 1)
+
+
+class RetryRefund(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    expected_attempt: int = Field(gt=0, le=2**31 - 1)
+
+
+class RequestQueueRow(BaseModel):
+    id: int
+    reference: str
+    customer_number: int
+    customer_name: str
+    kind: RequestKind
+    amount: Decimal | None
+    undo_until: datetime
+
+
+class RefundQueueRow(BaseModel):
+    id: int
+    reference: str
+    customer_number: int
+    customer_name: str
+    source: RefundSource
+    status: RefundStatus
+    amount: Decimal
+
+
+class AftercareQueue(BaseModel):
+    open_requests: list[RequestQueueRow]
+    unresolved_refunds: list[RefundQueueRow]
+    recent_automatic_refunds: list[RefundQueueRow]
 
 
 # --- admin dashboard ----------------------------------------------------------------
@@ -325,6 +458,7 @@ class DashboardOut(BaseModel):
     stock: list[StockRowOut]
     payments: PaymentsCardOut
     latest_orders: list[LatestOrderOut]
+    requests: AftercareQueue
 
 
 # --- errors and health --------------------------------------------------------------
@@ -344,6 +478,14 @@ class Health(BaseModel):
 
 class ErrorOut(BaseModel):
     detail: str
+
+
+class ConflictOut(ErrorOut):
+    code: Literal[
+        "order_state", "request_open", "request_changed", "undo_window_closed", "cooling_off",
+        "request_decided", "idempotency_conflict", "refund_in_progress", "refund_balance_changed",
+        "refund_attempt_changed",
+    ]
 
 
 # For a route's `responses`: a 422 is either a domain refusal (ErrorOut, detail

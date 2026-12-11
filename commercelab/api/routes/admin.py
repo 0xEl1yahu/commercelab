@@ -5,17 +5,31 @@ before it takes a pooled connection.
 """
 
 from datetime import UTC, datetime
+from decimal import Decimal
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Depends, Path, Query, Request, Response
 from fastapi.responses import StreamingResponse
 
 from commercelab.analytics.dashboard import DashboardCache, dashboard_snapshot
 from commercelab.analytics.live import ActivityHub, activity_events
 from commercelab.analytics.windows import Range
 from commercelab.api.admin_auth import Admin
-from commercelab.api.dependencies import Conn
-from commercelab.api.models import ERROR_OR_VALIDATION, DashboardOut, ErrorOut
+from commercelab.api.dependencies import Conn, Provider
+from commercelab.api.models import (
+    ERROR_OR_VALIDATION,
+    AdminOrderOut,
+    AdminRefundOut,
+    AdminRequestOut,
+    ApproveOrderRequest,
+    CancelOrder,
+    ConflictOut,
+    DashboardOut,
+    DecisionNote,
+    ErrorOut,
+    RetryRefund,
+)
+from commercelab.domain import orders, payments, requests
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
@@ -71,3 +85,61 @@ async def events(principal: Admin, hub: Hub) -> StreamingResponse:
         media_type="text/event-stream",
         headers=SSE_HEADERS,
     )
+
+
+AFTERCARE_RESPONSES = {
+    **SIGN_IN_REQUIRED,
+    404: {"model": ErrorOut},
+    409: {"model": ConflictOut},
+    422: ERROR_OR_VALIDATION,
+}
+RecordId = Annotated[int, Path(gt=0, le=2**63 - 1)]
+
+
+@router.get("/orders/{reference}", responses={**SIGN_IN_REQUIRED, 404: {"model": ErrorOut}})
+def get_order(_: Admin, conn: Conn, reference: str, response: Response) -> AdminOrderOut:
+    response.headers["Cache-Control"] = "no-store"
+    return AdminOrderOut(**orders.get_admin_order(conn, reference))
+
+
+@router.post("/orders/{reference}/fulfil", responses=AFTERCARE_RESPONSES)
+def fulfil_order(principal: Admin, conn: Conn, reference: str) -> AdminOrderOut:
+    orders.fulfil(conn, order_id=orders.order_id_by_reference(reference), admin_id=principal.user_id)
+    return AdminOrderOut(**orders.get_admin_order(conn, reference))
+
+
+@router.post("/orders/{reference}/cancel", responses=AFTERCARE_RESPONSES)
+def cancel_order(
+    principal: Admin, conn: Conn, provider: Provider, reference: str, body: CancelOrder,
+) -> AdminRefundOut:
+    refund = orders.cancel_paid(
+        conn, provider, order_id=orders.order_id_by_reference(reference), admin_id=principal.user_id,
+        note=body.note, expected_request_id=body.expected_request_id,
+    )
+    return AdminRefundOut(**payments.present_refund(refund))
+
+
+@router.post("/requests/{request_id}/approve", responses=AFTERCARE_RESPONSES)
+def approve_request(
+    principal: Admin, conn: Conn, provider: Provider, request_id: RecordId, body: ApproveOrderRequest,
+) -> AdminRefundOut:
+    amount = Decimal(body.amount) if body.amount is not None else None
+    refund = orders.approve_request(
+        conn, provider, request_id=request_id, admin_id=principal.user_id, amount=amount, note=body.note,
+    )
+    return AdminRefundOut(**payments.present_refund(refund))
+
+
+@router.post("/requests/{request_id}/decline", responses=AFTERCARE_RESPONSES)
+def decline_request(
+    principal: Admin, conn: Conn, request_id: RecordId, body: DecisionNote,
+) -> AdminRequestOut:
+    row = requests.decline(conn, request_id=request_id, admin_id=principal.user_id, note=body.note)
+    return AdminRequestOut(**orders.present_request(row, requests.decision_time(conn)))
+
+
+@router.post("/refunds/{refund_id}/retry", responses=AFTERCARE_RESPONSES)
+def retry_refund(_: Admin, conn: Conn, provider: Provider, refund_id: RecordId, body: RetryRefund) -> AdminRefundOut:
+    return AdminRefundOut(**payments.present_refund(payments.retry_refund(
+        conn, provider, refund_id=refund_id, expected_attempt=body.expected_attempt,
+    )))

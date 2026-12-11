@@ -314,6 +314,13 @@ export function CheckoutForm() {
           return;
         }
 
+        case "closed":
+          recheckRun.current += 1;
+          clearAttempt(storage());
+          setPlaced(true);
+          router.replace(`/orders/${outcome.token}`);
+          return;
+
         case "declined":
           markDeclined(storage());
           setAwaiting(null);

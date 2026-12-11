@@ -369,7 +369,7 @@ def simulate(rng: random.Random, t: Timeline,
     on_hand = {p["id"]: 0 for p in products}
     reserved = {p["id"]: 0 for p in products}
     data = {k: [] for k in ("orders", "order_items", "order_addresses", "reservations",
-                            "stock_movements", "payments", "refunds")}
+                            "stock_movements", "payments", "order_requests", "refunds")}
     customers: list[dict] = []
     homes: dict[int, DeliveryAddress] = {}
     # Returning-customer candidates: id -> (loyalty, last order time). Loyalty 0 never returns.
@@ -509,6 +509,69 @@ def simulate(rng: random.Random, t: Timeline,
                     "reason": reason, "created_at": refund_at,
                 })
 
+    by_order = {p["order_id"]: p for p in data["payments"]}
+    order_lines: dict[int, list[dict]] = {}
+    for line in data["order_items"]:
+        order_lines.setdefault(line["order_id"], []).append(line)
+    historical_payments = {r["payment_id"] for r in data["refunds"]}
+    for refund in data["refunds"]:
+        refund.update(source="historical", request_id=None, updated_at=refund["created_at"])
+    for order in data["orders"]:
+        payment = by_order[order["id"]]
+        order["fulfilled_at"] = (
+            min(payment["updated_at"] + timedelta(days=1), t.end)
+            if order["status"] == "fulfilled" else None
+        )
+        order["cancelled_at"] = payment["updated_at"] if order["status"] == "cancelled" else None
+
+    def request(order, kind, status, age, reason=None):
+        created = t.end - age
+        undo_until = created + timedelta(minutes=30)
+        rows = data["order_requests"]
+        request_id = len(rows) + 1
+        rows.append({
+            "id": request_id, "order_id": order["id"],
+            "client_key": f"00000000-0000-0000-0000-{request_id:012d}",
+            "kind": kind, "reason": reason, "status": status, "created_at": created,
+            "undo_until": undo_until, "decided_at": None if status == "open" else undo_until,
+        })
+        return request_id, undo_until
+
+    def refund(charge, request_id, source, amount, at, status="succeeded"):
+        data["refunds"].append({
+            "payment_id": charge["id"], "amount": amount, "status": status,
+            "reason": None, "created_at": at, "updated_at": at,
+            "source": source, "request_id": request_id,
+        })
+
+    eligible = [o for o in data["orders"] if by_order[o["id"]]["updated_at"] < t.end - timedelta(hours=3)]
+    paid = [o for o in eligible if o["status"] == "paid"]
+    if len(paid) >= 3:
+        request(paid[-1], "cancel", "open", timedelta(minutes=10))
+        request(paid[-2], "cancel", "open", timedelta(hours=2))
+        order = paid[-3]
+        request_id, cancelled_at = request(order, "cancel", "approved", timedelta(hours=2))
+        order.update(status="cancelled", cancelled_at=cancelled_at)
+        for line in order_lines[order["id"]]:
+            move(line["product_id"], line["quantity"], "return", cancelled_at, order["id"])
+        charge = by_order[order["id"]]
+        refund(charge, request_id, "request", charge["amount"], cancelled_at)
+    sent = [o for o in eligible if o["status"] == "fulfilled"
+            and by_order[o["id"]]["id"] not in historical_payments]
+    if len(sent) >= 2:
+        request(sent[-1], "refund", "declined", timedelta(hours=2), "Ordered the wrong item")
+        order = sent[-2]
+        request_id, decided_at = request(order, "refund", "approved", timedelta(hours=2), "Damaged in transit")
+        charge = by_order[order["id"]]
+        refund(charge, request_id, "request", min(Decimal("20.00"), charge["amount"]), decided_at, "failed")
+    expired = next((o for o in reversed(eligible)
+                    if o["status"] == "cancelled" and by_order[o["id"]]["status"] == "failed"), None)
+    if expired is not None:
+        charge = by_order[expired["id"]]
+        charged_at = expired["cancelled_at"] + timedelta(minutes=2)
+        charge.update(status="succeeded", updated_at=charged_at)
+        refund(charge, None, "late_charge", charge["amount"], charged_at)
+
     data["inventory"] = [{
         "product_id": pid, "on_hand": on_hand[pid], "reserved": reserved[pid],
         "updated_at": t.end,
@@ -519,7 +582,7 @@ def simulate(rng: random.Random, t: Timeline,
 # --- writing ------------------------------------------------------------------
 
 # Every table, children before their parents.
-ALL_TABLES = ("refunds, payments, stock_movements, reservations, inventory, "
+ALL_TABLES = ("refunds, order_requests, payments, stock_movements, reservations, inventory, "
               "order_addresses, order_items, orders, customers, "
               "collection_products, collections, product_images, images, products, categories")
 
@@ -533,7 +596,7 @@ COLUMNS = {
     "collection_products": ["collection_id", "product_id", "position"],
     "customers": ["name", "email", "phone", "created_at"],
     "orders": ["customer_id", "status", "total", "idempotency_key", "request_hash",
-               "public_token", "created_at"],
+               "public_token", "created_at", "fulfilled_at", "cancelled_at"],
     "order_items": ["order_id", "product_id", "quantity", "unit_price", "unit_cost",
                     "product_name", "sku"],
     "order_addresses": ["order_id", "name", "phone", "company", "vat_number", "line1", "line2",
@@ -542,15 +605,20 @@ COLUMNS = {
     "reservations": ["order_id", "product_id", "quantity", "status", "expires_at", "created_at"],
     "stock_movements": ["product_id", "quantity_delta", "reason", "order_id", "created_at"],
     "payments": ["order_id", "amount", "status", "provider_reference", "created_at", "updated_at"],
-    "refunds": ["payment_id", "amount", "status", "reason", "created_at"],
+    "order_requests": ["order_id", "client_key", "kind", "reason", "status", "created_at",
+                       "undo_until", "decided_at"],
+    "refunds": ["payment_id", "amount", "status", "reason", "created_at", "updated_at",
+                "source", "request_id"],
 }
 
 # Parent tables: other rows reference their ids, so each insert is checked
 # against the id the simulation assumed.
-TABLES_WITH_PLANNED_IDS = {"products", "collections", "customers", "orders", "payments"}
+TABLES_WITH_PLANNED_IDS = {"products", "collections", "customers", "orders", "payments", "order_requests"}
 
 
 def insert_rows(cur: psycopg.Cursor, table: str, rows: list[dict]) -> None:
+    if not rows:
+        return
     columns = COLUMNS[table]
     # Table and column names come from the constants above, never from input.
     sql = (f"INSERT INTO {table} ({', '.join(columns)}) "
@@ -603,7 +671,7 @@ def write(conn: psycopg.Connection, products, customers, data, *,
         insert_rows(cur, "product_images", gallery)
         insert_rows(cur, "customers", customers)
         for table in ("orders", "order_items", "order_addresses", "inventory", "reservations",
-                      "stock_movements", "payments", "refunds"):
+                      "stock_movements", "payments", "order_requests", "refunds"):
             insert_rows(cur, table, data[table])
 
 

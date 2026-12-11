@@ -204,9 +204,41 @@ uv run python -m scripts.export_openapi   # rewrites openapi.json
 cd frontend && npm run gen:api            # rewrites lib/api-types.ts
 ```
 
-Other scripts: `uv run python -m scripts.seed` (demo data only, seed 42) and
-`uv run python -m scripts.reconcile --dry-run` (lists orders whose payment is
-unconfirmed; without `--dry-run` it resolves them).
+Other scripts include `uv run python -m scripts.seed` for disposable demo data
+and `uv run python -m scripts.reconcile --dry-run` for charge and refund
+recovery candidates. Run reconciliation without `--dry-run` to look up
+charges and resume committed refunds with the same attempt keys. The command
+prints separate payment and refund results.
+
+For the Compose shop, use `docker compose exec -T api python -m scripts.reconcile --dry-run`
+to check candidates from the API container.
+
+## Upgrade an existing shop for order aftercare
+
+With the API and web writers stopped, take a PostgreSQL custom-format dump as
+the database owner. Restore it to a disposable database and verify orders,
+order tokens, refunds, inventory, and auth rows before rehearsing the upgrade.
+For Compose, take the dump via the existing `db` service so it comes from the
+named shop volume.
+
+Apply the upgrade as database owner with the intended DSN explicitly selected.
+
+```bash
+psql -X -v ON_ERROR_STOP=1 --dbname="$SHOP_OWNER_DSN" \
+  -f commercelab/data/2026-12-11-order-aftercare.sql
+```
+
+For Compose, pass the same SQL through the PostgreSQL owner connection in
+`docker compose exec -T db`. Verify with `python -m scripts.check_shop_schema`
+using the API role and compare shop and auth data before starting the upgraded
+app. The SQL is transactional and can be rerun on an already upgraded shop. If
+cutover fails, restore the verified pre-upgrade dump to recover the old
+snapshot before restarting the prior app. For a disposable database, use the
+existing reset path, which includes the current schema.
+
+`CANCEL_UNDO_MINUTES` defaults to 30. The deadline is saved on each request,
+so changing the setting affects future requests.
+
 
 ## Architectural principles
 
@@ -268,7 +300,7 @@ flowchart TD
 
 ## Decisions still to settle
 
-- [x]  Table DDL, monetary amounts and VAT (see `docs/architecture.md`); refund accounting still open
+- [x]  Table DDL, monetary amounts and VAT (see `docs/architecture.md`) and refund accounting
 - [x]  Direct SQL with psycopg 3
 - [x]  Guest checkout with an idempotency key; reservations expire after `RESERVATION_HOLD_MINUTES` (default 15)
 - [ ]  DuckDB storage mode: live Postgres queries, persisted snapshots or hybrid; thresholds for caching

@@ -11,5 +11,5 @@ WORKDIR /app
 ENV PATH="/app/.venv/bin:${PATH}" PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 COPY --from=dependencies /app/.venv .venv
 COPY commercelab/ commercelab/
-COPY scripts/__init__.py scripts/check_shop_schema.py scripts/
+COPY scripts/__init__.py scripts/check_shop_schema.py scripts/reconcile.py scripts/
 USER 10001:10001

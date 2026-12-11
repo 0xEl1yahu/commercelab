@@ -9,6 +9,8 @@ import { redirect } from "next/navigation";
 
 import { apiFetchRaw, ApiError } from "./api";
 import { getAuth } from "./auth";
+import { trustedOrigins } from "./auth-config";
+import { forwardJson, readJsonBody, upstreamUnavailable } from "./proxy";
 
 type Query = Record<string, string | string[] | undefined>;
 
@@ -92,4 +94,27 @@ export async function adminStream(path: string, signal: AbortSignal): Promise<Re
     signal,
     headers: { accept: "text/event-stream", authorization: `Bearer ${await adminToken()}` },
   });
+}
+
+/** Staff writes from a browser use the existing auth origin and server-side JWT. */
+export async function relayAdminMutation(request: Request, path: string): Promise<Response> {
+  const origin = request.headers.get("origin");
+  const baseUrl = process.env.BETTER_AUTH_URL;
+  const responseHeaders = { "cache-control": "no-store" };
+  let token: string | null;
+  try {
+    token = await sessionToken(request.headers);
+  } catch {
+    return upstreamUnavailable();
+  }
+  if (!token) return Response.json({ detail: "Sign in required" }, { status: 401, headers: responseHeaders });
+  const canonical = baseUrl ? new URL(baseUrl) : null;
+  const host = request.headers.get("host");
+  const target = canonical && host ? `${canonical.protocol}//${host}` : new URL(request.url).origin;
+  if (!canonical || origin !== target || !trustedOrigins(canonical.origin).includes(target)) {
+    return Response.json({ detail: "Request origin is not allowed" }, { status: 403, headers: responseHeaders });
+  }
+  const body = await readJsonBody(request);
+  if (body instanceof Response) return body;
+  return forwardJson(path, body, { Authorization: `Bearer ${token}` });
 }

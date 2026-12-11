@@ -6,13 +6,14 @@ import {
   quoteMatchesExactly,
   type PayState,
 } from "./checkout-outcome";
-import type { CartQuote, Order } from "./types";
+import type { CartQuote, CheckoutOrder } from "./types";
 
-function order(status: Order["status"]): Order {
+function order(status: CheckoutOrder["status"]): CheckoutOrder {
   return {
     reference: "CL-01501",
     token: "tok_abc",
     status,
+    payment_outcome: status === "cancelled" ? "declined" : status === "pending" ? "pending" : "paid",
     payment_status: status === "paid" ? "succeeded" : status === "cancelled" ? "failed" : "unknown",
     created_at: "2026-11-22T12:00:00Z",
     customer_name: "Sam Okafor",
@@ -34,9 +35,14 @@ describe("interpretCheckoutResponse", () => {
     expect(interpretCheckoutResponse(200, order("fulfilled"))).toEqual({ kind: "paid", token: "tok_abc" });
   });
 
-  it("a cancelled order is declined", () => {
+  it("a confirmed card decline asks for a new attempt", () => {
     expect(interpretCheckoutResponse(201, order("cancelled"))).toEqual({ kind: "declined" });
     expect(interpretCheckoutResponse(200, order("cancelled"))).toEqual({ kind: "declined" });
+  });
+
+  it.each(["cancelled_after_payment", "unconfirmed"])("opens the order for %s", (payment_outcome) => {
+    const body = { ...order("cancelled"), payment_outcome };
+    expect(interpretCheckoutResponse(200, body)).toEqual({ kind: "closed", token: "tok_abc" });
   });
 
   it("a pending order is awaiting, with its token and reference", () => {
@@ -99,7 +105,7 @@ describe("interpretCheckoutResponse", () => {
   it("a malformed success or error body is retryable, never paid", () => {
     expect(interpretCheckoutResponse(201, null)).toEqual({ kind: "retryable" });
     expect(interpretCheckoutResponse(201, { status: "paid" })).toEqual({ kind: "retryable" });
-    expect(interpretCheckoutResponse(200, { ...order("paid"), status: "refunded" })).toEqual({
+    expect(interpretCheckoutResponse(200, { ...order("paid"), payment_outcome: "refunded" })).toEqual({
       kind: "retryable",
     });
     expect(interpretCheckoutResponse(409, null)).toEqual({ kind: "conflict" });

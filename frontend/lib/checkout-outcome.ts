@@ -8,6 +8,7 @@ import type { CartQuote } from "./types";
 export type Outcome =
   | { kind: "paid"; token: string }
   | { kind: "declined" }
+  | { kind: "closed"; token: string }
   | { kind: "awaiting"; token: string; reference: string }
   | { kind: "stock"; product_id: number; available: number }
   | { kind: "conflict" }
@@ -23,12 +24,14 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function fromOrder(body: unknown): Outcome {
   if (!isRecord(body) || typeof body.token !== "string" || body.token === "") return { kind: "retryable" };
-  switch (body.status) {
+  switch (body.payment_outcome) {
     case "paid":
-    case "fulfilled":
       return { kind: "paid", token: body.token };
-    case "cancelled":
+    case "declined":
       return { kind: "declined" };
+    case "cancelled_after_payment":
+    case "unconfirmed":
+      return { kind: "closed", token: body.token };
     case "pending":
       return {
         kind: "awaiting",
@@ -62,7 +65,8 @@ function fromValidation(body: unknown): Outcome {
  * | Response                                   | Outcome    |
  * |--------------------------------------------|------------|
  * | 200/201, order paid or fulfilled           | paid       |
- * | 200/201, order cancelled                   | declined   |
+ * | 200/201, definite decline                   | declined   |
+ * | 200/201, cancelled or unconfirmed expiry   | closed     |
  * | 200/201, order pending                     | awaiting   |
  * | 409 with product_id                        | stock      |
  * | 409 without                                | conflict   |

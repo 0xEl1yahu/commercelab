@@ -14,17 +14,16 @@ from commercelab.data import db
 from commercelab.domain import payments
 
 
-def build_demo_provider() -> payments.SimulatedProvider:
+def build_demo_provider(conn: psycopg.Connection) -> payments.SimulatedProvider:
     """The simulated provider, declining settings.simulated_decline_percent% of payments."""
-    return payments.SimulatedProvider(decline_percent=settings.simulated_decline_percent)
+    return payments.SimulatedProvider(conn=conn, decline_percent=settings.simulated_decline_percent)
 
 
-# One instance for the whole process: the simulated provider remembers what it
-# has charged (for lookup), and a new instance per request would forget it.
-_demo_provider = build_demo_provider()
+# Both the provider and route use the same idle autocommit connection.
+Conn = Annotated[psycopg.Connection, Depends(db.get_conn)]
 
 
-def get_payment_provider() -> payments.PaymentProvider:
+def get_payment_provider(conn: Conn) -> payments.PaymentProvider:
     """The payment provider for this environment.
 
     Principle 9 (demo/live separation): the simulated provider only exists in
@@ -32,9 +31,7 @@ def get_payment_provider() -> payments.PaymentProvider:
     """
     if settings.app_env != "demo":
         raise HTTPException(status_code=503, detail="No live payment provider is configured")
-    return _demo_provider
+    return build_demo_provider(conn)
 
 
-# One pooled connection per request, returned to the pool when the request ends.
-Conn = Annotated[psycopg.Connection, Depends(db.get_conn)]
 Provider = Annotated[payments.PaymentProvider, Depends(get_payment_provider)]

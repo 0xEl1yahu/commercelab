@@ -147,6 +147,580 @@
         "title": "AddressOut",
         "type": "object"
       },
+      "AdminActions": {
+        "properties": {
+          "can_cancel": {
+            "title": "Can Cancel",
+            "type": "boolean"
+          },
+          "can_fulfil": {
+            "title": "Can Fulfil",
+            "type": "boolean"
+          },
+          "open_cancellation_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Open Cancellation Id"
+          }
+        },
+        "required": [
+          "can_fulfil",
+          "can_cancel",
+          "open_cancellation_id"
+        ],
+        "title": "AdminActions",
+        "type": "object"
+      },
+      "AdminOrderOut": {
+        "properties": {
+          "actions": {
+            "$ref": "#/components/schemas/AdminActions"
+          },
+          "address": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AddressOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null for orders placed without one."
+          },
+          "as_of": {
+            "format": "date-time",
+            "title": "As Of",
+            "type": "string"
+          },
+          "cancelled_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancelled At"
+          },
+          "charged_amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Charged Amount"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "customer_name": {
+            "title": "Customer Name",
+            "type": "string"
+          },
+          "customer_number": {
+            "title": "Customer Number",
+            "type": "integer"
+          },
+          "delivery": {
+            "title": "Delivery",
+            "type": "string"
+          },
+          "fulfilled_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fulfilled At"
+          },
+          "fulfilled_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fulfilled By"
+          },
+          "has_more_refunds": {
+            "title": "Has More Refunds",
+            "type": "boolean"
+          },
+          "has_more_requests": {
+            "title": "Has More Requests",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OrderItemOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "payment_outcome": {
+            "enum": [
+              "pending",
+              "paid",
+              "declined",
+              "unconfirmed",
+              "cancelled_after_payment"
+            ],
+            "title": "Payment Outcome",
+            "type": "string"
+          },
+          "payment_status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "pending",
+                  "succeeded",
+                  "failed",
+                  "unknown"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Status"
+          },
+          "reference": {
+            "description": "What the customer quotes, e.g. \"CL-01501\".",
+            "title": "Reference",
+            "type": "string"
+          },
+          "refundable_amount": {
+            "title": "Refundable Amount",
+            "type": "string"
+          },
+          "refunded_total": {
+            "title": "Refunded Total",
+            "type": "string"
+          },
+          "refunds": {
+            "items": {
+              "$ref": "#/components/schemas/AdminRefundOut"
+            },
+            "title": "Refunds",
+            "type": "array"
+          },
+          "requests": {
+            "items": {
+              "$ref": "#/components/schemas/AdminRequestOut"
+            },
+            "title": "Requests",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "paid",
+              "fulfilled",
+              "cancelled"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "subtotal": {
+            "title": "Subtotal",
+            "type": "string"
+          },
+          "total": {
+            "title": "Total",
+            "type": "string"
+          },
+          "vat_included": {
+            "title": "Vat Included",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reference",
+          "payment_outcome",
+          "status",
+          "payment_status",
+          "created_at",
+          "customer_name",
+          "items",
+          "subtotal",
+          "delivery",
+          "total",
+          "vat_included",
+          "address",
+          "as_of",
+          "customer_number",
+          "fulfilled_at",
+          "fulfilled_by",
+          "cancelled_at",
+          "refunded_total",
+          "refundable_amount",
+          "charged_amount",
+          "refunds",
+          "requests",
+          "actions",
+          "has_more_requests",
+          "has_more_refunds"
+        ],
+        "title": "AdminOrderOut",
+        "type": "object"
+      },
+      "AdminRefundOut": {
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "string"
+          },
+          "approved_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved By"
+          },
+          "attempt_no": {
+            "title": "Attempt No",
+            "type": "integer"
+          },
+          "can_retry": {
+            "title": "Can Retry",
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          },
+          "customer_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Note"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request Id"
+          },
+          "source": {
+            "enum": [
+              "request",
+              "admin_cancel",
+              "late_charge",
+              "historical"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "unknown",
+              "failed",
+              "succeeded"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "amount",
+          "status",
+          "created_at",
+          "updated_at",
+          "customer_note",
+          "source",
+          "reason",
+          "request_id",
+          "created_by",
+          "approved_by",
+          "attempt_no",
+          "can_retry"
+        ],
+        "title": "AdminRefundOut",
+        "type": "object"
+      },
+      "AdminRequestOut": {
+        "properties": {
+          "admin_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admin Note"
+          },
+          "can_approve": {
+            "title": "Can Approve",
+            "type": "boolean"
+          },
+          "can_decline": {
+            "title": "Can Decline",
+            "type": "boolean"
+          },
+          "can_withdraw": {
+            "title": "Can Withdraw",
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          },
+          "decided_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided By"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "cancel",
+              "refund"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "refund": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CustomerRefundOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "enum": [
+              "open",
+              "withdrawn",
+              "approved",
+              "declined"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "undo_until": {
+            "format": "date-time",
+            "title": "Undo Until",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "status",
+          "reason",
+          "created_at",
+          "undo_until",
+          "decided_at",
+          "admin_note",
+          "can_withdraw",
+          "refund",
+          "decided_by",
+          "can_approve",
+          "can_decline"
+        ],
+        "title": "AdminRequestOut",
+        "type": "object"
+      },
+      "AftercareQueue": {
+        "properties": {
+          "open_requests": {
+            "items": {
+              "$ref": "#/components/schemas/RequestQueueRow"
+            },
+            "title": "Open Requests",
+            "type": "array"
+          },
+          "recent_automatic_refunds": {
+            "items": {
+              "$ref": "#/components/schemas/RefundQueueRow"
+            },
+            "title": "Recent Automatic Refunds",
+            "type": "array"
+          },
+          "unresolved_refunds": {
+            "items": {
+              "$ref": "#/components/schemas/RefundQueueRow"
+            },
+            "title": "Unresolved Refunds",
+            "type": "array"
+          }
+        },
+        "required": [
+          "open_requests",
+          "unresolved_refunds",
+          "recent_automatic_refunds"
+        ],
+        "title": "AftercareQueue",
+        "type": "object"
+      },
+      "ApproveOrderRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9]{1,10}(\\.[0-9]{1,2})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "title": "ApproveOrderRequest",
+        "type": "object"
+      },
+      "CancelOrder": {
+        "additionalProperties": false,
+        "properties": {
+          "expected_request_id": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 9.223372036854776e+18,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Request Id"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "title": "CancelOrder",
+        "type": "object"
+      },
       "CartLineOut": {
         "properties": {
           "limited": {
@@ -314,6 +888,117 @@
         "title": "CheckoutItem",
         "type": "object"
       },
+      "CheckoutOut": {
+        "properties": {
+          "address": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AddressOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null for orders placed without one."
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "customer_name": {
+            "title": "Customer Name",
+            "type": "string"
+          },
+          "delivery": {
+            "title": "Delivery",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OrderItemOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "payment_outcome": {
+            "enum": [
+              "pending",
+              "paid",
+              "declined",
+              "unconfirmed",
+              "cancelled_after_payment"
+            ],
+            "title": "Payment Outcome",
+            "type": "string"
+          },
+          "payment_status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "pending",
+                  "succeeded",
+                  "failed",
+                  "unknown"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Status"
+          },
+          "reference": {
+            "description": "What the customer quotes, e.g. \"CL-01501\".",
+            "title": "Reference",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "paid",
+              "fulfilled",
+              "cancelled"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "subtotal": {
+            "title": "Subtotal",
+            "type": "string"
+          },
+          "token": {
+            "title": "Token",
+            "type": "string"
+          },
+          "total": {
+            "title": "Total",
+            "type": "string"
+          },
+          "vat_included": {
+            "title": "Vat Included",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reference",
+          "payment_outcome",
+          "status",
+          "payment_status",
+          "created_at",
+          "customer_name",
+          "items",
+          "subtotal",
+          "delivery",
+          "total",
+          "vat_included",
+          "address",
+          "token"
+        ],
+        "title": "CheckoutOut",
+        "type": "object"
+      },
       "CheckoutRequest": {
         "description": "No prices and no card details: the server takes prices from the database,\nand the simulated provider takes only an amount.",
         "properties": {
@@ -395,6 +1080,36 @@
         "title": "CollectionOut",
         "type": "object"
       },
+      "ConflictOut": {
+        "properties": {
+          "code": {
+            "enum": [
+              "order_state",
+              "request_open",
+              "request_changed",
+              "undo_window_closed",
+              "cooling_off",
+              "request_decided",
+              "idempotency_conflict",
+              "refund_in_progress",
+              "refund_balance_changed",
+              "refund_attempt_changed"
+            ],
+            "title": "Code",
+            "type": "string"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          }
+        },
+        "required": [
+          "detail",
+          "code"
+        ],
+        "title": "ConflictOut",
+        "type": "object"
+      },
       "ContactIn": {
         "properties": {
           "email": {
@@ -454,6 +1169,383 @@
         "title": "CountFigureOut",
         "type": "object"
       },
+      "CreateOrderRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "enum": [
+              "cancel",
+              "refund"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "CreateOrderRequest",
+        "type": "object"
+      },
+      "CustomerActions": {
+        "properties": {
+          "can_request_cancel": {
+            "title": "Can Request Cancel",
+            "type": "boolean"
+          },
+          "can_request_refund": {
+            "title": "Can Request Refund",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "can_request_cancel",
+          "can_request_refund"
+        ],
+        "title": "CustomerActions",
+        "type": "object"
+      },
+      "CustomerOrderOut": {
+        "properties": {
+          "actions": {
+            "$ref": "#/components/schemas/CustomerActions"
+          },
+          "address": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AddressOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null for orders placed without one."
+          },
+          "cancelled_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancelled At"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "customer_name": {
+            "title": "Customer Name",
+            "type": "string"
+          },
+          "delivery": {
+            "title": "Delivery",
+            "type": "string"
+          },
+          "fulfilled_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fulfilled At"
+          },
+          "has_more_refunds": {
+            "title": "Has More Refunds",
+            "type": "boolean"
+          },
+          "has_more_requests": {
+            "title": "Has More Requests",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OrderItemOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "payment_outcome": {
+            "enum": [
+              "pending",
+              "paid",
+              "declined",
+              "unconfirmed",
+              "cancelled_after_payment"
+            ],
+            "title": "Payment Outcome",
+            "type": "string"
+          },
+          "payment_status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "pending",
+                  "succeeded",
+                  "failed",
+                  "unknown"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Status"
+          },
+          "reference": {
+            "description": "What the customer quotes, e.g. \"CL-01501\".",
+            "title": "Reference",
+            "type": "string"
+          },
+          "refunded_total": {
+            "title": "Refunded Total",
+            "type": "string"
+          },
+          "refunds": {
+            "items": {
+              "$ref": "#/components/schemas/CustomerRefundOut"
+            },
+            "title": "Refunds",
+            "type": "array"
+          },
+          "requests": {
+            "items": {
+              "$ref": "#/components/schemas/CustomerRequestOut"
+            },
+            "title": "Requests",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "paid",
+              "fulfilled",
+              "cancelled"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "subtotal": {
+            "title": "Subtotal",
+            "type": "string"
+          },
+          "token": {
+            "title": "Token",
+            "type": "string"
+          },
+          "total": {
+            "title": "Total",
+            "type": "string"
+          },
+          "undo_minutes": {
+            "title": "Undo Minutes",
+            "type": "integer"
+          },
+          "vat_included": {
+            "title": "Vat Included",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reference",
+          "payment_outcome",
+          "status",
+          "payment_status",
+          "created_at",
+          "customer_name",
+          "items",
+          "subtotal",
+          "delivery",
+          "total",
+          "vat_included",
+          "address",
+          "token",
+          "fulfilled_at",
+          "cancelled_at",
+          "refunded_total",
+          "refunds",
+          "requests",
+          "actions",
+          "undo_minutes",
+          "has_more_requests",
+          "has_more_refunds"
+        ],
+        "title": "CustomerOrderOut",
+        "type": "object"
+      },
+      "CustomerRefundOut": {
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "customer_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Note"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "unknown",
+              "failed",
+              "succeeded"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "amount",
+          "status",
+          "created_at",
+          "updated_at",
+          "customer_note"
+        ],
+        "title": "CustomerRefundOut",
+        "type": "object"
+      },
+      "CustomerRequestOut": {
+        "properties": {
+          "admin_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admin Note"
+          },
+          "can_withdraw": {
+            "title": "Can Withdraw",
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "cancel",
+              "refund"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "refund": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CustomerRefundOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "enum": [
+              "open",
+              "withdrawn",
+              "approved",
+              "declined"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "undo_until": {
+            "format": "date-time",
+            "title": "Undo Until",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "status",
+          "reason",
+          "created_at",
+          "undo_until",
+          "decided_at",
+          "admin_note",
+          "can_withdraw",
+          "refund"
+        ],
+        "title": "CustomerRequestOut",
+        "type": "object"
+      },
       "DashboardOut": {
         "description": "Everything the dashboard shows, from one consistent read.",
         "properties": {
@@ -510,6 +1602,9 @@
             "title": "Range",
             "type": "string"
           },
+          "requests": {
+            "$ref": "#/components/schemas/AftercareQueue"
+          },
           "series": {
             "items": {
               "$ref": "#/components/schemas/SeriesPointOut"
@@ -556,9 +1651,29 @@
           "categories",
           "stock",
           "payments",
-          "latest_orders"
+          "latest_orders",
+          "requests"
         ],
         "title": "DashboardOut",
+        "type": "object"
+      },
+      "DecisionNote": {
+        "additionalProperties": false,
+        "properties": {
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "title": "DecisionNote",
         "type": "object"
       },
       "ErrorOut": {
@@ -973,107 +2088,6 @@
         "title": "OrderItemOut",
         "type": "object"
       },
-      "OrderOut": {
-        "description": "An order as its customer sees it, reached only by its token.\n\nNo internal id, no customer id and no unit costs.",
-        "properties": {
-          "address": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/AddressOut"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Null for orders placed without one."
-          },
-          "created_at": {
-            "format": "date-time",
-            "title": "Created At",
-            "type": "string"
-          },
-          "customer_name": {
-            "title": "Customer Name",
-            "type": "string"
-          },
-          "delivery": {
-            "title": "Delivery",
-            "type": "string"
-          },
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/OrderItemOut"
-            },
-            "title": "Items",
-            "type": "array"
-          },
-          "payment_status": {
-            "anyOf": [
-              {
-                "enum": [
-                  "pending",
-                  "succeeded",
-                  "failed",
-                  "unknown"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Payment Status"
-          },
-          "reference": {
-            "description": "What the customer quotes, e.g. \"CL-01501\".",
-            "title": "Reference",
-            "type": "string"
-          },
-          "status": {
-            "enum": [
-              "pending",
-              "paid",
-              "fulfilled",
-              "cancelled"
-            ],
-            "title": "Status",
-            "type": "string"
-          },
-          "subtotal": {
-            "title": "Subtotal",
-            "type": "string"
-          },
-          "token": {
-            "description": "The unguessable id in the order's link: GET /orders/{token}.",
-            "title": "Token",
-            "type": "string"
-          },
-          "total": {
-            "title": "Total",
-            "type": "string"
-          },
-          "vat_included": {
-            "title": "Vat Included",
-            "type": "string"
-          }
-        },
-        "required": [
-          "reference",
-          "token",
-          "status",
-          "payment_status",
-          "created_at",
-          "customer_name",
-          "items",
-          "subtotal",
-          "delivery",
-          "total",
-          "vat_included",
-          "address"
-        ],
-        "title": "OrderOut",
-        "type": "object"
-      },
       "PaymentsCardOut": {
         "properties": {
           "awaiting_fulfilment": {
@@ -1427,6 +2441,132 @@
         "title": "QuoteItem",
         "type": "object"
       },
+      "RefundQueueRow": {
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "string"
+          },
+          "customer_name": {
+            "title": "Customer Name",
+            "type": "string"
+          },
+          "customer_number": {
+            "title": "Customer Number",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "reference": {
+            "title": "Reference",
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "request",
+              "admin_cancel",
+              "late_charge",
+              "historical"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "unknown",
+              "failed",
+              "succeeded"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "reference",
+          "customer_number",
+          "customer_name",
+          "source",
+          "status",
+          "amount"
+        ],
+        "title": "RefundQueueRow",
+        "type": "object"
+      },
+      "RequestQueueRow": {
+        "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "customer_name": {
+            "title": "Customer Name",
+            "type": "string"
+          },
+          "customer_number": {
+            "title": "Customer Number",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "cancel",
+              "refund"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "reference": {
+            "title": "Reference",
+            "type": "string"
+          },
+          "undo_until": {
+            "format": "date-time",
+            "title": "Undo Until",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "reference",
+          "customer_number",
+          "customer_name",
+          "kind",
+          "amount",
+          "undo_until"
+        ],
+        "title": "RequestQueueRow",
+        "type": "object"
+      },
+      "RetryRefund": {
+        "additionalProperties": false,
+        "properties": {
+          "expected_attempt": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 2147483647.0,
+            "title": "Expected Attempt",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "expected_attempt"
+        ],
+        "title": "RetryRefund",
+        "type": "object"
+      },
       "SeriesPointOut": {
         "properties": {
           "at": {
@@ -1734,6 +2874,605 @@
         ]
       }
     },
+    "/admin/orders/{reference}": {
+      "get": {
+        "operationId": "get_order_admin_orders__reference__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "reference",
+            "required": true,
+            "schema": {
+              "title": "Reference",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOrderOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "No valid admin token"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Order",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/orders/{reference}/cancel": {
+      "post": {
+        "operationId": "cancel_order_admin_orders__reference__cancel_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "reference",
+            "required": true,
+            "schema": {
+              "title": "Reference",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelOrder"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminRefundOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "No valid admin token"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConflictOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorOut"
+                    },
+                    {
+                      "$ref": "#/components/schemas/HTTPValidationError"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Invalid request: a string detail (ErrorOut) or a validation list"
+          }
+        },
+        "summary": "Cancel Order",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/orders/{reference}/fulfil": {
+      "post": {
+        "operationId": "fulfil_order_admin_orders__reference__fulfil_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "reference",
+            "required": true,
+            "schema": {
+              "title": "Reference",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOrderOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "No valid admin token"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConflictOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorOut"
+                    },
+                    {
+                      "$ref": "#/components/schemas/HTTPValidationError"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Invalid request: a string detail (ErrorOut) or a validation list"
+          }
+        },
+        "summary": "Fulfil Order",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/refunds/{refund_id}/retry": {
+      "post": {
+        "operationId": "retry_refund_admin_refunds__refund_id__retry_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "refund_id",
+            "required": true,
+            "schema": {
+              "exclusiveMinimum": 0,
+              "maximum": 9223372036854775807,
+              "title": "Refund Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RetryRefund"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminRefundOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "No valid admin token"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConflictOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorOut"
+                    },
+                    {
+                      "$ref": "#/components/schemas/HTTPValidationError"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Invalid request: a string detail (ErrorOut) or a validation list"
+          }
+        },
+        "summary": "Retry Refund",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/requests/{request_id}/approve": {
+      "post": {
+        "operationId": "approve_request_admin_requests__request_id__approve_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "exclusiveMinimum": 0,
+              "maximum": 9223372036854775807,
+              "title": "Request Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveOrderRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminRefundOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "No valid admin token"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConflictOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorOut"
+                    },
+                    {
+                      "$ref": "#/components/schemas/HTTPValidationError"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Invalid request: a string detail (ErrorOut) or a validation list"
+          }
+        },
+        "summary": "Approve Request",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/requests/{request_id}/decline": {
+      "post": {
+        "operationId": "decline_request_admin_requests__request_id__decline_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "exclusiveMinimum": 0,
+              "maximum": 9223372036854775807,
+              "title": "Request Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecisionNote"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminRequestOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "No valid admin token"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConflictOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorOut"
+                    },
+                    {
+                      "$ref": "#/components/schemas/HTTPValidationError"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Invalid request: a string detail (ErrorOut) or a validation list"
+          }
+        },
+        "summary": "Decline Request",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/cart/quote": {
       "post": {
         "description": "Price the browser's cart: current prices, clamped quantities, VAT and total.\n\nNever a 422 for a stale or oversized cart: unknown or discontinued ids come\nback in `removed`, and quantities above what can be bought are clamped\n(`limited: true`). Reserves nothing.",
@@ -1804,7 +3543,7 @@
     },
     "/checkout": {
       "post": {
-        "description": "Place and pay for an order as a guest.\n\nSend the same Idempotency-Key header when retrying (a timeout, a double\nclick): the original order comes back with 200 and the customer is never\ncharged twice. 201 means this request created the order. The order's\nstatus says how payment went: paid, cancelled (declined; a new attempt\nneeds a new key) or pending (outcome unknown; retry with the same key, or\npoll GET /orders/{token}).",
+        "description": "Place and pay for an order as a guest.\n\nSend the same Idempotency-Key header when retrying (a timeout, a double\nclick): the original order comes back with 200 and the customer is never\ncharged twice. 201 means this request created the order. The order's\npayment outcome distinguishes a decline, pending confirmation, and later\ncancellation. Retry a pending checkout with the same key.",
         "operationId": "checkout_checkout_post",
         "parameters": [
           {
@@ -1834,7 +3573,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/OrderOut"
+                  "$ref": "#/components/schemas/CheckoutOut"
                 }
               }
             },
@@ -1844,7 +3583,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/OrderOut"
+                  "$ref": "#/components/schemas/CheckoutOut"
                 }
               }
             },
@@ -2084,7 +3823,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/OrderOut"
+                  "$ref": "#/components/schemas/CustomerOrderOut"
                 }
               }
             },
@@ -2112,6 +3851,185 @@
           }
         },
         "summary": "Get Order",
+        "tags": [
+          "orders"
+        ]
+      }
+    },
+    "/orders/{token}/requests": {
+      "post": {
+        "operationId": "create_request_orders__token__requests_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "title": "Token",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "idempotency-key",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Idempotency-Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateOrderRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerRequestOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerRequestOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConflictOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorOut"
+                    },
+                    {
+                      "$ref": "#/components/schemas/HTTPValidationError"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Invalid request: a string detail (ErrorOut) or a validation list"
+          }
+        },
+        "summary": "Create Request",
+        "tags": [
+          "orders"
+        ]
+      }
+    },
+    "/orders/{token}/requests/{request_id}/withdraw": {
+      "post": {
+        "operationId": "withdraw_request_orders__token__requests__request_id__withdraw_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "title": "Token",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "exclusiveMinimum": 0,
+              "maximum": 9223372036854775807,
+              "title": "Request Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerRequestOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConflictOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorOut"
+                    },
+                    {
+                      "$ref": "#/components/schemas/HTTPValidationError"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Invalid request: a string detail (ErrorOut) or a validation list"
+          }
+        },
+        "summary": "Withdraw Request",
         "tags": [
           "orders"
         ]

@@ -24,7 +24,7 @@ export function PaymentsCard({ payments }: { payments: PaymentsFigures }) {
             "0"
           )}
         </Row>
-        <Row term="Refunds, of revenue">{formatPercent(refund_percent)}</Row>
+        <Row term="Refund share of orders placed">{formatPercent(refund_percent)}</Row>
       </dl>
     </Panel>
   );

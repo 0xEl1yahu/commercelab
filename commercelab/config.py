@@ -25,6 +25,8 @@ class Settings(BaseSettings):
     # storefront's e2e tests set 0, so no test depends on a decline by chance.
     simulated_decline_percent: int = Field(default=5, ge=0, le=100)
 
+    cancel_undo_minutes: int = Field(default=30, gt=0)
+
     # Admin sign-in: FastAPI verifies the JWTs Better Auth (in Next.js) issues,
     # using only its public JWKS over HTTP. Issuer and audience are Better
     # Auth's BETTER_AUTH_URL. In Compose the JWKS URL is http://web:3000/api/auth/jwks.
