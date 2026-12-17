@@ -18,17 +18,37 @@ export function createAuth(env: AuthEnv, pool = new Pool({ connectionString: env
     database: pool,
     secret: env.secret,
     baseURL: env.baseUrl,
-    emailAndPassword: { enabled: true, disableSignUp: true },
+    emailAndPassword: { enabled: true },
+    user: {
+      additionalFields: {
+        role: {
+          type: "string",
+          required: false,
+          defaultValue: "customer",
+          input: false, // clients can never set or escalate role
+          returned: true,
+        },
+      },
+    },
     // Browser code must never obtain a token or enumerate usernames. disabledPaths is
     // checked only by the HTTP router, so server-side auth.api.getToken still works.
-    disabledPaths: ["/token", "/is-username-available", "/sign-in/email"],
+    disabledPaths: ["/token", "/is-username-available"],
     plugins: [
       username(),
       jwt({
         disableSettingJwtHeader: true, // no `set-auth-jwt` header on /get-session
         // Pin the signing algorithm: FastAPI verifies EdDSA only.
         jwks: { keyPairConfig: { alg: "EdDSA" } },
-        jwt: { expirationTime: "15m", issuer: env.baseUrl, audience: env.baseUrl },
+        jwt: {
+          expirationTime: "15m",
+          issuer: env.baseUrl,
+          audience: env.baseUrl,
+          definePayload: ({ user }) => ({
+            sub: user.id,
+            role: (user as { role?: string }).role ?? "customer",
+            email: user.email,
+          }),
+        },
       }),
       nextCookies(),
     ],

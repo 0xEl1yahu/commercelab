@@ -3,9 +3,12 @@ export type AdminArgs = { username: string; email: string };
 export const PASSWORD_ARG_MESSAGE =
   "Pass the password through the prompt or ADMIN_PASSWORD, never as an argument.";
 
-export function parseArgs(argv: string[]): AdminArgs {
-  let username = "";
-  let email = "";
+export function parseArgs(
+  argv: string[],
+  env: Record<string, string | undefined> = {},
+): AdminArgs {
+  let username = (env.ADMIN_USERNAME ?? "").trim();
+  let email = (env.ADMIN_EMAIL ?? "").trim();
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     const eq = arg.indexOf("=");
@@ -17,6 +20,6 @@ export function parseArgs(argv: string[]): AdminArgs {
     else if (flag === "--email") email = value().trim();
     else throw new Error(`Unknown argument: ${flag}`);
   }
-  if (!username) throw new Error("Missing --username <name>.");
+  if (!username) throw new Error("Missing --username <name> (or ADMIN_USERNAME in .env).");
   return { username, email: email || `${username}@staff.commercelab.invalid` };
 }

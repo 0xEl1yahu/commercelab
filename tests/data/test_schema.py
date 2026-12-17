@@ -49,7 +49,7 @@ REJECTED = [
     ("duplicate email, different case",
      ("INSERT INTO customers (name, email) "
      "SELECT 'A2', 'ann@X.COM' WHERE %(customer_id)s IS NOT NULL"),
-     errors.UniqueViolation, "customers_email_lower_idx"),
+     errors.UniqueViolation, "customers_guest_email_lower_idx"),
     ("negative price",
      "UPDATE products SET price = -1 WHERE id = %(product_id)s",
      errors.CheckViolation, "products_price_check"),
@@ -403,3 +403,78 @@ def test_aftercare_upgrade_preserves_legacy_shop_rows(conn, base):
         "SELECT has_table_privilege('commercelab_api','order_requests','INSERT'), "
         "has_table_privilege('commercelab_auth','order_requests','SELECT')"
     ).fetchone() == (True, False)
+
+
+def test_customer_account_and_guest_may_share_email(conn, base):
+    # base already created guest Ann@x.com (auth_user_id IS NULL)
+    acct_id = conn.execute(
+        "INSERT INTO customers (name, email, auth_user_id) "
+        "VALUES ('Ann Account', 'ann@x.com', 'auth-user-1') RETURNING id"
+    ).fetchone()[0]
+    assert acct_id != base["customer_id"]
+    with pytest.raises(errors.UniqueViolation, match="customers_auth_user_id_idx"):
+        conn.execute(
+            "INSERT INTO customers (name, email, auth_user_id) "
+            "VALUES ('Ann Dup', 'other@x.com', 'auth-user-1')"
+        )
+
+
+def test_auth_user_role_defaults_to_customer_and_checks_valid_values(conn):
+    role = conn.execute(
+        'INSERT INTO auth."user" (id, name, email, "emailVerified") '
+        "VALUES ('cust-default', 'Cust', 'cust@example.com', false) RETURNING role"
+    ).fetchone()[0]
+    assert role == "customer"
+
+    admin_role = conn.execute(
+        'INSERT INTO auth."user" (id, name, email, "emailVerified", role) '
+        "VALUES ('adm-1', 'Admin', 'adm@example.com', true, 'admin') RETURNING role"
+    ).fetchone()[0]
+    assert admin_role == "admin"
+
+    with pytest.raises(errors.CheckViolation, match="user_role_valid"):
+        conn.execute(
+            'INSERT INTO auth."user" (id, name, email, "emailVerified", role) '
+            "VALUES ('bad-1', 'Bad', 'bad@example.com', false, 'superuser')"
+        )
+
+
+def test_customer_accounts_upgrade_is_idempotent_and_preserves_roles(conn, base):
+    from pathlib import Path
+
+    migration = (
+        Path(__file__).resolve().parents[2] / "commercelab/data/2026-12-17-customer-accounts.sql"
+    ).read_text()
+    script = migration.split("BEGIN;", 1)[1].rsplit("COMMIT;", 1)[0]
+    conn.execute("""
+        DROP INDEX customers_guest_email_lower_idx, customers_auth_user_id_idx;
+        ALTER TABLE customers DROP COLUMN auth_user_id;
+        CREATE UNIQUE INDEX customers_email_lower_idx ON customers (lower(email));
+        ALTER TABLE auth."user" DROP COLUMN role;
+        INSERT INTO auth."user" (id, name, email, "emailVerified")
+        VALUES ('staff-legacy', 'Legacy Staff', 'legacy-staff@example.invalid', true);
+    """)
+
+    # First run: adds columns/indexes and promotes pre-existing staff rows to 'admin'.
+    conn.execute(script)
+    assert conn.execute('SELECT id, role FROM auth."user" ORDER BY id').fetchall() == [
+        ("staff-legacy", "admin"),
+    ]
+
+    # A customer registers after the upgrade.
+    conn.execute(
+        'INSERT INTO auth."user" (id, name, email, "emailVerified") '
+        "VALUES ('cust-new', 'New Customer', 'cust-new@example.invalid', false)"
+    )
+
+    # Second run: must be a no-op and NEVER promote customers to admin.
+    conn.execute(script)
+    assert conn.execute('SELECT id, role FROM auth."user" ORDER BY id').fetchall() == [
+        ("cust-new", "customer"),
+        ("staff-legacy", "admin"),
+    ]
+    # Guest and account rows can now coexist for the same email.
+    conn.execute(
+        "INSERT INTO customers (name, email, auth_user_id) "
+        "VALUES ('Ann Account', 'ann@x.com', 'cust-new')"
+    )

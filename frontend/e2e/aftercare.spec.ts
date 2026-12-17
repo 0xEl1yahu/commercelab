@@ -45,11 +45,11 @@ async function capture(page: Page, name: string) {
 }
 
 async function signInForAftercare(page: Page) {
-  await page.goto("/admin/sign-in");
-  await page.getByLabel("Username").fill(ADMIN.username);
+  await page.goto("/sign-in?next=%2Fadmin");
+  await page.getByLabel("Email").fill(ADMIN.email);
   await page.getByLabel("Password").fill(ADMIN.password);
   const attempt = () => Promise.all([
-    page.waitForResponse((response) => new URL(response.url()).pathname.endsWith("/sign-in/username")),
+    page.waitForResponse((response) => new URL(response.url()).pathname.endsWith("/sign-in/email")),
     page.getByRole("button", { name: "Sign in" }).click(),
   ]);
   const [first] = await attempt();

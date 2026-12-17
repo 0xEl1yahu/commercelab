@@ -33,7 +33,10 @@ from commercelab.domain import orders, payments, requests
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
-SIGN_IN_REQUIRED = {401: {"model": ErrorOut, "description": "No valid admin token"}}
+SIGN_IN_REQUIRED = {
+    401: {"model": ErrorOut, "description": "No valid token"},
+    403: {"model": ErrorOut, "description": "Admin access required"},
+}
 SSE_HEADERS = {"Cache-Control": "no-cache", "X-Accel-Buffering": "no"}
 
 

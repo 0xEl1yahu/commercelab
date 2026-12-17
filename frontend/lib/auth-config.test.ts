@@ -38,7 +38,18 @@ describe("auth endpoints exposed to the browser", () => {
     expect((await call("/is-username-available", "POST")).status).toBe(404);
   });
 
-  it("hides the email sign-in", async () => {
-    expect((await call("/sign-in/email", "POST")).status).toBe(404);
+  it("exposes email sign-in and sign-up for customer accounts", async () => {
+    const ctx = await auth.$context;
+    expect(ctx.options.disabledPaths).not.toContain("/sign-in/email");
+    expect(ctx.options.emailAndPassword?.enabled).toBe(true);
+    expect("disableSignUp" in (ctx.options.emailAndPassword ?? {})).toBe(false);
+  });
+
+  it("marks user.role as server-controlled (input: false, default customer)", async () => {
+    const ctx = await auth.$context;
+    const roleField = ctx.options.user?.additionalFields?.role;
+    expect(roleField?.defaultValue).toBe("customer");
+    expect(roleField?.input).toBe(false);
+    expect(roleField?.returned).toBe(true);
   });
 });

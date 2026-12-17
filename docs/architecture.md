@@ -4,10 +4,11 @@ How the system is built today, why it is built that way, and what is still
 planned. The original plan lives in the README and the Notion handover; this
 document records what actually exists, and where the build differs from the plan.
 
-**Status (11 December 2026):** the backend (checkout, reservation expiry,
-reconciliation, the storefront's catalogue, cart quote, images and order routes),
-the Next.js storefront (`frontend/`: home, listing, product, bag, one-page
-checkout, order page) and the admin dashboard (staff sign-in, live metrics,
+**Status (17 December 2026):** the backend (checkout, reservation expiry,
+reconciliation, the storefront's catalogue, cart quote, images, order and `/me/orders` routes),
+the Next.js storefront (`frontend/`: home, listing, product, bag with client-side "In bag" badge,
+one-page checkout with contact prefill, customer accounts at `/sign-in`, `/sign-up`, `/account`,
+order page) and the admin dashboard (role-enforced sign-in, live metrics,
 section 13) are built. The order and staff pages cover requests, fulfilment, cancellation and refunds.
 Section 7 covers the storefront.
 
@@ -750,12 +751,12 @@ order. Declined and pending outcomes are mocked on the first response only.
 
 - **Scheduling reconciliation.** `scripts/reconcile.py` must be run by hand or
   from cron; nothing runs it automatically.
-- **Customer accounts, order history and search** in the storefront.
+- **Storefront search** (and saved delivery addresses / password reset by email).
 - **Analytics, later parts**: DuckDB, forecasting, Matplotlib charts, incremental
   sync. The admin dashboard's first part is built (section 13).
 - **General migration runner.** `commercelab/data/db.sql` is the disposable reset
-  schema. Aftercare uses a one-time additive upgrade for persistent shops.
-- **A real payment provider, tax and shipping.** Admin sign-in is built; customer accounts are not.
+  schema. Persistent shops use one-time additive SQL upgrades (`2026-12-11-order-aftercare.sql`, `2026-12-17-customer-accounts.sql`).
+- **A real payment provider, tax and shipping.** Both admin and customer accounts are built.
 
 ## 12. Local Compose runtime
 
@@ -790,16 +791,21 @@ browser --/admin, /api/auth/*, /api/admin/*--> Next.js --Bearer JWT--> FastAPI /
                                                  +-- Better Auth (schema auth, role commercelab_auth)
 ```
 
-- **Sign-in.** Better Auth (username and password, no sign-up) runs in Next.js
-  and stores its tables in schema `auth`. `/admin` without a session redirects
-  to `/admin/sign-in`. The browser never holds a token: the Next.js server gets a
-  15-minute JWT for the session (`auth.api.getToken`) and sends it as
-  `Authorization: Bearer` to FastAPI.
-- **The JWT check.** `require_admin` verifies with PyJWT against the JWKS at
+- **Sign-in & roles.** Better Auth (email + password, self-registration enabled for
+  customers) runs in Next.js and stores its tables in schema `auth`, with a
+  server-controlled `role` column (`'customer' | 'admin'`, default `'customer'`,
+  `input: false`). All sign-in flows share `/sign-in` (unauthenticated `/admin/*`
+  redirects to `/sign-in?next=%2Fadmin` via `frontend/proxy.ts` and server helpers;
+  customers hitting `/admin` receive HTTP `403` via `app/admin/forbidden.tsx`).
+  The browser never holds a token: the Next.js server checks the session and role,
+  mints a 15-minute EdDSA JWT (`auth.api.getToken`) containing `sub` and `role`,
+  and sends it as `Authorization: Bearer` to FastAPI.
+- **The JWT check.** `admin_auth.py` verifies with PyJWT against the JWKS at
   `AUTH_JWKS_URL` (fetched lazily and cached, refetched on an unknown `kid`): EdDSA
-  pinned, and signature, `exp`, `iss` (`AUTH_ISSUER`) and `aud` (`AUTH_AUDIENCE`)
-  checked. Issuer and audience must equal `BETTER_AUTH_URL` byte for byte. Missing,
-  invalid or expired means 401; no admin route answers without a token.
+  pinned, and signature, `exp`, `iss` (`AUTH_ISSUER`), `aud` (`AUTH_AUDIENCE`),
+  `sub`, and `role` checked. Missing/invalid/forged tokens return `401`; a valid
+  customer JWT hitting any `/admin/*` route returns `403`. `GET /me/orders` and
+  optional-auth `POST /checkout` accept both `customer` and `admin` JWTs.
 - **Routes.** `GET /admin/dashboard?category=&range=` returns every panel in one
   snapshot; `GET /admin/events` is the SSE stream.
 - **Where figures are computed.** `commercelab/analytics/`: SQL loads rows

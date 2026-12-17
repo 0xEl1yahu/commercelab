@@ -12,6 +12,7 @@ import type { ProductDetail } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 import { purchaseLimit } from "./buy-limit";
+import { InBagBadge } from "./in-bag-badge";
 import { StockBadge } from "./stock-badge";
 
 const PROMISES = [
@@ -52,8 +53,9 @@ export function BuyBox({ product, className }: { product: ProductDetail; classNa
       </p>
       <p className="mt-1 text-footnote text-muted">Includes {formatGBP(product.vat_included)} VAT</p>
 
-      <div className="mt-5">
+      <div className="mt-5 flex flex-wrap items-center gap-3">
         <StockBadge status={product.stock_status} left={product.stock_left} className="text-footnote" />
+        <InBagBadge productId={product.id} className="text-footnote" />
       </div>
 
       <div className="mt-6 flex flex-col gap-3">

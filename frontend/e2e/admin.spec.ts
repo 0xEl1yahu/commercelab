@@ -28,17 +28,17 @@ async function signedIn(browser: import("@playwright/test").Browser) {
 
 test("signed-out /admin redirects to sign-in", async ({ page }) => {
   await page.goto("/admin");
-  await expect(page).toHaveURL(/\/admin\/sign-in/);
-  await expect(page.getByRole("heading", { name: "Staff sign-in" })).toBeVisible();
+  await expect(page).toHaveURL(/\/sign-in\?next=%2Fadmin/);
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
 });
 
 test("wrong password shows the mismatch message", async ({ page }) => {
-  await page.goto("/admin/sign-in");
-  await page.getByLabel("Username").fill(ADMIN.username);
+  await page.goto("/sign-in?next=%2Fadmin");
+  await page.getByLabel("Email").fill(ADMIN.email);
   await page.getByLabel("Password").fill("not-the-password-at-all");
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByText("That username and password don't match.")).toBeVisible();
-  await expect(page).toHaveURL(/\/admin\/sign-in/);
+  await expect(page.getByText("That email and password don't match.")).toBeVisible();
+  await expect(page).toHaveURL(/\/sign-in/);
 });
 
 test("sign in shows the dashboard with nine categories and a revenue figure", async ({ page }) => {
@@ -87,7 +87,7 @@ test("expired session redirects to sign-in", async ({ browser, request }) => {
   await context.clearCookies();
   const product = (await allProducts(request))[0]!;
   await placeOrderViaApi(request, [{ product_id: product.id, quantity: 1 }]);
-  await expect(page).toHaveURL(/\/admin\/sign-in/, { timeout: 15_000 });
+  await expect(page).toHaveURL(/\/sign-in\?next=%2Fadmin/, { timeout: 15_000 });
   await context.close();
 });
 

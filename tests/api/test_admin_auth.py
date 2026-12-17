@@ -12,7 +12,13 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from commercelab.api import admin_auth
-from commercelab.api.admin_auth import Admin, InvalidAdminToken, TokenVerifier
+from commercelab.api.admin_auth import (
+    Admin,
+    Authenticated,
+    InvalidAdminToken,
+    OptionalAuth,
+    TokenVerifier,
+)
 
 ISSUER = "http://auth.test"
 AUDIENCE = "http://auth.test"
@@ -28,7 +34,14 @@ def _public_jwk(key: Ed25519PrivateKey, kid: str) -> dict:
 
 def _claims(**over) -> dict:
     now = int(time.time())
-    base = {"sub": "user-1", "iss": ISSUER, "aud": AUDIENCE, "iat": now, "exp": now + 900}
+    base = {
+        "sub": "user-1",
+        "role": "admin",
+        "iss": ISSUER,
+        "aud": AUDIENCE,
+        "iat": now,
+        "exp": now + 900,
+    }
     base.update(over)
     return {k: v for k, v in base.items() if v is not None}
 
@@ -69,8 +82,30 @@ def test_valid_token_returns_principal(verifier, key):
     claims = _claims()
     principal = verifier.verify(sign(claims, key))
     assert principal.user_id == "user-1"
+    assert principal.role == "admin"
     assert int(principal.expires_at.timestamp()) == claims["exp"]
     assert principal.expires_at.tzinfo is not None
+
+    customer_principal = verifier.verify(sign(_claims(sub="cust-1", role="customer"), key))
+    assert customer_principal.user_id == "cust-1"
+    assert customer_principal.role == "customer"
+
+
+@pytest.mark.parametrize("role", [None, "", "superuser", "staff", 123])
+def test_missing_or_unknown_role_is_rejected(verifier, key, role):
+    with pytest.raises(InvalidAdminToken):
+        verifier.verify(sign(_claims(role=role), key))
+
+
+def test_tampered_role_payload_is_rejected(verifier, key):
+    # Take a valid customer JWT and rewrite its payload to role="admin" without re-signing.
+    token = sign(_claims(sub="cust-1", role="customer"), key)
+    header_b64, payload_b64, sig_b64 = token.split(".")
+    padded = payload_b64 + "=" * (-len(payload_b64) % 4)
+    tampered_bytes = base64.urlsafe_b64decode(padded).replace(b'"customer"', b'"admin"')
+    tampered_b64 = base64.urlsafe_b64encode(tampered_bytes).rstrip(b"=").decode()
+    with pytest.raises(InvalidAdminToken):
+        verifier.verify(f"{header_b64}.{tampered_b64}.{sig_b64}")
 
 
 def test_expired_token_is_rejected(verifier, key):
@@ -251,7 +286,15 @@ def _app(verifier) -> TestClient:
 
     @app.get("/probe")
     def probe(admin: Admin):
-        return {"user": admin.user_id}
+        return {"user": admin.user_id, "role": admin.role}
+
+    @app.get("/me-probe")
+    def me_probe(principal: Authenticated):
+        return {"user": principal.user_id, "role": principal.role}
+
+    @app.get("/opt-probe")
+    def opt_probe(principal: OptionalAuth):
+        return {"user": principal.user_id if principal else None, "role": principal.role if principal else None}
 
     app.dependency_overrides[admin_auth.get_verifier] = lambda: verifier
     return TestClient(app)
@@ -279,7 +322,36 @@ def test_missing_or_malformed_header_is_401_with_www_authenticate(verifier, key)
 def test_valid_bearer_token_passes(verifier, key):
     r = _app(verifier).get("/probe", headers={"Authorization": f"Bearer {sign(_claims(), key)}"})
     assert r.status_code == 200
-    assert r.json() == {"user": "user-1"}
+    assert r.json() == {"user": "user-1", "role": "admin"}
+
+
+def test_customer_token_is_403_on_admin_route_but_200_on_authenticated_route(verifier, key):
+    client = _app(verifier)
+    customer_headers = {"Authorization": f"Bearer {sign(_claims(sub='cust-1', role='customer'), key)}"}
+
+    admin_res = client.get("/probe", headers=customer_headers)
+    assert admin_res.status_code == 403
+    assert admin_res.json() == {"detail": "Admin access required"}
+
+    me_res = client.get("/me-probe", headers=customer_headers)
+    assert me_res.status_code == 200
+    assert me_res.json() == {"user": "cust-1", "role": "customer"}
+
+
+def test_optional_auth_allows_anonymous_and_rejects_broken_header(verifier, key):
+    client = _app(verifier)
+    anon = client.get("/opt-probe")
+    assert anon.status_code == 200
+    assert anon.json() == {"user": None, "role": None}
+
+    customer_token = sign(_claims(sub="cust-1", role="customer"), key)
+    signed_in = client.get("/opt-probe", headers={"Authorization": f"Bearer {customer_token}"})
+    assert signed_in.status_code == 200
+    assert signed_in.json() == {"user": "cust-1", "role": "customer"}
+
+    for bad in ["", "Bearer ", "Bearer forged.jwt.here", "Basic abc"]:
+        res = client.get("/opt-probe", headers={"Authorization": bad})
+        assert res.status_code == 401, bad
 
 
 def test_bearer_scheme_is_case_insensitive(verifier, key):

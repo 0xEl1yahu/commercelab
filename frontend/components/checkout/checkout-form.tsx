@@ -180,11 +180,20 @@ function firstField(errors: FieldErrors): CheckoutField | undefined {
   return FIELD_ORDER.find((field) => errors[field] !== undefined);
 }
 
-export function CheckoutForm() {
+export type InitialContact = {
+  name: string;
+  email: string;
+  phone: string;
+};
+
+export function CheckoutForm({ initialContact }: { initialContact?: InitialContact }) {
   const cart = useCart();
   const router = useRouter();
 
-  const [form, setForm] = useState<CheckoutFormValues>(EMPTY_CHECKOUT_FORM);
+  const [form, setForm] = useState<CheckoutFormValues>(() => ({
+    ...EMPTY_CHECKOUT_FORM,
+    ...(initialContact ?? {}),
+  }));
   const [card, setCard] = useState<CardForm>(EMPTY_CARD_FORM);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [businessOpen, setBusinessOpen] = useState(false);

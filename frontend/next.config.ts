@@ -14,6 +14,7 @@ const nextConfig: NextConfig = {
   // The dev server is reached at 127.0.0.1 (API_URL, Playwright); without this, dev
   // blocks its client JS from that origin and forms submit before they hydrate.
   allowedDevOrigins: ["127.0.0.1"],
+  experimental: { authInterrupts: true },
   async headers() {
     return [
       {

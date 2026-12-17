@@ -4,6 +4,7 @@ import { formatGBP } from "@/lib/money";
 import type { ProductCard, ProductPage } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
+import { InBagBadge } from "./in-bag-badge";
 import { ProductImage } from "./product-image";
 import { StockBadge } from "./stock-badge";
 
@@ -39,11 +40,12 @@ export function ProductTile({
     >
       <div
         className={cn(
-          "[&_[data-fallback=true]]:bg-line/60",
+          "relative [&_[data-fallback=true]]:bg-line/60",
           soldOut && "opacity-45",
         )}
       >
         <ProductImage image={product.image} sizes={sizes} priority={priority} />
+        <InBagBadge productId={product.id} className="absolute top-2.5 right-2.5" />
       </div>
       <div className="flex flex-1 flex-col gap-1 px-3 pt-3 pb-3.5 sm:px-4 sm:pb-4">
         {brand ? <p className="text-caption text-muted">{brand}</p> : null}

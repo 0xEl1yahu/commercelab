@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
 
+import { HeaderAuthLink } from "@/components/account/auth-form";
 import { BagButton } from "@/components/cart/bag-button";
 import { apiGet } from "@/lib/api";
 import type { Category } from "@/lib/types";
@@ -71,7 +72,8 @@ export async function SiteHeader({ variant = "shop" }: Props) {
         <div className="flex h-[51px] items-center xl:h-full">
           <Wordmark />
         </div>
-        <div className="order-2 flex h-[51px] items-center xl:order-3 xl:h-full">
+        <div className="order-2 flex h-[51px] items-center gap-5 xl:order-3 xl:h-full">
+          <HeaderAuthLink />
           <BagButton />
         </div>
         <nav

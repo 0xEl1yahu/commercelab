@@ -198,7 +198,7 @@ export interface paths {
         put?: never;
         /**
          * Checkout
-         * @description Place and pay for an order as a guest.
+         * @description Place and pay for an order as a guest or signed-in account.
          *
          *     Send the same Idempotency-Key header when retrying (a timeout, a double
          *     click): the original order comes back with 200 and the customer is never
@@ -282,6 +282,26 @@ export interface paths {
         };
         /** Get Image */
         get: operations["get_image_images__key__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List My Orders
+         * @description Signed-in account's order history and saved phone number (limit=0 for prefill only).
+         */
+        get: operations["list_my_orders_me_orders_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -404,6 +424,51 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AccountOrderSummaryOut */
+        AccountOrderSummaryOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Item Count */
+            item_count: number;
+            /**
+             * Payment Outcome
+             * @enum {string}
+             */
+            payment_outcome: "pending" | "paid" | "declined" | "unconfirmed" | "cancelled_after_payment";
+            /**
+             * Reference
+             * @description What the customer quotes, e.g. "CL-01501".
+             */
+            reference: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "paid" | "fulfilled" | "cancelled";
+            /** Token */
+            token: string;
+            /** Total */
+            total: string;
+        };
+        /** AccountOrdersOut */
+        AccountOrdersOut: {
+            /** Items */
+            items: components["schemas"]["AccountOrderSummaryOut"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /**
+             * Phone
+             * @description Last saved phone number for checkout prefill, if any.
+             */
+            phone: string | null;
+            /** Total */
+            total: number;
+        };
         /**
          * AddressIn
          * @description The delivery address. The recipient's name and phone come from the contact.
@@ -1486,8 +1551,17 @@ export interface operations {
                     "application/json": components["schemas"]["DashboardOut"];
                 };
             };
-            /** @description No valid admin token */
+            /** @description No valid token */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Admin access required */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1526,8 +1600,17 @@ export interface operations {
                     "text/event-stream": string;
                 };
             };
-            /** @description No valid admin token */
+            /** @description No valid token */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Admin access required */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1568,8 +1651,17 @@ export interface operations {
                     "application/json": components["schemas"]["AdminOrderOut"];
                 };
             };
-            /** @description No valid admin token */
+            /** @description No valid token */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Admin access required */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1623,8 +1715,17 @@ export interface operations {
                     "application/json": components["schemas"]["AdminRefundOut"];
                 };
             };
-            /** @description No valid admin token */
+            /** @description No valid token */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Admin access required */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1683,8 +1784,17 @@ export interface operations {
                     "application/json": components["schemas"]["AdminOrderOut"];
                 };
             };
-            /** @description No valid admin token */
+            /** @description No valid token */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Admin access required */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1747,8 +1857,17 @@ export interface operations {
                     "application/json": components["schemas"]["AdminRefundOut"];
                 };
             };
-            /** @description No valid admin token */
+            /** @description No valid token */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Admin access required */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1811,8 +1930,17 @@ export interface operations {
                     "application/json": components["schemas"]["AdminRefundOut"];
                 };
             };
-            /** @description No valid admin token */
+            /** @description No valid token */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Admin access required */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1875,8 +2003,17 @@ export interface operations {
                     "application/json": components["schemas"]["AdminRequestOut"];
                 };
             };
-            /** @description No valid admin token */
+            /** @description No valid token */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Admin access required */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1971,6 +2108,7 @@ export interface operations {
             query?: never;
             header: {
                 "idempotency-key": string;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -1997,6 +2135,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CheckoutOut"];
+                };
+            };
+            /** @description Invalid or malformed Authorization header */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
                 };
             };
             /** @description Not enough stock (with the numbers), or the key was used for a different request */
@@ -2147,6 +2294,49 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_my_orders_me_orders_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountOrdersOut"];
+                };
+            };
+            /** @description Sign in required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Invalid request: a string detail (ErrorOut) or a validation list */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"] | components["schemas"]["HTTPValidationError"];
                 };
             };
         };

@@ -236,6 +236,24 @@ class CheckoutOut(OrderSummaryOut):
     token: str
 
 
+class AccountOrderSummaryOut(BaseModel):
+    reference: str = Field(description='What the customer quotes, e.g. "CL-01501".')
+    token: str
+    status: Literal["pending", "paid", "fulfilled", "cancelled"]
+    payment_outcome: PaymentOutcome
+    total: Decimal
+    item_count: int
+    created_at: datetime
+
+
+class AccountOrdersOut(BaseModel):
+    phone: str | None = Field(description="Last saved phone number for checkout prefill, if any.")
+    items: list[AccountOrderSummaryOut]
+    total: int
+    limit: int
+    offset: int
+
+
 class CustomerRefundOut(BaseModel):
     id: int
     amount: Decimal

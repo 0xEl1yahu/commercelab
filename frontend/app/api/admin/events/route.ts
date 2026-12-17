@@ -1,41 +1,48 @@
-import { adminFetchRaw, sessionToken } from "@/lib/admin-api";
+import { adminFetchRaw, requireAdminTokenForRequest, type AdminTokenResult } from "@/lib/admin-api";
 
-// GET /api/admin/events -> GET /admin/events (server-sent events) with the session's JWT.
+// GET /api/admin/events -> GET /admin/events (server-sent events) with the admin's JWT.
 //
 // EventSource can't follow a redirect to a sign-in page or read an error body, so a
-// missing session and a refused token are both a plain 401: the browser stops, and
-// the page's refetch of /api/admin/dashboard confirms the 401 and goes to sign-in.
-// FastAPI ends the stream when the token expires; EventSource then reconnects here
-// and gets a fresh token. Closing the page aborts the upstream request.
+// missing session is a plain 401 and a non-admin session is a plain 403.
 export const dynamic = "force-dynamic";
 
-function signInRequired(): Response {
-  return new Response("Sign in required\n", {
-    status: 401,
+function plainStatus(status: number, text: string): Response {
+  return new Response(`${text}\n`, {
+    status,
     headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" },
   });
 }
 
 export async function GET(request: Request): Promise<Response> {
-  const token = await sessionToken(request.headers);
-  if (!token) return signInRequired();
+  let authResult: AdminTokenResult;
+  try {
+    authResult = await requireAdminTokenForRequest(request.headers);
+  } catch {
+    return plainStatus(502, "upstream unavailable");
+  }
+  if (!authResult.ok) {
+    return authResult.status === 403
+      ? plainStatus(403, "Admin access required")
+      : plainStatus(401, "Sign in required");
+  }
 
   let upstream: Response;
   try {
-    upstream = await adminFetchRaw("/admin/events", token, {
+    upstream = await adminFetchRaw("/admin/events", authResult.token, {
       signal: request.signal,
       headers: { accept: "text/event-stream" },
     });
   } catch {
-    return new Response("upstream unavailable\n", {
-      status: 502,
-      headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" },
-    });
+    return plainStatus(502, "upstream unavailable");
   }
 
   if (upstream.status === 401) {
     await upstream.body?.cancel();
-    return signInRequired();
+    return plainStatus(401, "Sign in required");
+  }
+  if (upstream.status === 403) {
+    await upstream.body?.cancel();
+    return plainStatus(403, "Admin access required");
   }
   if (!upstream.ok || !upstream.body) {
     await upstream.body?.cancel();

@@ -290,6 +290,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }
 
+export function useOptionalCart(): CartContextValue | null {
+  return useContext(CartContext);
+}
+
 export function useCart(): CartContextValue {
   const value = useContext(CartContext);
   if (value === null) throw new Error("useCart() must be used inside <CartProvider>");

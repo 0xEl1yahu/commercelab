@@ -62,10 +62,10 @@ def test_auth_role_default_search_path_is_auth(conn):
 def test_auth_role_can_write_its_tables(conn):
     conn.execute("SET LOCAL ROLE commercelab_auth")
     row = conn.execute(
-        'INSERT INTO auth."user" (id, name, email, "emailVerified") '
-        "VALUES ('u1', 'Admin', 'admin@example.com', false) RETURNING id"
+        'INSERT INTO auth."user" (id, name, email, "emailVerified", role) '
+        "VALUES ('u1', 'Admin', 'admin@example.com', false, 'admin') RETURNING id, role"
     ).fetchone()
-    assert row == ("u1",)
+    assert row == ("u1", "admin")
 
 
 def test_api_role_can_checkout(conn):

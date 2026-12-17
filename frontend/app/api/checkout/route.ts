@@ -1,13 +1,37 @@
-import { forwardJson, readJsonBody } from "@/lib/proxy";
+import { getSessionCookie } from "better-auth/cookies";
+
+import { isTrustedMutationOrigin, sessionToken } from "@/lib/admin-api";
+import { forwardJson, readJsonBody, upstreamUnavailable } from "@/lib/proxy";
 
 // POST /api/checkout -> POST /checkout, with the Idempotency-Key passed through.
-// The backend's status and body come back unchanged, so the page can tell paid,
-// pending, cancelled, 409 and 422 apart; an unreachable backend becomes
-// 502 {"detail": "upstream unavailable"}, which the page treats as safe to retry
-// with the same key.
+// Any client-supplied Authorization header is ignored. When a Better Auth session
+// cookie is present, we enforce trusted-origin CSRF protection and attach the
+// server-minted JWT; unauthenticated guest checkouts pass through without an
+// Origin requirement.
 export async function POST(request: Request): Promise<Response> {
+  const forwardHeaders: Record<string, string> = {};
+  const key = request.headers.get("idempotency-key");
+  if (key !== null) forwardHeaders["Idempotency-Key"] = key;
+
+  if (getSessionCookie(request)) {
+    if (!isTrustedMutationOrigin(request)) {
+      return Response.json(
+        { detail: "Request origin is not allowed" },
+        { status: 403, headers: { "cache-control": "no-store" } },
+      );
+    }
+    let token: string | null;
+    try {
+      token = await sessionToken(request.headers);
+    } catch {
+      return upstreamUnavailable();
+    }
+    if (token) {
+      forwardHeaders.Authorization = `Bearer ${token}`;
+    }
+  }
+
   const body = await readJsonBody(request);
   if (body instanceof Response) return body;
-  const key = request.headers.get("idempotency-key");
-  return forwardJson("/checkout", body, key === null ? undefined : { "Idempotency-Key": key });
+  return forwardJson("/checkout", body, Object.keys(forwardHeaders).length ? forwardHeaders : undefined);
 }

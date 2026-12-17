@@ -40,7 +40,11 @@ function authDatabaseUrl(): string {
   return url.toString();
 }
 
-export const ADMIN = { username: "e2e_admin", password: "e2e-correct-horse-battery" } as const;
+export const ADMIN = {
+  username: "e2e_admin",
+  email: "e2e_admin@staff.commercelab.invalid",
+  password: "e2e-correct-horse-battery",
+} as const;
 
 /** Creates a staff account by running the real `npm run create-admin` against the e2e database. */
 export function createAdmin(username: string = ADMIN.username, password: string = ADMIN.password): void {
@@ -52,10 +56,10 @@ export function createAdmin(username: string = ADMIN.username, password: string 
   });
 }
 
-/** Signs in through the form and waits for the dashboard. */
-export async function signIn(page: Page, username: string = ADMIN.username, password: string = ADMIN.password): Promise<void> {
-  await page.goto("/admin/sign-in");
-  await page.getByLabel("Username").fill(username);
+/** Signs in through the unified email sign-in form and waits for the dashboard. */
+export async function signIn(page: Page, email: string = ADMIN.email, password: string = ADMIN.password): Promise<void> {
+  await page.goto("/sign-in?next=%2Fadmin");
+  await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/admin(\?.*)?$/);

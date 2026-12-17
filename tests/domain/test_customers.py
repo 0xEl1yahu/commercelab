@@ -166,3 +166,55 @@ def test_a_rolled_back_first_checkout_leaves_the_email_free(committed_db):
     assert isinstance(outcome["b"], int), outcome["b"]
     with db.connect(committed_db) as conn:
         assert [row[0] for row in customer_rows(conn, SAM.email)] == [outcome["b"]]
+
+
+def test_account_customer_is_isolated_from_guest_with_same_email(conn):
+    guest_id = customers.find_or_create(conn, SAM)
+    acct_id = customers.find_or_create(conn, SAM, auth_user_id="auth-sam-1")
+    assert acct_id != guest_id
+
+    updated = customers.find_or_create(
+        conn,
+        Contact(email=SAM.email, name="Sam Updated", phone="07700 900999"),
+        auth_user_id="auth-sam-1",
+    )
+    assert updated == acct_id
+    row = conn.execute(
+        "SELECT name, phone, auth_user_id FROM customers WHERE id = %s", [acct_id]
+    ).fetchone()
+    assert row == ("Sam Updated", "07700 900999", "auth-sam-1")
+    guest_row = conn.execute(
+        "SELECT name, phone, auth_user_id FROM customers WHERE id = %s", [guest_id]
+    ).fetchone()
+    assert guest_row == ("Sam Reid", "07700 900123", None)
+
+
+@pytest.mark.concurrency
+def test_concurrent_first_checkouts_for_same_account_create_one_customer(committed_db):
+    a_created = threading.Event()
+    a_may_commit = threading.Event()
+    outcome = {}
+
+    def first():
+        with db.connect(committed_db) as conn, conn.transaction():
+            cid = customers.find_or_create(conn, SAM, auth_user_id="auth-race-1")
+            a_created.set()
+            a_may_commit.wait(timeout=10)
+            return cid
+
+    with db.connect(committed_db) as b_conn, db.connect(committed_db) as observer:
+        worker_a = run_in_thread(first, outcome, "a")
+        assert a_created.wait(timeout=10)
+        worker_b = run_in_thread(
+            lambda: customers.find_or_create(b_conn, SAM, auth_user_id="auth-race-1"),
+            outcome, "b",
+        )
+        try:
+            wait_until_waiting_on_a_lock(observer, b_conn.info.backend_pid, worker_b)
+        finally:
+            a_may_commit.set()
+            worker_a.join(timeout=10)
+            worker_b.join(timeout=10)
+
+    assert outcome["a"] == outcome["b"]
+    assert isinstance(outcome["a"], int)

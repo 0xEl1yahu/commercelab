@@ -93,3 +93,20 @@ def test_missing_aftercare_columns_are_reported(conn):
 
     conn.execute("ALTER TABLE public.refunds DROP COLUMN attempt_no")
     assert "refunds.attempt_no" in missing_relations(conn)
+
+
+def test_missing_account_columns_are_reported(conn):
+    from scripts.check_shop_schema import missing_relations
+
+    conn.execute("ALTER TABLE public.customers DROP COLUMN auth_user_id")
+    conn.execute('ALTER TABLE auth."user" DROP COLUMN role')
+    missing = missing_relations(conn)
+    assert "customers.auth_user_id" in missing
+    assert "auth.user.role" in missing
+
+
+def test_check_shop_schema_passes_as_api_role(conn):
+    from scripts.check_shop_schema import missing_relations
+
+    conn.execute("SET LOCAL ROLE commercelab_api")
+    assert missing_relations(conn) == ()

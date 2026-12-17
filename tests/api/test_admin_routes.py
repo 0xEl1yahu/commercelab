@@ -20,18 +20,21 @@ from commercelab.config import settings
 from commercelab.main import app
 
 GOOD = {"Authorization": "Bearer good"}
+CUSTOMER = {"Authorization": "Bearer customer"}
 
 
 class StubVerifier:
-    """Accepts only the token "good", for a principal that expires after ``lifetime``."""
+    """Accepts "good" (admin) and "customer" (customer) for principals expiring after ``lifetime``."""
 
     def __init__(self, lifetime: timedelta = timedelta(minutes=15)):
         self.lifetime = lifetime
 
     def verify(self, token: str) -> AdminPrincipal:
-        if token != "good":
-            raise InvalidAdminToken("stub refuses")
-        return AdminPrincipal("admin-1", datetime.now(UTC) + self.lifetime)
+        if token == "good":
+            return AdminPrincipal("admin-1", "admin", datetime.now(UTC) + self.lifetime)
+        if token == "customer":
+            return AdminPrincipal("cust-1", "customer", datetime.now(UTC) + self.lifetime)
+        raise InvalidAdminToken("stub refuses")
 
 
 @pytest.fixture
@@ -68,6 +71,30 @@ def test_dashboard_requires_a_token(admin_client):
     assert admin_client.get("/admin/dashboard").status_code == 401
     bad = admin_client.get("/admin/dashboard", headers={"Authorization": "Bearer bad"})
     assert bad.status_code == 401
+
+
+@pytest.mark.parametrize(
+    ("method", "path", "body"),
+    [
+        ("GET", "/admin/dashboard", None),
+        ("GET", "/admin/events", None),
+        ("GET", "/admin/orders/CL-00001", None),
+        ("POST", "/admin/orders/CL-00001/fulfil", None),
+        ("POST", "/admin/orders/CL-00001/cancel", {"note": "nope"}),
+        ("POST", "/admin/requests/1/approve", {"note": "nope"}),
+        ("POST", "/admin/requests/1/decline", {"note": "nope"}),
+        ("POST", "/admin/refunds/1/retry", {"expected_attempt": 1}),
+    ],
+)
+def test_customer_jwt_forbidden_on_every_admin_route(admin_client, method, path, body):
+    res = admin_client.request(method, path, headers=CUSTOMER, json=body)
+    assert res.status_code == 403
+    assert res.json() == {"detail": "Admin access required"}
+    assert "unit_cost" not in res.text
+    assert "margin" not in res.text
+
+    forged = admin_client.request(method, path, headers={"Authorization": "Bearer forged"}, json=body)
+    assert forged.status_code == 401
 
 
 def test_dashboard_returns_snapshot_for_seed(admin_client, seeded):

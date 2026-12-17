@@ -27,6 +27,18 @@ describe("parseArgs", () => {
     );
     expect(() => parseArgs(["--username", "eli", "--password=x"])).toThrow(msg);
   });
+  it("falls back to ADMIN_USERNAME and ADMIN_EMAIL from env, with CLI overriding env", () => {
+    expect(parseArgs([], { ADMIN_USERNAME: "staff", ADMIN_EMAIL: "staff@shop.test" })).toEqual({
+      username: "staff",
+      email: "staff@shop.test",
+    });
+    expect(
+      parseArgs(["--username", "eli"], { ADMIN_USERNAME: "staff", ADMIN_EMAIL: "staff@shop.test" }),
+    ).toEqual({
+      username: "eli",
+      email: "staff@shop.test",
+    });
+  });
   it("rejects unknown flags", () => {
     expect(() => parseArgs(["--username", "eli", "--nope"])).toThrow(
       "Unknown argument",

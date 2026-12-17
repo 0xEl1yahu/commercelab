@@ -16,7 +16,7 @@ export type LiveStatus = "live" | "reconnecting";
 
 const EVENTS_URL = "/api/admin/events";
 const DASHBOARD_URL = "/api/admin/dashboard";
-const SIGN_IN = "/admin/sign-in";
+const SIGN_IN = "/sign-in?next=%2Fadmin";
 
 /** The shortest gap between two refetches. */
 const MIN_GAP_MS = 1_000;

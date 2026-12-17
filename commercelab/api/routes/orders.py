@@ -1,11 +1,13 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Header, Path, Response
+from fastapi import APIRouter, Header, Path, Query, Response
 
+from commercelab.api.admin_auth import Authenticated, OptionalAuth
 from commercelab.api.dependencies import Conn, Provider
 from commercelab.api.models import (
     ERROR_OR_VALIDATION,
+    AccountOrdersOut,
     CheckoutOut,
     CheckoutRequest,
     ConflictOut,
@@ -26,6 +28,7 @@ router = APIRouter(tags=["orders"])
     status_code=201,
     responses={
         200: {"model": CheckoutOut, "description": "A retry: the original order, unchanged"},
+        401: {"model": ErrorOut, "description": "Invalid or malformed Authorization header"},
         409: {
             # InsufficientStockOut for stock; ErrorOut for a reused Idempotency-Key.
             "model": InsufficientStockOut | ErrorOut,
@@ -36,13 +39,14 @@ router = APIRouter(tags=["orders"])
     },
 )
 def checkout(
+    principal: OptionalAuth,
     conn: Conn,
     provider: Provider,
     body: CheckoutRequest,
     response: Response,
     idempotency_key: Annotated[str, Header(min_length=1, max_length=255)],
 ) -> CheckoutOut:
-    """Place and pay for an order as a guest.
+    """Place and pay for an order as a guest or signed-in account.
 
     Send the same Idempotency-Key header when retrying (a timeout, a double
     click): the original order comes back with 200 and the customer is never
@@ -70,11 +74,35 @@ def checkout(
         address=address,
         items=[(item.product_id, item.quantity) for item in body.items],
         idempotency_key=idempotency_key,
+        auth_user_id=principal.user_id if principal is not None else None,
     )
     if not result.created:
         response.status_code = 200
     response.headers["Cache-Control"] = "no-store"
     return CheckoutOut(**result.order)
+
+
+@router.get(
+    "/me/orders",
+    responses={
+        401: {"model": ErrorOut, "description": "Sign in required"},
+        422: ERROR_OR_VALIDATION,
+    },
+)
+def list_my_orders(
+    principal: Authenticated,
+    conn: Conn,
+    response: Response,
+    limit: Annotated[int, Query(ge=0, le=50)] = 20,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> AccountOrdersOut:
+    """Signed-in account's order history and saved phone number (limit=0 for prefill only)."""
+    response.headers["Cache-Control"] = "no-store"
+    return AccountOrdersOut(
+        **orders.list_account_orders(
+            conn, auth_user_id=principal.user_id, limit=limit, offset=offset
+        )
+    )
 
 
 @router.get("/orders/{token}", responses={404: {"model": ErrorOut}})

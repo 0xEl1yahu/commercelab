@@ -162,7 +162,7 @@ describe("startLiveDashboard", () => {
     latest().open();
     latest().activity(8);
     await flush();
-    expect(assign).toHaveBeenCalledWith("/admin/sign-in");
+    expect(assign).toHaveBeenCalledWith("/sign-in?next=%2Fadmin");
     expect(received).toEqual([]);
   });
 
@@ -171,7 +171,7 @@ describe("startLiveDashboard", () => {
     start();
     latest().fail();
     await flush();
-    expect(assign).toHaveBeenCalledWith("/admin/sign-in");
+    expect(assign).toHaveBeenCalledWith("/sign-in?next=%2Fadmin");
   });
 
   test("a stream the browser gave up on is reopened after a pause", async () => {

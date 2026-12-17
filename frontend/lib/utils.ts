@@ -12,3 +12,12 @@ export const cn = createCn({
     },
   },
 });
+
+/** Allows only relative in-app paths for post-auth redirects (blocks external and protocol-relative URLs). */
+export function safeNextPath(raw: string | string[] | undefined, fallback = "/account"): string {
+  const value = Array.isArray(raw) ? raw[0] : raw;
+  if (!value || !value.startsWith("/") || value.startsWith("//") || value.includes("\\")) {
+    return fallback;
+  }
+  return value;
+}

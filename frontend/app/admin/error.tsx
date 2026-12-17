@@ -12,7 +12,7 @@ export default function AdminError({ reset }: { error: Error; reset: () => void 
     try {
       await authClient.signOut();
     } finally {
-      router.replace("/admin/sign-in");
+      router.replace("/sign-in?next=%2Fadmin");
     }
   }
 

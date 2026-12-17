@@ -15,7 +15,7 @@ import time
 import urllib.request
 from collections.abc import Callable
 from datetime import UTC, datetime
-from typing import Annotated, NamedTuple
+from typing import Annotated, Literal, NamedTuple
 
 import jwt
 from fastapi import Depends, Header, HTTPException
@@ -29,11 +29,18 @@ ALGORITHMS = ["EdDSA"]
 # Seconds of clock skew tolerated on exp/iat. Next.js and FastAPI share a host
 # or a Compose network, so this stays small.
 LEEWAY_SECONDS = 5
+UserRole = Literal["customer", "admin"]
+VALID_ROLES: frozenset[str] = frozenset({"customer", "admin"})
 
 
-class AdminPrincipal(NamedTuple):
+class AuthPrincipal(NamedTuple):
     user_id: str
+    role: UserRole
     expires_at: datetime
+
+
+# Backwards-compatible alias for existing callers and tests.
+AdminPrincipal = AuthPrincipal
 
 
 class InvalidAdminToken(Exception):
@@ -97,7 +104,10 @@ class TokenVerifier:
         sub = claims["sub"]
         if not isinstance(sub, str) or not sub:
             raise InvalidAdminToken("bad subject")
-        return AdminPrincipal(sub, datetime.fromtimestamp(claims["exp"], tz=UTC))
+        role = claims.get("role")
+        if not isinstance(role, str) or role not in VALID_ROLES:
+            raise InvalidAdminToken("bad role")
+        return AuthPrincipal(sub, role, datetime.fromtimestamp(claims["exp"], tz=UTC))
 
     def _key_for(self, kid: str) -> jwt.PyJWK:
         # Known kid: no lock, so verification never waits on a fetch in flight.
@@ -152,20 +162,39 @@ def get_verifier() -> TokenVerifier:
         return _verifier
 
 
-def require_admin(
+def require_auth(
     verifier: Annotated[TokenVerifier, Depends(get_verifier)],
     authorization: Annotated[str | None, Header()] = None,
-) -> AdminPrincipal:
+) -> AuthPrincipal:
     try:
         scheme, _, token = (authorization or "").partition(" ")
         if scheme.lower() != "bearer" or not token or " " in token:
             raise InvalidAdminToken("no bearer token")
         return verifier.verify(token)
     except InvalidAdminToken as exc:
-        log.debug("admin auth rejected: %s", exc)
+        log.debug("auth rejected: %s", exc)
         raise HTTPException(
             status_code=401, detail="Sign in required", headers={"WWW-Authenticate": "Bearer"}
         ) from None
 
 
-Admin = Annotated[AdminPrincipal, Depends(require_admin)]
+def optional_auth(
+    verifier: Annotated[TokenVerifier, Depends(get_verifier)],
+    authorization: Annotated[str | None, Header()] = None,
+) -> AuthPrincipal | None:
+    if authorization is None:
+        return None
+    return require_auth(verifier, authorization)
+
+
+Authenticated = Annotated[AuthPrincipal, Depends(require_auth)]
+OptionalAuth = Annotated[AuthPrincipal | None, Depends(optional_auth)]
+
+
+def require_admin(principal: Authenticated) -> AuthPrincipal:
+    if principal.role != "admin":
+        raise HTTPException(status_code=403, detail="Admin access required")
+    return principal
+
+
+Admin = Annotated[AuthPrincipal, Depends(require_admin)]

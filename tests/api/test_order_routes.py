@@ -234,3 +234,97 @@ def test_request_ids_are_scoped_to_the_order_token(client, provider, shop):
     request_id = submitted.json()["id"]
     assert client.post(f"/orders/{second['token']}/requests/{request_id}/withdraw").status_code == 404
     assert client.post(f"{endpoint}/{request_id}/withdraw").json()["status"] == "withdrawn"
+
+
+def test_me_orders_requires_auth_and_isolates_guest_orders(client, provider, shop):
+    from datetime import UTC, datetime, timedelta
+
+    from commercelab.api.admin_auth import (
+        AuthPrincipal,
+        InvalidAdminToken,
+        get_verifier,
+    )
+    from commercelab.main import app
+
+    class StubVerifier:
+        def verify(self, token: str) -> AuthPrincipal:
+            if token == "cust-a":
+                return AuthPrincipal("user-a", "customer", datetime.now(UTC) + timedelta(minutes=15))
+            if token == "admin-1":
+                return AuthPrincipal("admin-1", "admin", datetime.now(UTC) + timedelta(minutes=15))
+            raise InvalidAdminToken("bad")
+
+    app.dependency_overrides[get_verifier] = StubVerifier
+
+    # Unauthenticated and forged headers on GET /me/orders -> 401
+    assert client.get("/me/orders").status_code == 401
+    assert client.get("/me/orders", headers={"Authorization": "Bearer forged"}).status_code == 401
+
+    # Broken/empty Authorization header on POST /checkout -> 401 (never falls back to guest)
+    bad_checkout = client.post(
+        "/checkout",
+        headers={"Idempotency-Key": "bad-auth-1", "Authorization": "Bearer forged"},
+        json={
+            "contact": {"email": "ann@example.com", "name": "Ann", "phone": "07700 900001"},
+            "address": {"line1": "1 High St", "city": "London", "postcode": "SW1A 1AA"},
+            "items": [{"product_id": shop["mouse"], "quantity": 1}],
+        },
+    )
+    assert bad_checkout.status_code == 401
+    empty_auth = client.post(
+        "/checkout",
+        headers={"Idempotency-Key": "bad-auth-2", "Authorization": ""},
+        json={
+            "contact": {"email": "ann@example.com", "name": "Ann", "phone": "07700 900001"},
+            "address": {"line1": "1 High St", "city": "London", "postcode": "SW1A 1AA"},
+            "items": [{"product_id": shop["mouse"], "quantity": 1}],
+        },
+    )
+    assert empty_auth.status_code == 401
+
+    # Guest places an order with ann@example.com
+    post_checkout(client, [(shop["mouse"], 1)], key="guest-before-signup")
+
+    # Account user-a has 0 orders and phone=None (guest order is NOT leaked)
+    cust_headers = {"Authorization": "Bearer cust-a"}
+    empty = client.get("/me/orders", headers=cust_headers)
+    assert empty.status_code == 200
+    assert empty.json() == {"phone": None, "items": [], "total": 0, "limit": 20, "offset": 0}
+
+    # Account user-a places a signed-in order with the same email
+    placed = client.post(
+        "/checkout",
+        headers={"Idempotency-Key": "acct-order-1", **cust_headers},
+        json={
+            "contact": {"email": "ann@example.com", "name": "Ann Account", "phone": "07700 900777"},
+            "address": {"line1": "1 High St", "city": "London", "postcode": "SW1A 1AA"},
+            "items": [{"product_id": shop["mouse"], "quantity": 2}],
+        },
+    )
+    assert placed.status_code == 201
+    placed_body = placed.json()
+
+    # GET /me/orders returns only the signed-in order + saved phone, no unit_cost
+    history = client.get("/me/orders", headers=cust_headers)
+    assert history.status_code == 200
+    body = history.json()
+    assert body["phone"] == "07700 900777"
+    assert body["total"] == 1
+    assert len(body["items"]) == 1
+    item = body["items"][0]
+    assert item["reference"] == placed_body["reference"]
+    assert item["token"] == placed_body["token"]
+    assert item["status"] == "paid"
+    assert item["payment_outcome"] == "paid"
+    assert item["item_count"] == 2
+    assert "unit_cost" not in history.text
+
+    # limit=0 returns phone for checkout prefill without items
+    prefill = client.get("/me/orders", params={"limit": 0}, headers=cust_headers)
+    assert prefill.status_code == 200
+    assert prefill.json() == {"phone": "07700 900777", "items": [], "total": 1, "limit": 0, "offset": 0}
+
+    # Admin account can also use /me/orders and place orders
+    admin_res = client.get("/me/orders", headers={"Authorization": "Bearer admin-1"})
+    assert admin_res.status_code == 200
+    assert admin_res.json()["total"] == 0

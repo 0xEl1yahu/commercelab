@@ -17,14 +17,16 @@ TABLES = {
 }
 
 
-AFTERCARE_COLUMNS = {
-    "orders": {"fulfilled_at", "fulfilled_by", "cancelled_at"},
-    "payments": {"simulated_charge_outcome"},
-    "refunds": {"request_id", "source", "created_by", "attempt_no", "provider_reference", "updated_at"},
-    "order_requests": {
+REQUIRED_COLUMNS = {
+    ("public", "orders"): {"fulfilled_at", "fulfilled_by", "cancelled_at"},
+    ("public", "payments"): {"simulated_charge_outcome"},
+    ("public", "refunds"): {"request_id", "source", "created_by", "attempt_no", "provider_reference", "updated_at"},
+    ("public", "order_requests"): {
         "id", "order_id", "client_key", "kind", "reason", "status", "created_at", "undo_until",
         "decided_at", "decided_by", "admin_note",
     },
+    ("public", "customers"): {"auth_user_id"},
+    ("auth", "user"): {"role"},
 }
 
 
@@ -41,13 +43,27 @@ def missing_relations(conn: psycopg.Connection) -> tuple[str, ...]:
     missing = required.difference(rows)
     # Public relations are named bare; the auth ones carry their schema.
     missing_names = {name if schema == "public" else f"{schema}.{name}" for schema, name, _ in missing}
+    # Inspect pg_catalog.pg_attribute rather than information_schema.columns so
+    # commercelab_api can verify auth."user".role without relaxing auth grants.
     columns = set(conn.execute(
-        "SELECT table_name, column_name FROM information_schema.columns WHERE table_schema = 'public'"
+        """
+        SELECT n.nspname, c.relname, a.attname
+        FROM pg_catalog.pg_attribute AS a
+        JOIN pg_catalog.pg_class AS c ON c.oid = a.attrelid
+        JOIN pg_catalog.pg_namespace AS n ON n.oid = c.relnamespace
+        WHERE n.nspname IN ('public', 'auth')
+          AND c.relkind = 'r'
+          AND a.attnum > 0
+          AND NOT a.attisdropped
+        """
     ).fetchall())
-    missing_names.update(
-        f"{table}.{column}" for table, names in AFTERCARE_COLUMNS.items()
-        if table not in missing_names for column in names if (table, column) not in columns
-    )
+    for (schema, table), names in REQUIRED_COLUMNS.items():
+        relation_name = table if schema == "public" else f"{schema}.{table}"
+        if relation_name in missing_names:
+            continue
+        for column in names:
+            if (schema, table, column) not in columns:
+                missing_names.add(f"{relation_name}.{column}")
     return tuple(sorted(missing_names))
 
 

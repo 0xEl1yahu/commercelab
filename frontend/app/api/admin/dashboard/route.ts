@@ -1,21 +1,28 @@
-import { adminFetchRaw, sessionToken } from "@/lib/admin-api";
+import { adminFetchRaw, requireAdminTokenForRequest, type AdminTokenResult } from "@/lib/admin-api";
 import { upstreamUnavailable } from "@/lib/proxy";
 
-// GET /api/admin/dashboard?category=&range= -> GET /admin/dashboard with the session's
+// GET /api/admin/dashboard?category=&range= -> GET /admin/dashboard with the admin's
 // JWT. The page's live refresh calls this; the browser never sees the token.
 //   no session          -> 401 {"detail": "Sign in required"} (JSON, never a redirect)
-//   backend answered    -> its status and body unchanged (401, 422 and 200 alike)
+//   non-admin session   -> 403 {"detail": "Admin access required"}
+//   backend answered    -> its status and body unchanged (401, 403, 422 and 200 alike)
 //   backend unreachable -> 502 {"detail": "upstream unavailable"}
 export const dynamic = "force-dynamic";
 
 const FORWARDED = ["category", "range"] as const;
 
 export async function GET(request: Request): Promise<Response> {
-  const token = await sessionToken(request.headers);
-  if (!token) {
+  let authResult: AdminTokenResult;
+  try {
+    authResult = await requireAdminTokenForRequest(request.headers);
+  } catch {
+    return upstreamUnavailable();
+  }
+  if (!authResult.ok) {
+    const detail = authResult.status === 403 ? "Admin access required" : "Sign in required";
     return Response.json(
-      { detail: "Sign in required" },
-      { status: 401, headers: { "cache-control": "no-store" } },
+      { detail },
+      { status: authResult.status, headers: { "cache-control": "no-store" } },
     );
   }
 
@@ -29,7 +36,7 @@ export async function GET(request: Request): Promise<Response> {
 
   let upstream: Response;
   try {
-    upstream = await adminFetchRaw(`/admin/dashboard${search ? `?${search}` : ""}`, token, {
+    upstream = await adminFetchRaw(`/admin/dashboard${search ? `?${search}` : ""}`, authResult.token, {
       headers: { accept: "application/json" },
     });
   } catch {

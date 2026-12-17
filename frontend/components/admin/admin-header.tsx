@@ -21,7 +21,7 @@ export function AdminHeader({ status, updatedAt, username }: Props) {
     try {
       await authClient.signOut();
     } finally {
-      router.replace("/admin/sign-in");
+      router.replace("/sign-in?next=%2Fadmin");
     }
   }
 

@@ -4,6 +4,7 @@
 // DATABASE_URL must point at the auth schema, e.g. postgresql://commercelab_auth@localhost/commercelab.
 // BETTER_AUTH_SECRET and BETTER_AUTH_URL are optional here: hashing a password and inserting rows
 // need neither, so harmless placeholders are passed to createAuth when they are unset.
+import path from "node:path";
 import type { Pool } from "pg";
 
 import { createAuth } from "../lib/auth-config.ts";
@@ -61,7 +62,12 @@ async function getPassword(): Promise<string> {
 }
 
 async function main() {
-  const { username, email } = parseArgs(process.argv.slice(2));
+  try {
+    process.loadEnvFile(path.resolve(import.meta.dirname, "../../.env"));
+  } catch {
+    // Root .env is optional; process.env still supplies overrides.
+  }
+  const { username, email } = parseArgs(process.argv.slice(2), process.env);
   const password = await getPassword();
   const databaseUrl = process.env.DATABASE_URL;
   if (!databaseUrl) throw new Error("DATABASE_URL is not set.");
@@ -93,6 +99,7 @@ async function main() {
       },
       { method: "admin" },
     );
+    await pool.query('UPDATE "user" SET "role" = $1 WHERE id = $2', ["admin", user.id]);
     await ctx.internalAdapter.linkAccount({
       userId: user.id,
       providerId: "credential",

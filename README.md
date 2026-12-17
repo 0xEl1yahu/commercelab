@@ -17,9 +17,11 @@ The application should support:
 
 ## Status
 
-The backend, the Next.js storefront (catalogue, bag, one-page guest checkout with
-retry-safe payment, order page) and the admin dashboard (sign-in, live metrics) are
-built. DuckDB and forecasting come later. How it works: [`docs/architecture.md`](docs/architecture.md).
+The backend, the Next.js storefront (catalogue, bag with "In bag" indicators,
+customer accounts and order history, one-page guest/signed-in checkout with
+retry-safe payment, order page) and the role-protected admin dashboard (sign-in,
+live metrics, order aftercare) are built. DuckDB and forecasting come later.
+How it works: [`docs/architecture.md`](docs/architecture.md).
 
 ## Running it natively on a Mac
 
@@ -147,8 +149,9 @@ and checking the drive before retrying.
 ## Admin sign-in and reseeding
 
 The admin dashboard is at `/admin` on the storefront. Create the first staff
-account (a username without hyphens; the password is asked for, or taken from
-`ADMIN_PASSWORD`), connecting as the auth role:
+account (a username without hyphens; `ADMIN_USERNAME`, `ADMIN_EMAIL` and
+`ADMIN_PASSWORD` can be set in `.env` or passed via flags/prompt), connecting
+as the auth role:
 
 ```bash
 DATABASE_URL=postgresql://commercelab_auth@localhost/commercelab \
@@ -157,7 +160,8 @@ DATABASE_URL=postgresql://commercelab_auth@localhost/commercelab \
 
 Natively, run the API with `AUTH_JWKS_URL`, `AUTH_ISSUER` and `AUTH_AUDIENCE` set (see
 `.env.example`) and the storefront with `DATABASE_URL`, `BETTER_AUTH_SECRET` and
-`BETTER_AUTH_URL`. Then sign in at `/admin/sign-in`.
+`BETTER_AUTH_URL`. Then sign in with email and password at `/sign-in` (or go
+straight to `/admin`, which redirects to `/sign-in?next=%2Fadmin`).
 
 **One-off Docker reseed.** To replace the Compose database with a fresh seed-42 shop
 (history ending yesterday) and your admin, set the passwords and secret above in
@@ -239,6 +243,20 @@ existing reset path, which includes the current schema.
 `CANCEL_UNDO_MINUTES` defaults to 30. The deadline is saved on each request,
 so changing the setting affects future requests.
 
+## Upgrade an existing shop for customer accounts
+
+With the API and web writers stopped, apply the additive, idempotent upgrade as
+database owner (pre-existing staff rows in `auth."user"` are promoted to
+`'admin'` only when the `role` column does not yet exist):
+
+```bash
+psql -X -v ON_ERROR_STOP=1 --dbname="$SHOP_OWNER_DSN" \
+  -f commercelab/data/2026-12-17-customer-accounts.sql
+```
+
+Verify with `python -m scripts.check_shop_schema` using the API role before
+restarting the upgraded app.
+
 
 ## Architectural principles
 
@@ -307,4 +325,4 @@ flowchart TD
 - [ ]  Safe change-capture mechanism and checkpoint order (avoid losing late-committing changes)
 - [x]  Storefront built after the core order logic
 - [ ]  API chart format (JSON chart data versus generated PNG/SVG)
-- [ ]  Authentication, deployment provider, real payment integrations (deferred)
+- [ ]  Deployment provider and real payment integrations (deferred; staff and customer authentication are built)

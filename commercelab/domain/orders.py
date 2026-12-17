@@ -418,21 +418,90 @@ def guest_checkout(
     address: DeliveryAddress,
     items: Iterable[tuple[int, int]],
     idempotency_key: str,
+    auth_user_id: str | None = None,
 ) -> CheckoutResult:
-    """Checkout without an account: find or create the customer by email, then checkout.
+    """Checkout as a guest or signed-in account: find or create the customer, then checkout.
 
     The order dict has the same shape as get_order_by_token's.
 
     The customer is committed on its own, before the order. So any refused
     checkout (not enough stock, an unknown or discontinued product, an
     idempotency conflict) can leave a customer row with no orders. That is
-    harmless: the next checkout with that email finds and reuses it.
+    harmless: the next checkout for that guest email or account reuses it.
     """
-    customer_id = customers.find_or_create(conn, contact)
+    customer_id = customers.find_or_create(conn, contact, auth_user_id=auth_user_id)
     return checkout(
         conn, provider, customer_id=customer_id, items=items, address=address,
         idempotency_key=idempotency_key,
     )
+
+
+def _payment_outcome(
+    status: str, payment_status: str | None, provider_reference: str | None, was_charged: bool
+) -> str:
+    if status == "fulfilled":
+        return "paid"
+    if status == "cancelled":
+        if was_charged:
+            return "cancelled_after_payment"
+        if payment_status == "failed" and provider_reference:
+            return "declined"
+        return "unconfirmed"
+    return status
+
+
+def list_account_orders(
+    conn: psycopg.Connection, *, auth_user_id: str, limit: int = 20, offset: int = 0
+) -> dict:
+    """Order history and last saved phone for a signed-in account.
+
+    Reads a consistent snapshot. Returns an empty list (never 404) when the
+    account has not placed an order yet.
+    """
+    from commercelab.data import db
+
+    with db.read_snapshot(conn):
+        customer = conn.execute(
+            "SELECT id, phone FROM customers WHERE auth_user_id = %s", [auth_user_id]
+        ).fetchone()
+        if customer is None:
+            return {"phone": None, "items": [], "total": 0, "limit": limit, "offset": offset}
+        customer_id, phone = customer
+        total = conn.execute(
+            "SELECT count(*) FROM orders WHERE customer_id = %s", [customer_id]
+        ).fetchone()[0]
+        if limit == 0:
+            return {"phone": phone, "items": [], "total": total, "limit": limit, "offset": offset}
+        with conn.cursor(row_factory=dict_row) as cur:
+            rows = cur.execute(
+                "SELECT o.id, o.public_token AS token, o.status, o.total, o.created_at, "
+                "       coalesce((SELECT sum(quantity) FROM order_items oi WHERE oi.order_id = o.id), 0) AS item_count, "
+                "       p.status AS payment_status, p.provider_reference, "
+                "       EXISTS (SELECT 1 FROM payments paid WHERE paid.order_id = o.id "
+                "               AND paid.status = 'succeeded') AS was_charged "
+                "FROM orders o "
+                "LEFT JOIN LATERAL (SELECT status, provider_reference FROM payments WHERE order_id = o.id "
+                "                   ORDER BY id DESC LIMIT 1) p ON true "
+                "WHERE o.customer_id = %s "
+                "ORDER BY o.created_at DESC, o.id DESC "
+                "LIMIT %s OFFSET %s",
+                [customer_id, limit, offset],
+            ).fetchall()
+    items = [
+        {
+            "reference": order_reference(row["id"]),
+            "token": row["token"],
+            "status": row["status"],
+            "payment_outcome": _payment_outcome(
+                row["status"], row["payment_status"], row["provider_reference"], row["was_charged"]
+            ),
+            "total": row["total"],
+            "item_count": int(row["item_count"]),
+            "created_at": row["created_at"],
+        }
+        for row in rows
+    ]
+    return {"phone": phone, "items": items, "total": total, "limit": limit, "offset": offset}
 
 
 def get_order_by_token(conn: psycopg.Connection, token: str) -> dict:
@@ -484,16 +553,9 @@ def get_order(conn: psycopg.Connection, order_id: int) -> dict:
     for item in items:
         item["line_total"] = item["unit_price"] * item["quantity"]
     total = order["total"]
-    outcome = order["status"]
-    if outcome == "fulfilled":
-        outcome = "paid"
-    elif outcome == "cancelled":
-        if order["was_charged"]:
-            outcome = "cancelled_after_payment"
-        elif order["payment_status"] == "failed" and order["provider_reference"]:
-            outcome = "declined"
-        else:
-            outcome = "unconfirmed"
+    outcome = _payment_outcome(
+        order["status"], order["payment_status"], order["provider_reference"], order["was_charged"]
+    )
     return {
         "id": order["id"],
         "reference": order_reference(order["id"]),
