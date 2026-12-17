@@ -44,7 +44,7 @@ export function SiteFooter() {
           <p className="leading-relaxed">
             {COMPANY_DETAILS}
             {" · "}
-            <Link href="/admin" className="text-muted transition-colors hover:text-ink hover:underline underline-offset-4">
+            <Link href="/admin" prefetch={false} className="text-muted transition-colors hover:text-ink hover:underline underline-offset-4">
               Staff sign-in
             </Link>
           </p>

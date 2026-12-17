@@ -18,7 +18,6 @@ type AuthFormProps = {
 };
 
 export function AuthForm({ mode, nextPath }: AuthFormProps) {
-  const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -60,8 +59,9 @@ export function AuthForm({ mode, nextPath }: AuthFormProps) {
           return;
         }
       }
-      router.replace(nextPath);
-      router.refresh();
+      // Full navigation clears any pre-auth Next.js Router Cache entries (e.g. a
+      // prefetched /admin -> /sign-in redirect) and loads the destination fresh.
+      window.location.assign(nextPath);
     } catch {
       setError(mode === "sign-up" ? SIGN_UP_FALLBACK : SIGN_IN_MISMATCH);
     } finally {
