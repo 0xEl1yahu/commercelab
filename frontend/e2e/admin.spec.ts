@@ -95,3 +95,23 @@ test("backend admin route without a token is 401", async ({ request }) => {
   const res = await request.get(apiUrl("/admin/dashboard"));
   expect(res.status()).toBe(401);
 });
+
+test("insights page shows forecast, supply-chain tables, RFM, and basket affinity and switches horizon", async ({
+  browser,
+}) => {
+  const { context, page } = await signedIn(browser);
+  await page.goto("/admin");
+  await page.getByRole("navigation", { name: "Admin sections" }).getByRole("link", { name: "Insights" }).click();
+  await expect(page).toHaveURL(/\/admin\/insights$/);
+  await expect(page.getByRole("heading", { name: "Insights & Supply Chain" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Demand forecast (14 days)" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Order more/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Order less/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Customer segments (RFM)" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Basket affinity/ })).toBeVisible();
+
+  await page.getByRole("navigation", { name: "Forecast horizon" }).getByRole("link", { name: "30 days" }).click();
+  await expect(page).toHaveURL(/\/admin\/insights\?horizon=30$/);
+  await expect(page.getByRole("heading", { name: "Demand forecast (30 days)" })).toBeVisible();
+  await context.close();
+});

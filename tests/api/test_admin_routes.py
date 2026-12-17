@@ -77,6 +77,7 @@ def test_dashboard_requires_a_token(admin_client):
     ("method", "path", "body"),
     [
         ("GET", "/admin/dashboard", None),
+        ("GET", "/admin/insights", None),
         ("GET", "/admin/events", None),
         ("GET", "/admin/orders/CL-00001", None),
         ("POST", "/admin/orders/CL-00001/fulfil", None),
@@ -150,6 +151,29 @@ def test_no_personal_data_in_dashboard(admin_client, seeded):
     for address in data["order_addresses"]:
         for field in ("name", "phone", "line1", "postcode"):
             assert address[field] not in text
+
+
+def test_insights_returns_forecast_supply_chain_rfm_and_affinity_for_seed(admin_client, seeded):
+    _, customers, _ = seeded
+    res = admin_client.get("/admin/insights", params={"horizon": 30}, headers=GOOD)
+    assert res.status_code == 200
+    body = res.json()
+    assert body["horizon_days"] == 30
+    assert len(body["forecast"]["projections"]) == 30
+    assert body["forecast"]["training_days"] > 0
+    assert body["supply_chain"]["restock_sku_count"] >= 0
+    assert body["supply_chain"]["overstock_sku_count"] >= 0
+    assert len(body["rfm"]["segments"]) == 5
+    assert body["rfm"]["total_customers"] > 0
+    # Seed co-purchase bundle rules produce real affinity pairs with lift >= 1.5
+    assert len(body["basket_affinity"]) >= 1
+    assert any(pair["lift"] >= 1.5 for pair in body["basket_affinity"])
+    # No customer PII in insights response
+    text = json.dumps(body)
+    for customer in customers[:25]:
+        assert customer["email"] not in text
+
+    assert admin_client.get("/admin/insights", params={"horizon": 7}, headers=GOOD).status_code == 422
 
 
 def _schemas_reachable(schema: dict, keep) -> dict[str, dict]:

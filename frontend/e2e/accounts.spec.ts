@@ -126,11 +126,16 @@ test("signed-in customer is blocked from /admin and all /api/admin/* routes", as
   const context = await browser.newContext({ storageState: customerState });
   const page = await context.newPage();
 
-  // /admin returns HTTP 403 and renders Staff access only (no redirect loop)
+  // /admin and /admin/insights both return HTTP 403 and render Staff access only (no redirect loop)
   const adminNav = await page.goto("/admin");
   expect(adminNav?.status()).toBe(403);
   await expect(page.getByRole("heading", { name: "Staff access only" })).toBeVisible();
   await expect(page).toHaveURL(/\/admin$/);
+
+  const insightsNav = await page.goto("/admin/insights");
+  expect(insightsNav?.status()).toBe(403);
+  await expect(page.getByRole("heading", { name: "Staff access only" })).toBeVisible();
+  await expect(page).toHaveURL(/\/admin\/insights$/);
 
   // Admin API relays return 403 for the customer session
   expect((await context.request.get("/api/admin/dashboard")).status()).toBe(403);

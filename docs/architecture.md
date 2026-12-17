@@ -752,8 +752,10 @@ order. Declined and pending outcomes are mocked on the first response only.
 - **Scheduling reconciliation.** `scripts/reconcile.py` must be run by hand or
   from cron; nothing runs it automatically.
 - **Storefront search** (and saved delivery addresses / password reset by email).
-- **Analytics, later parts**: DuckDB, forecasting, Matplotlib charts, incremental
-  sync. The admin dashboard's first part is built (section 13).
+- **Analytics, later parts**: DuckDB and incremental change-capture sync (deferred).
+  The live admin dashboard and `/admin/insights` (RFM segments, basket affinity, NumPy
+  OLS demand forecast, and lead-time supply-chain planning) are built on PostgreSQL +
+  pandas + NumPy (section 13).
 - **General migration runner.** `commercelab/data/db.sql` is the disposable reset
   schema. Persistent shops use one-time additive SQL upgrades (`2026-12-11-order-aftercare.sql`, `2026-12-17-customer-accounts.sql`).
 - **A real payment provider, tax and shipping.** Both admin and customer accounts are built.
@@ -806,8 +808,12 @@ browser --/admin, /api/auth/*, /api/admin/*--> Next.js --Bearer JWT--> FastAPI /
   `sub`, and `role` checked. Missing/invalid/forged tokens return `401`; a valid
   customer JWT hitting any `/admin/*` route returns `403`. `GET /me/orders` and
   optional-auth `POST /checkout` accept both `customer` and `admin` JWTs.
-- **Routes.** `GET /admin/dashboard?category=&range=` returns every panel in one
-  snapshot; `GET /admin/events` is the SSE stream.
+- **Routes.** `GET /admin/dashboard?category=&range=` returns every live panel in one
+  snapshot; `GET /admin/insights?horizon=14|30` returns the NumPy OLS demand forecast
+  (with constant-width residual heuristic band & 14d holdout backtest), lead-time &
+  margin-aware supply-chain plan (`Order more` / `Order less` + forecast stock coverage),
+  RFM customer segments (net of succeeded refunds, zero PII), and basket affinity pairs;
+  `GET /admin/events` is the SSE stream.
 - **Where figures are computed.** `commercelab/analytics/`: SQL loads rows
   (`load.py`), pandas and NumPy compute (`metrics.py`, `windows.py`), VAT comes from
   `domain/pricing.py`, and money stays exact (pence or `Decimal`, strings at the edge).

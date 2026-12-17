@@ -34,3 +34,10 @@ export type CategoryShare = Schemas["CategoryShareOut"];
 export type StockRow = Schemas["StockRowOut"];
 export type PaymentsCard = Schemas["PaymentsCardOut"];
 export type LatestOrder = Schemas["LatestOrderOut"];
+
+// Admin insights (GET /admin/insights).
+export type Insights = Schemas["InsightsOut"];
+export type Forecast = Schemas["ForecastOut"];
+export type SupplyChain = Schemas["SupplyChainOut"];
+export type Rfm = Schemas["RfmOut"];
+export type BasketAffinityPair = Schemas["BasketAffinityPairOut"];

@@ -17,15 +17,18 @@ import threading
 from collections import OrderedDict
 from collections.abc import Callable
 from datetime import UTC, date, datetime, time, timedelta
+from typing import Any, Literal, TypeVar
 
 import pandas as pd
 import psycopg
 
-from commercelab.analytics import load, metrics
+from commercelab.analytics import insights, load, metrics
 from commercelab.analytics.live import ActivityHub
 from commercelab.analytics.windows import LONDON, Range, windows_for
-from commercelab.api.models import DashboardOut
+from commercelab.api.models import DashboardOut, InsightsOut
 from commercelab.data.db import read_snapshot
+
+_T = TypeVar("_T")
 
 LATEST = 8
 # Newest orders fetched before a category filter, so eight usually remain.
@@ -64,18 +67,18 @@ class DashboardCache:
 
     def __init__(self, maxsize: int = CACHE_SIZE):
         self._maxsize = maxsize
-        self._items: OrderedDict[tuple, DashboardOut] = OrderedDict()
+        self._items: OrderedDict[tuple, Any] = OrderedDict()
         self._building: dict[tuple, threading.Lock] = {}
         self._lock = threading.Lock()
 
-    def _get(self, key: tuple) -> DashboardOut | None:
+    def _get(self, key: tuple) -> Any | None:
         with self._lock:
             if key in self._items:
                 self._items.move_to_end(key)
                 return self._items[key]
             return None
 
-    def get_or_build(self, key: tuple, build: Callable[[], DashboardOut]) -> DashboardOut:
+    def get_or_build(self, key: tuple, build: Callable[[], _T]) -> _T:
         if (hit := self._get(key)) is not None:
             return hit
         with self._lock:
@@ -206,3 +209,58 @@ def build_dashboard(
         "latest_orders": metrics.latest_orders(latest, lines_for_filter, category, LATEST),
         "requests": aftercare,
     }, from_attributes=True)
+
+
+def insights_snapshot(
+    conn: psycopg.Connection,
+    cache: DashboardCache,
+    hub: ActivityHub,
+    *,
+    horizon_days: Literal[14, 30],
+    now: datetime,
+) -> InsightsOut:
+    """Cached insights snapshot for /admin/insights, bypassing cache when LISTEN is down."""
+    version = hub.version
+    bucket = time_bucket(now)
+
+    def build() -> InsightsOut:
+        return build_insights(conn, horizon_days=horizon_days, now=now)
+
+    if not hub.connected:
+        return build()
+    return cache.get_or_build(("insights", horizon_days, version, bucket), build)
+
+
+def build_insights(
+    conn: psycopg.Connection,
+    *,
+    horizon_days: Literal[14, 30],
+    now: datetime,
+) -> InsightsOut:
+    """RFM, basket affinity, demand forecast, and supply-chain intelligence from one snapshot."""
+    today_london = now.astimezone(LONDON).date()
+    forecast_start = _london_midnight(today_london - timedelta(days=180))
+    forecast_end = _london_midnight(today_london)
+    since_28d = now - timedelta(days=metrics.COVER_WINDOW_DAYS)
+
+    with read_snapshot(conn):
+        rfm_orders = load.load_rfm_orders(conn, as_of=now)
+        order_products = load.load_order_products(conn, as_of=now)
+        daily_sales = load.load_daily_sales(conn, start=forecast_start, end=forecast_end)
+        stock_df = load.load_supply_chain(conn, since_28d=since_28d, as_of=now)
+
+    forecast = insights.compute_demand_forecast(daily_sales, as_of=now, horizon_days=horizon_days)
+    supply_chain = insights.compute_supply_chain(
+        stock_df, horizon_days=horizon_days, demand_multiplier=forecast["demand_multiplier"]
+    )
+    rfm = insights.compute_rfm(rfm_orders, as_of=now)
+    affinity = insights.compute_basket_affinity(order_products)
+
+    return InsightsOut.model_validate({
+        "generated_at": now,
+        "horizon_days": horizon_days,
+        "forecast": forecast,
+        "supply_chain": supply_chain,
+        "rfm": rfm,
+        "basket_affinity": affinity,
+    })

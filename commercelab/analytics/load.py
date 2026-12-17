@@ -206,6 +206,102 @@ def load_refunds_for_orders(
                   ints=("order_id", "amount_pence"), times=("created_at",))
 
 
+def load_rfm_orders(conn: psycopg.Connection, *, as_of: datetime) -> pd.DataFrame:
+    """Paid/fulfilled orders with net-of-refund pence, grouped by buyer id only (no PII)."""
+    rows = _rows(
+        conn,
+        """
+        SELECT o.id, o.customer_id, o.created_at,
+               (o.total * 100)::bigint - COALESCE(ref.refunded_pence, 0)::bigint AS net_pence
+          FROM orders o
+          LEFT JOIN (
+                SELECT p.order_id, sum((r.amount * 100)::bigint) AS refunded_pence
+                  FROM refunds r
+                  JOIN payments p ON p.id = r.payment_id
+                 WHERE r.status = 'succeeded' AND r.updated_at <= %s
+                 GROUP BY p.order_id
+          ) ref ON ref.order_id = o.id
+         WHERE o.status IN ('paid', 'fulfilled') AND o.created_at < %s
+         ORDER BY o.id
+        """,
+        (as_of, as_of),
+    )
+    return _frame(
+        rows, ["order_id", "customer_id", "created_at", "net_pence"],
+        ints=("order_id", "customer_id", "net_pence"), times=("created_at",),
+    )
+
+
+def load_order_products(conn: psycopg.Connection, *, as_of: datetime) -> pd.DataFrame:
+    """Distinct active products per paid/fulfilled order up to as_of."""
+    rows = _rows(
+        conn,
+        """
+        SELECT DISTINCT oi.order_id, p.id, p.sku, p.name, p.slug, p.category
+          FROM order_items oi
+          JOIN orders o ON o.id = oi.order_id
+          JOIN products p ON p.id = oi.product_id
+         WHERE o.status IN ('paid', 'fulfilled') AND o.created_at < %s AND p.active
+         ORDER BY oi.order_id, p.id
+        """,
+        (as_of,),
+    )
+    return _frame(
+        rows, ["order_id", "product_id", "sku", "product_name", "slug", "category"],
+        ints=("order_id", "product_id"),
+    )
+
+
+def load_daily_sales(conn: psycopg.Connection, *, start: datetime, end: datetime) -> pd.DataFrame:
+    """Gross paid/fulfilled order totals in [start, end) for demand forecasting."""
+    rows = _rows(
+        conn,
+        """
+        SELECT o.created_at, (o.total * 100)::bigint
+          FROM orders o
+         WHERE o.status IN ('paid', 'fulfilled')
+           AND o.created_at >= %s AND o.created_at < %s
+         ORDER BY o.created_at, o.id
+        """,
+        (start, end),
+    )
+    return _frame(rows, ["created_at", "total_pence"], ints=("total_pence",), times=("created_at",))
+
+
+def load_supply_chain(conn: psycopg.Connection, *, since_28d: datetime, as_of: datetime) -> pd.DataFrame:
+    """Active products with price, unit_cost, lead_time_days, available stock, and 28d sales."""
+    rows = _rows(
+        conn,
+        """
+        SELECT p.id, p.sku, p.name, p.slug, p.category,
+               (p.price * 100)::bigint,
+               (p.unit_cost * 100)::bigint,
+               p.lead_time_days,
+               COALESCE(pa.available, 0)::bigint,
+               COALESCE(s.sold, 0)::bigint
+          FROM products p
+          LEFT JOIN product_availability pa ON pa.product_id = p.id
+          LEFT JOIN (
+                SELECT product_id, sum(-quantity_delta) AS sold
+                  FROM stock_movements
+                 WHERE reason = 'sale' AND created_at >= %s AND created_at < %s
+                 GROUP BY product_id
+          ) s ON s.product_id = p.id
+         WHERE p.active
+         ORDER BY p.id
+        """,
+        (since_28d, as_of),
+    )
+    return _frame(
+        rows,
+        [
+            "product_id", "sku", "name", "slug", "category",
+            "price_pence", "unit_cost_pence", "lead_time_days", "available", "sold_28d",
+        ],
+        ints=("product_id", "price_pence", "unit_cost_pence", "lead_time_days", "available", "sold_28d"),
+    )
+
+
 def load_aftercare(conn: psycopg.Connection) -> dict:
     """Staff work queue, independent of the dashboard's analytics filters."""
     def with_references(rows: list[dict]) -> list[dict]:

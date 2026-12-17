@@ -110,3 +110,10 @@ def test_check_shop_schema_passes_as_api_role(conn):
 
     conn.execute("SET LOCAL ROLE commercelab_api")
     assert missing_relations(conn) == ()
+
+
+def test_missing_lead_time_column_is_reported(conn):
+    from scripts.check_shop_schema import missing_relations
+
+    conn.execute("ALTER TABLE public.products DROP COLUMN lead_time_days")
+    assert "products.lead_time_days" in missing_relations(conn)

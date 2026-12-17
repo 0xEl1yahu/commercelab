@@ -41,6 +41,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/insights": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Insights
+         * @description Demand forecast, lead-time supply-chain plan, RFM segments, and basket affinity.
+         */
+        get: operations["insights_admin_insights_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/orders/{reference}": {
         parameters: {
             query?: never;
@@ -690,6 +710,29 @@ export interface components {
             /** Note */
             note?: string | null;
         };
+        /** BasketAffinityPairOut */
+        BasketAffinityPairOut: {
+            /** Anchor Name */
+            anchor_name: string;
+            /** Anchor Sku */
+            anchor_sku: string;
+            /** Anchor Slug */
+            anchor_slug: string;
+            /** Co Orders */
+            co_orders: number;
+            /** Companion Name */
+            companion_name: string;
+            /** Companion Sku */
+            companion_sku: string;
+            /** Companion Slug */
+            companion_slug: string;
+            /** Confidence Percent */
+            confidence_percent: number;
+            /** Lift */
+            lift: number;
+            /** Support Percent */
+            support_percent: number;
+        };
         /** CancelOrder */
         CancelOrder: {
             /** Expected Request Id */
@@ -1090,6 +1133,66 @@ export interface components {
              */
             min_price: string | null;
         };
+        /** ForecastActualPointOut */
+        ForecastActualPointOut: {
+            /** Date */
+            date: string;
+            /** Orders */
+            orders: number;
+            /** Revenue */
+            revenue: string;
+        };
+        /** ForecastBacktestOut */
+        ForecastBacktestOut: {
+            /** Holdout Days */
+            holdout_days: number;
+            /** Orders Mae */
+            orders_mae: number | null;
+            /** Revenue Mae */
+            revenue_mae: string | null;
+            /** Revenue Mape Percent */
+            revenue_mape_percent: number | null;
+        };
+        /** ForecastOut */
+        ForecastOut: {
+            /** Actuals */
+            actuals: components["schemas"]["ForecastActualPointOut"][];
+            backtest: components["schemas"]["ForecastBacktestOut"];
+            /** Band Note */
+            band_note: string;
+            /** Demand Multiplier */
+            demand_multiplier: number;
+            /**
+             * Horizon Days
+             * @enum {integer}
+             */
+            horizon_days: 14 | 30;
+            /** Projected Orders */
+            projected_orders: number;
+            /** Projected Revenue */
+            projected_revenue: string;
+            /** Projections */
+            projections: components["schemas"]["ForecastPointOut"][];
+            /** Training Days */
+            training_days: number;
+        };
+        /** ForecastPointOut */
+        ForecastPointOut: {
+            /** Date */
+            date: string;
+            /** Orders High */
+            orders_high: number;
+            /** Orders Low */
+            orders_low: number;
+            /** Orders Mid */
+            orders_mid: number;
+            /** Revenue High */
+            revenue_high: string;
+            /** Revenue Low */
+            revenue_low: string;
+            /** Revenue Mid */
+            revenue_mid: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -1130,6 +1233,24 @@ export interface components {
              * @description sha256 of the bytes. The bytes are at GET /images/{key}.
              */
             key: string;
+        };
+        /** InsightsOut */
+        InsightsOut: {
+            /** Basket Affinity */
+            basket_affinity: components["schemas"]["BasketAffinityPairOut"][];
+            forecast: components["schemas"]["ForecastOut"];
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /**
+             * Horizon Days
+             * @enum {integer}
+             */
+            horizon_days: 14 | 30;
+            rfm: components["schemas"]["RfmOut"];
+            supply_chain: components["schemas"]["SupplyChainOut"];
         };
         /** InsufficientStockOut */
         InsufficientStockOut: {
@@ -1250,6 +1371,29 @@ export interface components {
              * @description As it was when the order was placed. GBP, tax-inclusive. Serialised as a string, e.g. "97.90".
              */
             unit_price: string;
+        };
+        /** OverstockSkuOut */
+        OverstockSkuOut: {
+            /** Available */
+            available: number;
+            /** Category */
+            category: string;
+            /** Daily Velocity */
+            daily_velocity: number;
+            /** Days Of Cover */
+            days_of_cover: number | null;
+            /** Lead Time Days */
+            lead_time_days: number;
+            /** Margin Percent */
+            margin_percent: number;
+            /** Name */
+            name: string;
+            /** Sku */
+            sku: string;
+            /** Slug */
+            slug: string;
+            /** Tied Up Cost */
+            tied_up_cost: string;
         };
         /** PaymentsCardOut */
         PaymentsCardOut: {
@@ -1455,10 +1599,75 @@ export interface components {
              */
             undo_until: string;
         };
+        /** RestockSkuOut */
+        RestockSkuOut: {
+            /** Available */
+            available: number;
+            /** Category */
+            category: string;
+            /** Daily Velocity */
+            daily_velocity: number;
+            /** Days Of Cover */
+            days_of_cover: number;
+            /** Estimated Reorder Cost */
+            estimated_reorder_cost: string;
+            /** Horizon Coverage Percent */
+            horizon_coverage_percent: number;
+            /** Lead Time Days */
+            lead_time_days: number;
+            /** Margin Percent */
+            margin_percent: number;
+            /** Name */
+            name: string;
+            /** Profit At Risk */
+            profit_at_risk: string;
+            /** Projected Units */
+            projected_units: number;
+            /** Sku */
+            sku: string;
+            /** Slug */
+            slug: string;
+            /** Suggested Reorder Qty */
+            suggested_reorder_qty: number;
+            /**
+             * Urgency
+             * @enum {string}
+             */
+            urgency: "stockout_before_arrival" | "order_now";
+        };
         /** RetryRefund */
         RetryRefund: {
             /** Expected Attempt */
             expected_attempt: number;
+        };
+        /** RfmOut */
+        RfmOut: {
+            /** Revenue Basis Note */
+            revenue_basis_note: string;
+            /** Segments */
+            segments: components["schemas"]["RfmSegmentOut"][];
+            /** Total Customers */
+            total_customers: number;
+        };
+        /** RfmSegmentOut */
+        RfmSegmentOut: {
+            /** Avg Order Value */
+            avg_order_value: string;
+            /** Customer Count */
+            customer_count: number;
+            /** Customer Share Percent */
+            customer_share_percent: number;
+            /** Median Recency Days */
+            median_recency_days: number | null;
+            /** Revenue */
+            revenue: string;
+            /** Revenue Share Percent */
+            revenue_share_percent: number;
+            /**
+             * Segment
+             * @enum {string}
+             */
+            segment: "Champions" | "Loyal" | "New / Promising" | "At Risk" | "Hibernating / One-time";
         };
         /** SeriesPointOut */
         SeriesPointOut: {
@@ -1504,6 +1713,29 @@ export interface components {
              * @enum {string}
              */
             status: "sold_out" | "low" | "short_cover";
+        };
+        /** SupplyChainOut */
+        SupplyChainOut: {
+            /** Forecast Coverage Percent */
+            forecast_coverage_percent: number;
+            /** Order Less */
+            order_less: components["schemas"]["OverstockSkuOut"][];
+            /** Order More */
+            order_more: components["schemas"]["RestockSkuOut"][];
+            /** Overstock Sku Count */
+            overstock_sku_count: number;
+            /** Restock Sku Count */
+            restock_sku_count: number;
+            /** Scaling Note */
+            scaling_note: string;
+            /** Stockout Before Arrival Count */
+            stockout_before_arrival_count: number;
+            /** Total Profit At Risk */
+            total_profit_at_risk: string;
+            /** Total Reorder Cost */
+            total_reorder_cost: string;
+            /** Total Tied Up Cost */
+            total_tied_up_cost: string;
         };
         /** ValidationError */
         ValidationError: {
@@ -1625,6 +1857,58 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    insights_admin_insights_get: {
+        parameters: {
+            query?: {
+                /** @description Forecast horizon in days (14 or 30). */
+                horizon?: "14" | "30";
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsightsOut"];
+                };
+            };
+            /** @description No valid token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Admin access required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Invalid request: a string detail (ErrorOut) or a validation list */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"] | components["schemas"]["HTTPValidationError"];
                 };
             };
         };

@@ -478,3 +478,34 @@ def test_customer_accounts_upgrade_is_idempotent_and_preserves_roles(conn, base)
         "INSERT INTO customers (name, email, auth_user_id) "
         "VALUES ('Ann Account', 'ann@x.com', 'cust-new')"
     )
+
+
+def test_product_lead_time_days_defaults_and_rejects_non_positive(conn, base):
+    assert conn.execute(
+        "SELECT lead_time_days FROM products WHERE id = %(product_id)s", base
+    ).fetchone() == (7,)
+    with pytest.raises(errors.CheckViolation, match="products_lead_time_days_check"):
+        conn.execute(
+            "UPDATE products SET lead_time_days = 0 WHERE id = %(product_id)s", base
+        )
+
+
+def test_product_lead_times_upgrade_is_idempotent(conn, base):
+    from pathlib import Path
+
+    migration = (
+        Path(__file__).resolve().parents[2] / "commercelab/data/2026-12-17-product-lead-times.sql"
+    ).read_text()
+    script = migration.split("BEGIN;", 1)[1].rsplit("COMMIT;", 1)[0]
+    conn.execute("ALTER TABLE products DROP COLUMN lead_time_days")
+
+    conn.execute(script)
+    assert conn.execute(
+        "SELECT lead_time_days FROM products WHERE id = %(product_id)s", base
+    ).fetchone() == (7,)
+    # Custom override must survive a second run of the idempotent migration.
+    conn.execute("UPDATE products SET lead_time_days = 19 WHERE id = %(product_id)s", base)
+    conn.execute(script)
+    assert conn.execute(
+        "SELECT lead_time_days FROM products WHERE id = %(product_id)s", base
+    ).fetchone() == (19,)

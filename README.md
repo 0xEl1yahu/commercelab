@@ -257,6 +257,16 @@ psql -X -v ON_ERROR_STOP=1 --dbname="$SHOP_OWNER_DSN" \
 Verify with `python -m scripts.check_shop_schema` using the API role before
 restarting the upgraded app.
 
+## Upgrade an existing shop for admin insights (lead times)
+
+Apply the idempotent upgrade as database owner to add `products.lead_time_days`
+(backfilling category defaults only when the column does not yet exist):
+
+```bash
+psql -X -v ON_ERROR_STOP=1 --dbname="$SHOP_OWNER_DSN" \
+  -f commercelab/data/2026-12-17-product-lead-times.sql
+```
+
 
 ## Architectural principles
 

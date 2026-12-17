@@ -479,6 +479,128 @@ class DashboardOut(BaseModel):
     requests: AftercareQueue
 
 
+# --- admin insights (RFM, basket affinity, demand forecast, supply chain) -----------
+
+
+class ForecastActualPointOut(BaseModel):
+    date: str
+    revenue: Decimal
+    orders: int
+
+
+class ForecastPointOut(BaseModel):
+    date: str
+    revenue_low: Decimal
+    revenue_mid: Decimal
+    revenue_high: Decimal
+    orders_low: int
+    orders_mid: int
+    orders_high: int
+
+
+class ForecastBacktestOut(BaseModel):
+    holdout_days: int
+    revenue_mae: Decimal | None
+    revenue_mape_percent: float | None
+    orders_mae: float | None
+
+
+class ForecastOut(BaseModel):
+    horizon_days: Literal[14, 30]
+    training_days: int
+    projected_revenue: Decimal
+    projected_orders: int
+    demand_multiplier: float
+    band_note: str
+    backtest: ForecastBacktestOut
+    actuals: list[ForecastActualPointOut]
+    projections: list[ForecastPointOut]
+
+
+class RestockSkuOut(BaseModel):
+    sku: str
+    name: str
+    slug: str
+    category: str
+    available: int
+    lead_time_days: int
+    daily_velocity: float
+    projected_units: int
+    days_of_cover: float
+    horizon_coverage_percent: float
+    urgency: Literal["stockout_before_arrival", "order_now"]
+    margin_percent: float
+    suggested_reorder_qty: int
+    estimated_reorder_cost: Decimal
+    profit_at_risk: Decimal
+
+
+class OverstockSkuOut(BaseModel):
+    sku: str
+    name: str
+    slug: str
+    category: str
+    available: int
+    lead_time_days: int
+    daily_velocity: float
+    days_of_cover: float | None
+    margin_percent: float
+    tied_up_cost: Decimal
+
+
+class SupplyChainOut(BaseModel):
+    restock_sku_count: int
+    stockout_before_arrival_count: int
+    total_reorder_cost: Decimal
+    total_profit_at_risk: Decimal
+    overstock_sku_count: int
+    total_tied_up_cost: Decimal
+    forecast_coverage_percent: float
+    scaling_note: str
+    order_more: list[RestockSkuOut]
+    order_less: list[OverstockSkuOut]
+
+
+class RfmSegmentOut(BaseModel):
+    segment: Literal[
+        "Champions", "Loyal", "New / Promising", "At Risk", "Hibernating / One-time"
+    ]
+    customer_count: int
+    customer_share_percent: float
+    revenue: Decimal
+    revenue_share_percent: float
+    avg_order_value: Decimal
+    median_recency_days: float | None
+
+
+class RfmOut(BaseModel):
+    total_customers: int
+    revenue_basis_note: str
+    segments: list[RfmSegmentOut]
+
+
+class BasketAffinityPairOut(BaseModel):
+    anchor_sku: str
+    anchor_name: str
+    anchor_slug: str
+    companion_sku: str
+    companion_name: str
+    companion_slug: str
+    co_orders: int
+    support_percent: float
+    confidence_percent: float
+    lift: float
+
+
+class InsightsOut(BaseModel):
+    generated_at: datetime
+    horizon_days: Literal[14, 30]
+    forecast: ForecastOut
+    supply_chain: SupplyChainOut
+    rfm: RfmOut
+    basket_affinity: list[BasketAffinityPairOut]
+
+
 # --- errors and health --------------------------------------------------------------
 
 

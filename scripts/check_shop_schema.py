@@ -26,6 +26,7 @@ REQUIRED_COLUMNS = {
         "decided_at", "decided_by", "admin_note",
     },
     ("public", "customers"): {"auth_user_id"},
+    ("public", "products"): {"lead_time_days"},
     ("auth", "user"): {"role"},
 }
 

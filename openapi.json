@@ -791,6 +791,64 @@
         "title": "ApproveOrderRequest",
         "type": "object"
       },
+      "BasketAffinityPairOut": {
+        "properties": {
+          "anchor_name": {
+            "title": "Anchor Name",
+            "type": "string"
+          },
+          "anchor_sku": {
+            "title": "Anchor Sku",
+            "type": "string"
+          },
+          "anchor_slug": {
+            "title": "Anchor Slug",
+            "type": "string"
+          },
+          "co_orders": {
+            "title": "Co Orders",
+            "type": "integer"
+          },
+          "companion_name": {
+            "title": "Companion Name",
+            "type": "string"
+          },
+          "companion_sku": {
+            "title": "Companion Sku",
+            "type": "string"
+          },
+          "companion_slug": {
+            "title": "Companion Slug",
+            "type": "string"
+          },
+          "confidence_percent": {
+            "title": "Confidence Percent",
+            "type": "number"
+          },
+          "lift": {
+            "title": "Lift",
+            "type": "number"
+          },
+          "support_percent": {
+            "title": "Support Percent",
+            "type": "number"
+          }
+        },
+        "required": [
+          "anchor_sku",
+          "anchor_name",
+          "anchor_slug",
+          "companion_sku",
+          "companion_name",
+          "companion_slug",
+          "co_orders",
+          "support_percent",
+          "confidence_percent",
+          "lift"
+        ],
+        "title": "BasketAffinityPairOut",
+        "type": "object"
+      },
       "CancelOrder": {
         "additionalProperties": false,
         "properties": {
@@ -1834,6 +1892,183 @@
         "title": "FacetsOut",
         "type": "object"
       },
+      "ForecastActualPointOut": {
+        "properties": {
+          "date": {
+            "title": "Date",
+            "type": "string"
+          },
+          "orders": {
+            "title": "Orders",
+            "type": "integer"
+          },
+          "revenue": {
+            "title": "Revenue",
+            "type": "string"
+          }
+        },
+        "required": [
+          "date",
+          "revenue",
+          "orders"
+        ],
+        "title": "ForecastActualPointOut",
+        "type": "object"
+      },
+      "ForecastBacktestOut": {
+        "properties": {
+          "holdout_days": {
+            "title": "Holdout Days",
+            "type": "integer"
+          },
+          "orders_mae": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Orders Mae"
+          },
+          "revenue_mae": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revenue Mae"
+          },
+          "revenue_mape_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revenue Mape Percent"
+          }
+        },
+        "required": [
+          "holdout_days",
+          "revenue_mae",
+          "revenue_mape_percent",
+          "orders_mae"
+        ],
+        "title": "ForecastBacktestOut",
+        "type": "object"
+      },
+      "ForecastOut": {
+        "properties": {
+          "actuals": {
+            "items": {
+              "$ref": "#/components/schemas/ForecastActualPointOut"
+            },
+            "title": "Actuals",
+            "type": "array"
+          },
+          "backtest": {
+            "$ref": "#/components/schemas/ForecastBacktestOut"
+          },
+          "band_note": {
+            "title": "Band Note",
+            "type": "string"
+          },
+          "demand_multiplier": {
+            "title": "Demand Multiplier",
+            "type": "number"
+          },
+          "horizon_days": {
+            "enum": [
+              14,
+              30
+            ],
+            "title": "Horizon Days",
+            "type": "integer"
+          },
+          "projected_orders": {
+            "title": "Projected Orders",
+            "type": "integer"
+          },
+          "projected_revenue": {
+            "title": "Projected Revenue",
+            "type": "string"
+          },
+          "projections": {
+            "items": {
+              "$ref": "#/components/schemas/ForecastPointOut"
+            },
+            "title": "Projections",
+            "type": "array"
+          },
+          "training_days": {
+            "title": "Training Days",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "horizon_days",
+          "training_days",
+          "projected_revenue",
+          "projected_orders",
+          "demand_multiplier",
+          "band_note",
+          "backtest",
+          "actuals",
+          "projections"
+        ],
+        "title": "ForecastOut",
+        "type": "object"
+      },
+      "ForecastPointOut": {
+        "properties": {
+          "date": {
+            "title": "Date",
+            "type": "string"
+          },
+          "orders_high": {
+            "title": "Orders High",
+            "type": "integer"
+          },
+          "orders_low": {
+            "title": "Orders Low",
+            "type": "integer"
+          },
+          "orders_mid": {
+            "title": "Orders Mid",
+            "type": "integer"
+          },
+          "revenue_high": {
+            "title": "Revenue High",
+            "type": "string"
+          },
+          "revenue_low": {
+            "title": "Revenue Low",
+            "type": "string"
+          },
+          "revenue_mid": {
+            "title": "Revenue Mid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "date",
+          "revenue_low",
+          "revenue_mid",
+          "revenue_high",
+          "orders_low",
+          "orders_mid",
+          "orders_high"
+        ],
+        "title": "ForecastPointOut",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -1921,6 +2156,49 @@
           "alt"
         ],
         "title": "ImageOut",
+        "type": "object"
+      },
+      "InsightsOut": {
+        "properties": {
+          "basket_affinity": {
+            "items": {
+              "$ref": "#/components/schemas/BasketAffinityPairOut"
+            },
+            "title": "Basket Affinity",
+            "type": "array"
+          },
+          "forecast": {
+            "$ref": "#/components/schemas/ForecastOut"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "horizon_days": {
+            "enum": [
+              14,
+              30
+            ],
+            "title": "Horizon Days",
+            "type": "integer"
+          },
+          "rfm": {
+            "$ref": "#/components/schemas/RfmOut"
+          },
+          "supply_chain": {
+            "$ref": "#/components/schemas/SupplyChainOut"
+          }
+        },
+        "required": [
+          "generated_at",
+          "horizon_days",
+          "forecast",
+          "supply_chain",
+          "rfm",
+          "basket_affinity"
+        ],
+        "title": "InsightsOut",
         "type": "object"
       },
       "InsufficientStockOut": {
@@ -2188,6 +2466,71 @@
           "line_total"
         ],
         "title": "OrderItemOut",
+        "type": "object"
+      },
+      "OverstockSkuOut": {
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "integer"
+          },
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "daily_velocity": {
+            "title": "Daily Velocity",
+            "type": "number"
+          },
+          "days_of_cover": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days Of Cover"
+          },
+          "lead_time_days": {
+            "title": "Lead Time Days",
+            "type": "integer"
+          },
+          "margin_percent": {
+            "title": "Margin Percent",
+            "type": "number"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "sku": {
+            "title": "Sku",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "tied_up_cost": {
+            "title": "Tied Up Cost",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sku",
+          "name",
+          "slug",
+          "category",
+          "available",
+          "lead_time_days",
+          "daily_velocity",
+          "days_of_cover",
+          "margin_percent",
+          "tied_up_cost"
+        ],
+        "title": "OverstockSkuOut",
         "type": "object"
       },
       "PaymentsCardOut": {
@@ -2653,6 +2996,93 @@
         "title": "RequestQueueRow",
         "type": "object"
       },
+      "RestockSkuOut": {
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "integer"
+          },
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "daily_velocity": {
+            "title": "Daily Velocity",
+            "type": "number"
+          },
+          "days_of_cover": {
+            "title": "Days Of Cover",
+            "type": "number"
+          },
+          "estimated_reorder_cost": {
+            "title": "Estimated Reorder Cost",
+            "type": "string"
+          },
+          "horizon_coverage_percent": {
+            "title": "Horizon Coverage Percent",
+            "type": "number"
+          },
+          "lead_time_days": {
+            "title": "Lead Time Days",
+            "type": "integer"
+          },
+          "margin_percent": {
+            "title": "Margin Percent",
+            "type": "number"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "profit_at_risk": {
+            "title": "Profit At Risk",
+            "type": "string"
+          },
+          "projected_units": {
+            "title": "Projected Units",
+            "type": "integer"
+          },
+          "sku": {
+            "title": "Sku",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "suggested_reorder_qty": {
+            "title": "Suggested Reorder Qty",
+            "type": "integer"
+          },
+          "urgency": {
+            "enum": [
+              "stockout_before_arrival",
+              "order_now"
+            ],
+            "title": "Urgency",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sku",
+          "name",
+          "slug",
+          "category",
+          "available",
+          "lead_time_days",
+          "daily_velocity",
+          "projected_units",
+          "days_of_cover",
+          "horizon_coverage_percent",
+          "urgency",
+          "margin_percent",
+          "suggested_reorder_qty",
+          "estimated_reorder_cost",
+          "profit_at_risk"
+        ],
+        "title": "RestockSkuOut",
+        "type": "object"
+      },
       "RetryRefund": {
         "additionalProperties": false,
         "properties": {
@@ -2667,6 +3097,89 @@
           "expected_attempt"
         ],
         "title": "RetryRefund",
+        "type": "object"
+      },
+      "RfmOut": {
+        "properties": {
+          "revenue_basis_note": {
+            "title": "Revenue Basis Note",
+            "type": "string"
+          },
+          "segments": {
+            "items": {
+              "$ref": "#/components/schemas/RfmSegmentOut"
+            },
+            "title": "Segments",
+            "type": "array"
+          },
+          "total_customers": {
+            "title": "Total Customers",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total_customers",
+          "revenue_basis_note",
+          "segments"
+        ],
+        "title": "RfmOut",
+        "type": "object"
+      },
+      "RfmSegmentOut": {
+        "properties": {
+          "avg_order_value": {
+            "title": "Avg Order Value",
+            "type": "string"
+          },
+          "customer_count": {
+            "title": "Customer Count",
+            "type": "integer"
+          },
+          "customer_share_percent": {
+            "title": "Customer Share Percent",
+            "type": "number"
+          },
+          "median_recency_days": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Recency Days"
+          },
+          "revenue": {
+            "title": "Revenue",
+            "type": "string"
+          },
+          "revenue_share_percent": {
+            "title": "Revenue Share Percent",
+            "type": "number"
+          },
+          "segment": {
+            "enum": [
+              "Champions",
+              "Loyal",
+              "New / Promising",
+              "At Risk",
+              "Hibernating / One-time"
+            ],
+            "title": "Segment",
+            "type": "string"
+          }
+        },
+        "required": [
+          "segment",
+          "customer_count",
+          "customer_share_percent",
+          "revenue",
+          "revenue_share_percent",
+          "avg_order_value",
+          "median_recency_days"
+        ],
+        "title": "RfmSegmentOut",
         "type": "object"
       },
       "SeriesPointOut": {
@@ -2765,6 +3278,70 @@
           "days_cover"
         ],
         "title": "StockRowOut",
+        "type": "object"
+      },
+      "SupplyChainOut": {
+        "properties": {
+          "forecast_coverage_percent": {
+            "title": "Forecast Coverage Percent",
+            "type": "number"
+          },
+          "order_less": {
+            "items": {
+              "$ref": "#/components/schemas/OverstockSkuOut"
+            },
+            "title": "Order Less",
+            "type": "array"
+          },
+          "order_more": {
+            "items": {
+              "$ref": "#/components/schemas/RestockSkuOut"
+            },
+            "title": "Order More",
+            "type": "array"
+          },
+          "overstock_sku_count": {
+            "title": "Overstock Sku Count",
+            "type": "integer"
+          },
+          "restock_sku_count": {
+            "title": "Restock Sku Count",
+            "type": "integer"
+          },
+          "scaling_note": {
+            "title": "Scaling Note",
+            "type": "string"
+          },
+          "stockout_before_arrival_count": {
+            "title": "Stockout Before Arrival Count",
+            "type": "integer"
+          },
+          "total_profit_at_risk": {
+            "title": "Total Profit At Risk",
+            "type": "string"
+          },
+          "total_reorder_cost": {
+            "title": "Total Reorder Cost",
+            "type": "string"
+          },
+          "total_tied_up_cost": {
+            "title": "Total Tied Up Cost",
+            "type": "string"
+          }
+        },
+        "required": [
+          "restock_sku_count",
+          "stockout_before_arrival_count",
+          "total_reorder_cost",
+          "total_profit_at_risk",
+          "overstock_sku_count",
+          "total_tied_up_cost",
+          "forecast_coverage_percent",
+          "scaling_note",
+          "order_more",
+          "order_less"
+        ],
+        "title": "SupplyChainOut",
         "type": "object"
       },
       "ValidationError": {
@@ -2991,6 +3568,99 @@
           }
         },
         "summary": "Events",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/insights": {
+      "get": {
+        "description": "Demand forecast, lead-time supply-chain plan, RFM segments, and basket affinity.",
+        "operationId": "insights_admin_insights_get",
+        "parameters": [
+          {
+            "description": "Forecast horizon in days (14 or 30).",
+            "in": "query",
+            "name": "horizon",
+            "required": false,
+            "schema": {
+              "default": "14",
+              "description": "Forecast horizon in days (14 or 30).",
+              "enum": [
+                "14",
+                "30"
+              ],
+              "title": "Horizon",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InsightsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "No valid token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Admin access required"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorOut"
+                    },
+                    {
+                      "$ref": "#/components/schemas/HTTPValidationError"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Invalid request: a string detail (ErrorOut) or a validation list"
+          }
+        },
+        "summary": "Insights",
         "tags": [
           "admin"
         ]

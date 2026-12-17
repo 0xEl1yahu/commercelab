@@ -58,10 +58,11 @@ CREATE TABLE products (
     tagline      TEXT NOT NULL DEFAULT '',
     description  TEXT NOT NULL DEFAULT '',
     specs        JSONB NOT NULL DEFAULT '[]',
-    price        NUMERIC(12,2) NOT NULL CHECK (price >= 0),
-    unit_cost    NUMERIC(12,2) NOT NULL CHECK (unit_cost >= 0),
-    active       BOOLEAN NOT NULL DEFAULT true,
-    created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+    price          NUMERIC(12,2) NOT NULL CHECK (price >= 0),
+    unit_cost      NUMERIC(12,2) NOT NULL CHECK (unit_cost >= 0),
+    lead_time_days INTEGER NOT NULL DEFAULT 7 CHECK (lead_time_days > 0),
+    active         BOOLEAN NOT NULL DEFAULT true,
+    created_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
 
     CONSTRAINT products_specs_is_array CHECK (jsonb_typeof(specs) = 'array')
 );

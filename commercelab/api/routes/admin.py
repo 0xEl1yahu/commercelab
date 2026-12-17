@@ -6,12 +6,16 @@ before it takes a pooled connection.
 
 from datetime import UTC, datetime
 from decimal import Decimal
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Path, Query, Request, Response
 from fastapi.responses import StreamingResponse
 
-from commercelab.analytics.dashboard import DashboardCache, dashboard_snapshot
+from commercelab.analytics.dashboard import (
+    DashboardCache,
+    dashboard_snapshot,
+    insights_snapshot,
+)
 from commercelab.analytics.live import ActivityHub, activity_events
 from commercelab.analytics.windows import Range
 from commercelab.api.admin_auth import Admin
@@ -27,6 +31,7 @@ from commercelab.api.models import (
     DashboardOut,
     DecisionNote,
     ErrorOut,
+    InsightsOut,
     RetryRefund,
 )
 from commercelab.domain import orders, payments, requests
@@ -67,6 +72,21 @@ def dashboard(
     return dashboard_snapshot(
         conn, cache, hub, category=category, range_=range_, now=datetime.now(UTC)
     )
+
+
+@router.get("/insights", responses={**SIGN_IN_REQUIRED, 422: ERROR_OR_VALIDATION})
+def insights(
+    _: Admin,
+    conn: Conn,
+    hub: Hub,
+    cache: Cache,
+    response: Response,
+    horizon: Annotated[Literal["14", "30"], Query(description="Forecast horizon in days (14 or 30).")] = "14",
+) -> InsightsOut:
+    """Demand forecast, lead-time supply-chain plan, RFM segments, and basket affinity."""
+    response.headers["Cache-Control"] = "no-store"
+    days: Literal[14, 30] = 30 if horizon == "30" else 14
+    return insights_snapshot(conn, cache, hub, horizon_days=days, now=datetime.now(UTC))
 
 
 @router.get(

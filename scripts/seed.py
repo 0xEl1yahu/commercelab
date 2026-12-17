@@ -82,6 +82,22 @@ POPULARITY_EXPONENT = 0.8      # product weight = 1 / rank ** this, over the ran
 POPULARITY_ORDER = ("deep", "lean", "standard", "slow")
 LINES = {1: 50, 2: 30, 3: 15, 4: 5}              # distinct products per order
 QUANTITY = {1: 70, 2: 22, 3: 8}                  # units per line
+BUNDLE_ATTACH_PROBABILITY = 0.70                 # chance an anchor SKU pulls a companion into a multi-line order
+BUNDLE_AFFINITIES: dict[str, tuple[str, ...]] = {
+    "AS-U27-SLV": ("LM-BEAM-BLK", "TS-ARM1-BLK"),
+    "HD-QUILL-GRY": ("HD-REST-GRY", "HD-FELT-GRY"),
+    "TS-T75-GRY": ("HD-REST-GRY", "KS-P5-BLK"),
+    "VD-P14-GRY": ("CD-D12-GRY", "TS-LS1-SLV"),
+    "FN-L14-GRY": ("MR-T4-GRY", "KS-GLIDE-BLU"),
+    "WD-P3-BLK": ("WD-INK3-CMY",),
+    "WD-L1-WHT": ("WD-TNR1-BLK",),
+    "VD-KEYS-SLV": ("VD-MOUSE-SLV",),
+}
+CATEGORY_LEAD_TIME_DAYS: dict[str, int] = {
+    "cables": 5, "mice": 5, "keyboards": 5,
+    "desk": 7, "audio": 7, "networking": 7,
+    "printers": 10, "monitors": 14, "laptops": 14,
+}
 P_NEW = 0.4                    # chance an order comes from a new customer
 P_ONE_TIME = 0.45              # new customers who never come back (loyalty 0)
 LOYALTY_ALPHA = 1.5            # everyone else: loyalty = rng.paretovariate(LOYALTY_ALPHA),
@@ -213,6 +229,7 @@ def build_products(rng: random.Random, t: Timeline) -> list[dict]:
             "category": category, "tagline": content["tagline"],
             "description": content["description"], "specs": content["specs"],
             "price": money(content["price"]), "unit_cost": money(content["unit_cost"]),
+            "lead_time_days": CATEGORY_LEAD_TIME_DAYS.get(category, 7),
             # Discontinued: deactivated, never deleted.
             "active": sku != DISCONTINUED_SKU,
             # The limited product is the newest, so it leads "featured" (newest first).
@@ -443,8 +460,28 @@ def simulate(rng: random.Random, t: Timeline,
         pool = [(p, w) for p, w in zip(sellable, weights, strict=True)
                 if not (frozen(p["id"], placed_at) and available(p["id"]) == 0)]
         n_lines = rng.choices(list(LINES), weights=list(LINES.values()))[0]
+        picked = pick_products(rng, [p for p, _ in pool], [w for _, w in pool], n_lines)
+        if n_lines >= 2 and picked:
+            pool_by_sku = {p["sku"]: p for p, _ in pool}
+            chosen_skus = {p["sku"] for p in picked}
+            for anchor_idx, anchor in enumerate(picked):
+                companions = BUNDLE_AFFINITIES.get(anchor["sku"], ())
+                if not companions or rng.random() >= BUNDLE_ATTACH_PROBABILITY:
+                    continue
+                replace_idx = len(picked) - 1 if anchor_idx != len(picked) - 1 else 0
+                for comp_sku in companions:
+                    if comp_sku in chosen_skus or comp_sku not in pool_by_sku:
+                        continue
+                    comp = pool_by_sku[comp_sku]
+                    if frozen(comp["id"], placed_at) and available(comp["id"]) <= 0:
+                        continue
+                    chosen_skus.discard(picked[replace_idx]["sku"])
+                    picked[replace_idx] = comp
+                    chosen_skus.add(comp_sku)
+                    break
+                break
         items = []
-        for p in pick_products(rng, [p for p, _ in pool], [w for _, w in pool], n_lines):
+        for p in picked:
             quantity = rng.choices(list(QUANTITY), weights=list(QUANTITY.values()))[0]
             if frozen(p["id"], placed_at):
                 quantity = min(quantity, available(p["id"]))  # the last few, as many as are left
@@ -589,7 +626,7 @@ ALL_TABLES = ("refunds, order_requests, payments, stock_movements, reservations,
 COLUMNS = {
     "categories": ["slug", "title", "description", "position"],
     "products": ["sku", "slug", "name", "brand", "category", "tagline", "description", "specs",
-                 "price", "unit_cost", "active", "created_at"],
+                 "price", "unit_cost", "lead_time_days", "active", "created_at"],
     "images": ["sha256", "content_type", "data", "source_url", "licence", "credit"],
     "product_images": ["product_id", "position", "image_sha256", "alt"],
     "collections": ["slug", "title", "description", "position"],

@@ -30,9 +30,12 @@ beforeEach(() => {
 });
 
 describe("requireAdminSession", () => {
-  it("redirects to /sign-in?next=%2Fadmin when there is no session", async () => {
+  it("redirects to /sign-in?next=%2Fadmin when there is no session (and preserves custom nextPath)", async () => {
     getSession.mockResolvedValue(null);
     await expect(requireAdminSession()).rejects.toThrow("REDIRECT /sign-in?next=%2Fadmin");
+    await expect(requireAdminSession("/admin/insights")).rejects.toThrow(
+      "REDIRECT /sign-in?next=%2Fadmin%2Finsights",
+    );
     expect(forbidden).not.toHaveBeenCalled();
   });
 

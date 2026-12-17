@@ -15,7 +15,6 @@ import { forwardJson, readJsonBody, upstreamUnavailable } from "./proxy";
 
 type Query = Record<string, string | string[] | undefined>;
 
-const ADMIN_SIGN_IN = "/sign-in?next=%2Fadmin";
 const CUSTOMER_SIGN_IN = "/sign-in";
 
 export type UserRole = "customer" | "admin";
@@ -36,10 +35,14 @@ export function isAdminSession(session: Session | null | undefined): boolean {
   return session != null && sessionRole(session) === "admin";
 }
 
+function adminSignInUrl(nextPath = "/admin"): string {
+  return `${CUSTOMER_SIGN_IN}?next=${encodeURIComponent(nextPath)}`;
+}
+
 /** Requires a signed-in admin session. Redirects when unauthenticated; returns HTTP 403 for customers. */
-export async function requireAdminSession(): Promise<Session> {
+export async function requireAdminSession(nextPath = "/admin"): Promise<Session> {
   const session = await getSession();
-  if (!session) redirect(ADMIN_SIGN_IN);
+  if (!session) redirect(adminSignInUrl(nextPath));
   if (!isAdminSession(session)) forbidden();
   return session;
 }
@@ -96,10 +99,10 @@ export async function requireAdminTokenForRequest(
  * A fresh JWT for the current admin session (15 minutes). Redirects to sign-in when
  * unauthenticated, returns HTTP 403 for non-admins, and rethrows unexpected failures.
  */
-export async function adminToken(): Promise<string> {
-  await requireAdminSession();
+export async function adminToken(nextPath = "/admin"): Promise<string> {
+  await requireAdminSession(nextPath);
   const token = await sessionToken(await headers());
-  if (!token) redirect(ADMIN_SIGN_IN);
+  if (!token) redirect(adminSignInUrl(nextPath));
   return token;
 }
 
@@ -154,8 +157,8 @@ async function bearerGet<T>(token: string, path: string, query?: Query): Promise
 }
 
 /** GET a JSON admin resource with the admin bearer token. */
-export async function adminGet<T>(path: string, query?: Query): Promise<T> {
-  return bearerGet<T>(await adminToken(), path, query);
+export async function adminGet<T>(path: string, query?: Query, nextPath = "/admin"): Promise<T> {
+  return bearerGet<T>(await adminToken(nextPath), path, query);
 }
 
 /** GET a JSON authenticated resource (/me/*) with the signed-in user's bearer token. */
